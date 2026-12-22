@@ -673,8 +673,8 @@ fun FootballIntelligenceApp() {
                                 }
                             }
                             Text("ESTÁDIO", color = green, fontWeight = FontWeight.Bold)
-                            Text("${state.stadiumCapacity} lugares • Ingresso médio ${money(state.averageTicketPrice)}", color = Color.White)
-                            Text("Preço do ingresso: ${money(state.averageTicketPrice)}", color = muted, fontSize = 11.sp)
+                            Text(if (state.stadiumCapacity > 0) "${state.stadiumCapacity} lugares • Ingresso médio ${money(state.averageTicketPrice)}" else "Capacidade oficial ainda não vinculada • Ingresso estimado ${money(state.averageTicketPrice)}", color = Color.White)
+                            Text("Preço do ingresso: ${money(state.averageTicketPrice)} • valor simulado", color = muted, fontSize = 11.sp)
                             Slider(value = state.averageTicketPrice.toFloat(), onValueChange = { state = state.copy(averageTicketPrice = it.toLong().coerceIn(20L, 200L)) }, valueRange = 20f..200f)
                             Text("Aumentar o preço pode elevar a receita por torcedor e reduzir a procura.", color = muted, fontSize = 11.sp)
                             Button(enabled = state.cash >= 3_500_000L, onClick = { state = state.copy(cash = state.cash - 3_500_000L, stadiumCapacity = state.stadiumCapacity + 2_500, totalExpenses = state.totalExpenses + 3_500_000L); notice = "Obras do estádio concluídas: +2.500 lugares." }, modifier = Modifier.fillMaxWidth()) { Text("AMPLIAR ESTÁDIO • R$ 3,5 MI") }
@@ -803,6 +803,21 @@ fun FootballIntelligenceApp() {
                                 Text(competition.status, color = gold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                                 Text(competition.notes, color = muted, fontSize = 11.sp, lineHeight = 16.sp)
                                 Text("Fonte: ${competition.source}", color = muted, fontSize = 9.sp)
+                            }
+                        }
+                        item { CardBlock {
+                            Text("COPA DO BRASIL 2027 • 128 CLASSIFICADOS", color = gold, fontWeight = FontWeight.Black)
+                            Text(CopaDoBrasil2027.sourceStatus, color = muted, fontSize = 10.sp)
+                            Text("Entrada por fase conforme lista publicada pela CBF.", color = muted, fontSize = 11.sp)
+                        } }
+                        items(CopaDoBrasil2027.entries) { entry ->
+                            Row(Modifier.fillMaxWidth().background(panel, MaterialTheme.shapes.medium).padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(entry.club, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                    Text(entry.state, color = muted, fontSize = 10.sp)
+                                }
+                                Text("ENTRADA • ${entry.entryPhase}ª FASE", color = green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                             }
                         }
                         if (state.activeCompetitionId == "league") {
