@@ -6,7 +6,7 @@ data class Player(
     val name: String, val position: String, val rating: Int, val age: Int,
     val potential: Int = (rating + 8).coerceAtMost(90), val fitness: Int = 95,
     val morale: Int = 70, val marketValue: Long = (rating * rating * 1_500L).coerceAtLeast(100_000L),
-    val generated: Boolean = false
+    val generated: Boolean = false, val injuryDays: Int = 0, val yellowCardsSeason: Int = 0, val redCardsSeason: Int = 0
 )
 data class TransferListing(val id: String, val player: Player, val askingPrice: Long, val sellingClub: String, val contractYears: Int = 2)
 data class TransferOffer(val listingId: String, val playerName: String, val buyingClub: String, val offeredFee: Long, val status: String)
