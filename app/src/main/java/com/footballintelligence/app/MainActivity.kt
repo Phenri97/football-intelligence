@@ -1268,7 +1268,8 @@ fun FootballIntelligenceApp() {
                     Text("Nota média: ${"%.1f".format(java.util.Locale.US, player.averageMatchRating)} • Temporada: ${player.appearances} jogos", color = gold, fontSize = 11.sp)
                     Text("Disciplina: ${player.yellowCardsSeason} amarelos • ${player.redCardsSeason} vermelhos • ${player.suspensionMatches} suspensão(ões)", color = muted, fontSize = 10.sp)
                     Text("Salário: ${money(player.monthlyWage)}/mês • Contrato: ${player.contractMonths} meses", color = muted, fontSize = 10.sp)
-                    if (player.generated) Text("ATLETA SIMULADO • atributos e estatísticas ilustrativos", color = gold, fontSize = 9.sp)
+                    Text("ORIGEM: ${player.sourceLabel}", color = if (player.generated) gold else muted, fontSize = 9.sp)
+                    if (player.generated) Text("Atributos e estatísticas gerados pelo motor; não são dados oficiais.", color = muted, fontSize = 9.sp)
                 }
             },
             confirmButton = { TextButton(onClick = { selectedPlayer = null }) { Text("FECHAR") } }
