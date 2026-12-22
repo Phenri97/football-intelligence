@@ -2,6 +2,21 @@ package com.footballintelligence.app.domain
 
 import kotlin.random.Random
 
+data class SeasonRecord(
+    val seasonYear: Int,
+    val clubName: String,
+    val division: String,
+    val position: Int,
+    val points: Int,
+    val wins: Int,
+    val draws: Int,
+    val losses: Int,
+    val goalsFor: Int,
+    val goalsAgainst: Int,
+    val cupOutcome: String,
+    val movement: String
+)
+
 data class Player(
     val name: String, val position: String, val rating: Int, val age: Int,
     val potential: Int = (rating + 8).coerceAtMost(90), val fitness: Int = 95,
@@ -59,7 +74,8 @@ data class AlphaGameState(
     val activeMatch: LiveMatchState? = null,
     val transferMarketInitialized: Boolean = false,
     val freeAgentsInitialized: Boolean = false,
-    val careerDivision: String = "D"
+    val careerDivision: String = "D",
+    val seasonHistory: List<SeasonRecord> = emptyList()
 ) {
     /** Advances contract and loan clocks only when the career calendar advances. */
     fun advanceCalendarWeeks(weeks: Int): AlphaGameState {
