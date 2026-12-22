@@ -22,10 +22,14 @@ object TransferMarketEngine {
     }
     fun resolveBid(state: AlphaGameState, index: Int, accept: Boolean): Pair<AlphaGameState, String> {
         val bid = state.incomingBids.getOrNull(index) ?: return state to "Proposta não encontrada."
-        if (!accept) return state.copy(incomingBids = state.incomingBids.filterIndexed { i, _ -> i != index },
+        if (!accept) return state.copy(incomingBids = state.incomingBids.filterNot { it.playerName == player.name },
             transferHistory = state.transferHistory + TransferOffer("BID-$index", bid.playerName, bid.buyingClub, bid.fee, "RECUSADA")) to "Você recusou a proposta por ${bid.playerName}."
-        val player = state.players.firstOrNull { it.name == bid.playerName } ?: return state to "O jogador não está mais no elenco."
-        if (state.loanedPlayers.any { it.player.name == player.name }) return state to "Atleta emprestado não pode ser negociado pelo clube atual."
+        val player = state.players.firstOrNull { it.name == bid.playerName }
+            ?: return state.copy(incomingBids = state.incomingBids.filterIndexed { i, _ -> i != index }) to "Proposta expirada: o jogador não está mais no elenco."
+        if (state.loanedPlayers.any { it.player.name == player.name }) {
+            val revised = state.copy(incomingBids = state.incomingBids.filterIndexed { i, _ -> i != index })
+            return revised to "Proposta removida: atleta emprestado não pode ser negociado pelo clube atual."
+        }
         if (state.players.size <= 1) return state to "O elenco precisa manter pelo menos um jogador."
         val updated = state.copy(
             players = state.players - player,
