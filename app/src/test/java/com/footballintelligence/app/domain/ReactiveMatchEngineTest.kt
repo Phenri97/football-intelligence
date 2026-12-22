@@ -200,4 +200,24 @@ class ReactiveMatchEngineTest {
         val malformed = base.copy(players = eleven, startingLineup = eleven.take(10).map { it.name })
         assertTrue(ReactiveMatchEngine.formationFitScore(malformed) < 70)
     }
+
+    @Test
+    fun medicalAndPitchFacilitiesReduceInjuryRisk() {
+        val base = team()
+        val basic = base.copy(medicalCenterLevel = 1, pitchQualityLevel = 1)
+        val improvedMedical = basic.copy(medicalCenterLevel = 5)
+        val improvedPitch = basic.copy(pitchQualityLevel = 5)
+
+        assertTrue(ReactiveMatchEngine.injuryRisk(improvedMedical) < ReactiveMatchEngine.injuryRisk(basic))
+        assertTrue(ReactiveMatchEngine.injuryRisk(improvedPitch) < ReactiveMatchEngine.injuryRisk(basic))
+    }
+
+    @Test
+    fun pitchQualityBenefitsTheClubOnlyWhenPlayingAtHome() {
+        val basic = team().copy(pitchQualityLevel = 1)
+        val improved = basic.copy(pitchQualityLevel = 5)
+
+        assertTrue(ReactiveMatchEngine.homePitchBonus(improved, true) > ReactiveMatchEngine.homePitchBonus(basic, true))
+        assertEquals(0.0, ReactiveMatchEngine.homePitchBonus(improved, false), 0.0)
+    }
 }
