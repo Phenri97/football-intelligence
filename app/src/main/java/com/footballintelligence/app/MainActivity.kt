@@ -467,6 +467,17 @@ fun FootballIntelligenceApp() {
                             Text("AGENDA • TEMPORADA ${state.seasonYear}", color = green, fontWeight = FontWeight.Black)
                             Text("Rodada atual: ${state.seasonWeek}", color = muted)
                             Text("Partidas concluídas: ${state.careerFixtures.count { it.played }} de ${state.careerFixtures.size}", color = Color.White)
+                            Text("Divisão atual: Série ${state.careerDivision}", color = green, fontWeight = FontWeight.Bold)
+                            if (CareerSeasonEngine.isSeasonComplete(state)) {
+                                Button(onClick = {
+                                    val result = CareerSeasonEngine.finishSeason(state)
+                                    state = result.first
+                                    notice = result.second
+                                    tab = "Início"
+                                }, modifier = Modifier.fillMaxWidth()) { Text("ENCERRAR TEMPORADA E INICIAR A PRÓXIMA") }
+                            } else {
+                                Text("Para encerrar a temporada, conclua a liga e todas as partidas da sua equipe na copa.", color = muted, fontSize = 11.sp)
+                            }
                         } }
                         items(state.careerFixtures.sortedWith(compareBy<CareerFixture> { it.matchDay }.thenBy { it.competitionId })) { fixture ->
                             CardBlock {
