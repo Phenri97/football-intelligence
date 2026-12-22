@@ -269,7 +269,7 @@ fun FootballIntelligenceApp() {
                                             color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                     }
                                     Column(horizontalAlignment = Alignment.End) {
-                                        Text(if (position > 0) "$positionº" else "—", color = green, fontWeight = FontWeight.Black, fontSize = 25.sp)
+                                        Text(if (position > 0) "${position}º" else "—", color = green, fontWeight = FontWeight.Black, fontSize = 25.sp)
                                         Text("na liga", color = muted, fontSize = 9.sp)
                                     }
                                 }
