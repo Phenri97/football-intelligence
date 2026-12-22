@@ -146,8 +146,9 @@ class ReactiveMatchEngineTest {
     }
 
     @Test fun fullMatchProducesConsistentShotAndPossessionStatistics() {
+        val squad = team()
         val initial = ReactiveMatchEngine.start("Rival FC", 58.0, true, seed = 1234)
-        val result = (1..90).fold(initial) { match, _ -> ReactiveMatchEngine.advance(match, team()) }
+        val result = (1..90).fold(initial) { match, _ -> ReactiveMatchEngine.advance(match, squad) }
         assertEquals(90, result.clubPossessionMinutes + result.opponentPossessionMinutes)
         assertTrue(result.clubShots >= result.homeGoals)
         assertTrue(result.opponentShots >= result.awayGoals)
@@ -160,9 +161,10 @@ class ReactiveMatchEngineTest {
     }
 
     @Test fun matchStatisticsAreDeterministicForTheSameSeedAndInputs() {
+        val squad = team()
         fun simulate(): LiveMatchState {
             var match = ReactiveMatchEngine.start("Rival FC", 58.0, true, seed = 4321)
-            repeat(90) { match = ReactiveMatchEngine.advance(match, team()) }
+            repeat(90) { match = ReactiveMatchEngine.advance(match, squad) }
             return match
         }
         val first = simulate()
