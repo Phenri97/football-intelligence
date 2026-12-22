@@ -21,6 +21,7 @@ object TrainingEngine {
             "Recuperação" -> 4
             else -> 0
         }
+        val improvedPlayers = mutableListOf<String>()
         val revised = state.players.map { player ->
             if (player.injuryDays > 0) {
                 player
@@ -42,12 +43,18 @@ object TrainingEngine {
                     ageMultiplier * focusMultiplier).coerceIn(0.0, 0.12)
                 val random = Random(state.careerDay * 31 + player.name.hashCode() + state.trainingFocus.hashCode())
                 val improves = player.rating < player.potential && random.nextDouble() < developmentChance
+                if (improves) improvedPlayers += player.name
                 player.copy(
                     rating = if (improves) (player.rating + 1).coerceAtMost(player.potential) else player.rating,
                     fitness = (player.fitness + intensityFitness + focusFitness).coerceIn(25, 100)
                 )
             }
         }
-        return state.copy(players = revised)
+        val report = improvedPlayers.take(3).joinToString(", ").takeIf { improvedPlayers.isNotEmpty() }
+            ?.let { "Treino semanal: evolução de ${improvedPlayers.size} atleta(s) — $it." }
+        return state.copy(
+            players = revised,
+            managerInbox = if (report != null) (listOf(report) + state.managerInbox).take(30) else state.managerInbox
+        )
     }
 }
