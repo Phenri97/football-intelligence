@@ -620,11 +620,13 @@ fun FootballIntelligenceApp() {
                     "Base" -> {
                         item { CardBlock {
                             Text("FÁBRICA DE TALENTOS", color = green, fontWeight = FontWeight.Bold)
-                            Text("Desenvolvimento juvenil com potencial variável.", color = muted)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { state = state.createYouth(); notice = "Jovem gerado." }) { Text("GERAR JOVEM") }
-                                OutlinedButton(onClick = { state = state.trainAcademy(); notice = "Treino concluído." }) { Text("TREINAR") }
-                            }
+                            Text("Prospectar custa R$ 75 mil. Limite de 8 jovens. A evolução acontece automaticamente a cada semana e é influenciada pelo nível da academia e pelo plano de treino.", color = muted, fontSize = 11.sp)
+                            Text("ATLETAS NA BASE: ${state.youth.size}/8", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Button(onClick = {
+                                val result = state.createYouth()
+                                state = result.first
+                                notice = result.second
+                            }, enabled = state.youth.size < 8 && state.cash >= 75_000L) { Text("OBSERVAR NOVO JOVEM • R$ 75 MIL") }
                         } }
                         items(state.youth) { PlayerCard(it) { selectedPlayer = it } }
                     }
@@ -1337,6 +1339,7 @@ fun FootballIntelligenceApp() {
         )
     }
     selectedPlayer?.let { player ->
+        val isYouthPlayer = state.youth.any { it.name == player.name }
         AlertDialog(
             onDismissRequest = { selectedPlayer = null },
             containerColor = panel,
@@ -1367,7 +1370,22 @@ fun FootballIntelligenceApp() {
                     if (player.generated) Text("Atributos e estatísticas gerados pelo motor; não são dados oficiais.", color = muted, fontSize = 9.sp)
                 }
             },
-            confirmButton = { TextButton(onClick = { selectedPlayer = null }) { Text("FECHAR") } }
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (isYouthPlayer) {
+                        Button(
+                            onClick = {
+                                val result = state.promoteYouth(player.name)
+                                state = result.first
+                                notice = result.second
+                                if (state.players.any { it.name == player.name }) selectedPlayer = null
+                            },
+                            enabled = player.age >= 16 && state.players.size < 30
+                        ) { Text("PROMOVER AO ELENCO") }
+                    }
+                    TextButton(onClick = { selectedPlayer = null }) { Text("FECHAR") }
+                }
+            }
         )
     }
 }
