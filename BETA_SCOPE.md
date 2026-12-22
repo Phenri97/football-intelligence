@@ -159,3 +159,17 @@ O pré-lançamento não está aprovado até que o fluxo completo seja validado e
 - A autoria de gols usa interpolação real do nome no texto do evento (não texto literal com placeholder).
 - Chance de gol do clube não pode acessar uma lista vazia de finalizadores; sem atleta elegível, registra chance desperdiçada e não inventa marcador.
 - O teste de partida deve validar evento de gol com autor e execução sem elenco elegível.
+
+
+## Implementação do catálogo brasileiro 2027 (22/12/2026)
+- [x] Catálogo de 160 clubes nacionais (20 Série A, 20 Série B, 24 Série C, 96 Série D), com divisão/UF e referência de origem.
+- [x] Catálogo dos 128 classificados à Copa do Brasil 2027 com fase de entrada e UF, conforme PDF da CBF; sujeito à confirmação de participação.
+- [x] Carreira deixa de usar a lista fixa de oito clubes; calendário de A/B em turno e returno, primeira fase da C em turno único e grupo de seis na D marcado como provisório até REC.
+- [x] Elencos comunitários v26 podem ser associados ao clube por correspondência normalizada; rating fica explicitamente estimado e fonte comunitária visível.
+- [x] Ausência de elenco gera atletas com nomes originais plausíveis do motor, identidade sem colisões dentro do elenco e etiqueta SIMULADO.
+- [x] Capacidade de estádio não é inventada; expansão fica bloqueada enquanto não houver dado verificável.
+- [ ] Conectar a Copa do Brasil oficial de 128 participantes ao chaveamento e regras de entrada por fase.
+- [ ] Implementar a segunda fase e final da Série C conforme REC 2027.
+- [ ] Implementar calendário/regulamento oficial da Série D após publicação do REC; não usar grupos provisórios como se oficiais fossem.
+- [ ] Integrar estadual, copas regionais e continental com participantes/regulamentos documentados.
+- [ ] Implementar encerramento completo da temporada, promoção/rebaixamento, premiações, palmarés e transição para 2028.
