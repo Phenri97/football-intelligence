@@ -142,10 +142,20 @@ data class AlphaGameState(
         return copy(startingLineup = (retained + replacements).take(11))
     }
 
-    fun recordMatchPlayerStats(participants: List<String>, events: List<LiveMatchEvent>, matchId: String = ""): AlphaGameState {
+    fun recordMatchPlayerStats(
+        participants: List<String>,
+        events: List<LiveMatchEvent>,
+        matchId: String = "",
+        playerMinutes: Map<String, Int> = emptyMap()
+    ): AlphaGameState {
         if (matchId.isNotBlank() && matchId == lastFinalizedMatchId) return this
         val available = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
-        val starters = available.filter { it.name in participants }.ifEmpty { available.take(11) }.map { it.name }.toSet()
+        val minutesPlayed = when {
+            playerMinutes.isNotEmpty() -> playerMinutes.filterValues { it > 0 }
+            participants.isNotEmpty() -> participants.distinct().associateWith { 90 }
+            else -> available.take(11).associate { it.name to 90 }
+        }
+        val starters = available.filter { it.name in minutesPlayed.keys }.map { it.name }.toSet()
         val revised = players.map { player ->
             // The player was unavailable during this fixture; one completed match serves the suspension.
             val recoveredSuspensions = (player.suspensionMatches - 1).coerceAtLeast(0)
@@ -157,13 +167,15 @@ data class AlphaGameState(
                 val yellows = events.count { it.kind == "YELLOW_HOME" && it.playerName == player.name }
                 val reds = events.count { it.kind == "RED_HOME" && it.playerName == player.name }
                 val injuries = events.count { it.kind == "INJURY" && it.playerName == player.name }
+                val playedMinutes = (minutesPlayed[player.name] ?: 0).coerceIn(1, 90)
+                val fitnessLoss = ((playedMinutes * 8 + 89) / 90).coerceIn(1, 8)
                 val nextAppearances = player.appearances + 1
                 val nextYellowCards = player.yellowCardsSeason + yellows
                 val yellowSuspension = if (player.yellowCardsSeason < 5 && nextYellowCards >= 5) 1 else 0
                 val matchRating = (6.2 + scored * 1.25 + assisted * 0.75 - yellows * 0.15 - reds * 1.0 +
                     (player.rating - 60) / 100.0).coerceIn(4.0, 10.0)
                 player.copy(
-                    fitness = (player.fitness - 8).coerceAtLeast(0),
+                    fitness = (player.fitness - fitnessLoss).coerceAtLeast(0),
                     injuryDays = if (injuries > 0) maxOf(player.injuryDays, 7) else player.injuryDays,
                     yellowCardsSeason = nextYellowCards,
                     redCardsSeason = player.redCardsSeason + reds,
