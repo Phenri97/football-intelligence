@@ -84,9 +84,10 @@ fun FootballIntelligenceApp() {
                             Text("${state.points} pontos • ${state.played} jogos • moral ${state.morale}%", color = muted)
                             Text("Caixa: ${money(state.cash)}", color = green)
                             Button(onClick = {
+                                val previousPoints = state.points
                                 val result = MatchEngine.play(state, MatchEngine.MatchContext(opponent = "Fortaleza EC"))
                                 state = result.first; notice = result.second
-                                if (state.soundEnabled) sound.startTone(if (state.points > result.first.points - 3) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP, 180)
+                                if (state.soundEnabled) sound.startTone(if (state.points > previousPoints) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP, 180)
                             }) { Text("SIMULAR PARTIDA") }
                             Text(state.lastMatchReport, color = Color.White)
                         } }
