@@ -139,4 +139,47 @@ class CareerSeasonEngineTest {
         assertEquals(2, recorded.homeGoals)
         assertEquals(0, recorded.awayGoals)
     }
+
+    @Test
+    fun leagueResultUpdatesCareerRecordAndGoalsExactlyOnce() {
+        val state = newCareer()
+        val fixture = CareerSeasonEngine.nextFixture(state)!!
+        val updated = CareerSeasonEngine.recordResult(state, fixture, 2, 1)
+        val clubGoals = if (fixture.home == state.clubName) 2 else 1
+        val opponentGoals = if (fixture.home == state.clubName) 1 else 2
+
+        assertEquals(1, updated.played)
+        assertEquals(3, updated.points)
+        assertEquals(1, updated.wins)
+        assertEquals(0, updated.draws)
+        assertEquals(0, updated.losses)
+        assertEquals(clubGoals, updated.goalsFor)
+        assertEquals(opponentGoals, updated.goalsAgainst)
+    }
+
+    @Test
+    fun alreadyPlayedFixtureCannotBeRecordedTwice() {
+        val state = newCareer()
+        val fixture = CareerSeasonEngine.nextFixture(state)!!
+        val updated = CareerSeasonEngine.recordResult(state, fixture, 1, 0)
+        val duplicate = CareerSeasonEngine.recordResult(updated, fixture, 1, 0)
+
+        assertEquals(updated.played, duplicate.played)
+        assertEquals(updated.points, duplicate.points)
+        assertEquals(updated.goalsFor, duplicate.goalsFor)
+        assertEquals(updated.goalsAgainst, duplicate.goalsAgainst)
+    }
+
+    @Test
+    fun cupResultDoesNotChangeLeagueCareerRecord() {
+        val state = newCareer().copy(activeCompetitionId = "cup")
+        val fixture = CareerSeasonEngine.nextFixture(state)!!
+        val updated = CareerSeasonEngine.recordResult(state, fixture, 2, 0)
+
+        assertEquals(0, updated.played)
+        assertEquals(0, updated.points)
+        assertEquals(0, updated.wins)
+        assertEquals(0, updated.goalsFor)
+        assertEquals(0, updated.goalsAgainst)
+    }
 }
