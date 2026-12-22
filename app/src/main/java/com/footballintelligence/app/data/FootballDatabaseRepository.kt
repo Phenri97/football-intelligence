@@ -80,7 +80,7 @@ object FootballDatabaseRepository {
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     if (!entry.isDirectory) {
-                        val path = entry.name.replace('\\\\', '/')
+                        val path = entry.name
                         when {
                             path.contains("/clubs/") && path.endsWith("/club.toml") -> {
                                 val key = path.substringBeforeLast("/")
@@ -142,7 +142,7 @@ object FootballDatabaseRepository {
                         put(JSONObject().put("name", p.name).put("position", p.position).put("age", p.age)
                             .put("country", p.country).put("potential", p.potential).put("starter", p.starter)
                             .put("star", p.star).put("trait1", p.trait1).put("trait2", p.trait2))
-                    } })
+                    } }))
             } })
             .put("leagues", JSONArray().apply { leagues.forEach { league ->
                 put(JSONObject().put("code", league.code).put("name", league.name).put("stateLeague", league.stateLeague)
@@ -200,8 +200,8 @@ object FootballDatabaseRepository {
                 ch == '"' && quoted && i + 1 < raw.length && raw[i + 1] == '"' -> { field.append('"'); i++ }
                 ch == '"' -> quoted = !quoted
                 ch == ',' && !quoted -> { row.add(field.toString()); field.setLength(0) }
-                (ch == '\\n' || ch == '\\r') && !quoted -> {
-                    if (ch == '\\r' && i + 1 < raw.length && raw[i + 1] == '\\n') i++
+                (ch == '\n' || ch == '\r') && !quoted -> {
+                    if (ch == '\r' && i + 1 < raw.length && raw[i + 1] == '\n') i++
                     row.add(field.toString()); field.setLength(0)
                     if (row.any { it.isNotBlank() }) rows.add(row)
                     row = mutableListOf()
