@@ -423,7 +423,14 @@ fun FootballIntelligenceApp() {
                                         state = state.copy(startingLineup = revised)
                                         pendingMatchState = pendingMatchState?.copy(startingLineup = revised)
                                         substitutionCount++
-                                        liveMatch = liveMatch?.copy(substitutionsUsed = substitutionCount, participants = (liveMatch?.participants.orEmpty() + incoming.name).distinct())
+                                        liveMatch = liveMatch?.copy(
+                                            substitutionsUsed = substitutionCount,
+                                            participants = (liveMatch?.participants.orEmpty() + incoming.name).distinct(),
+                                            events = liveMatch?.events.orEmpty() + LiveMatchEvent(
+                                                matchMinute, "SUBSTITUTION", "Substituição: ${outgoing.name} saiu; ${incoming.name} entrou.",
+                                                incoming.name
+                                            )
+                                        )
                                         state = state.copy(activeMatch = liveMatch)
                                         notice = "Substituição: ${outgoing.name} por ${incoming.name}."
                                     }) { Text("SUBSTITUIR ${outgoing.name} POR ${incoming.name}") }
