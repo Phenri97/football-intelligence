@@ -85,7 +85,7 @@ fun FootballIntelligenceApp() {
                     Box {
                         Icon(Icons.Default.Apps, null)
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                            listOf("Escalação","Liga","Calendário","Partida","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base","Nova carreira").forEach { destination ->
+                            listOf("Escalação","Liga","Calendário","Partida","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base","Clube","Finanças","Nova carreira").forEach { destination ->
                                 DropdownMenuItem(text = { Text(destination) }, onClick = { tab = destination; moreMenu = false })
                             }
                         }
@@ -351,6 +351,48 @@ fun FootballIntelligenceApp() {
                         }
                         item { Text("Histórico", color = green, fontWeight = FontWeight.Bold) }
                         items(state.transferHistory) { Text("${it.playerName} • ${it.status} • ${money(it.offeredFee)}", color = muted) }
+                    }
+                    "Clube" -> {
+                        item { CardBlock {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ClubCrest(state.clubName, 62)
+                                Column {
+                                    Text(state.clubName, color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                                    Text("Temporada ${state.seasonYear}", color = green)
+                                    Text("Identidade, estádio e relação com a torcida", color = muted, fontSize = 11.sp)
+                                }
+                            }
+                            Text("ESTÁDIO", color = green, fontWeight = FontWeight.Bold)
+                            Text("${state.stadiumCapacity} lugares • Ingresso médio ${money(state.averageTicketPrice)}", color = Color.White)
+                            Text("Preço do ingresso: ${money(state.averageTicketPrice)}", color = muted, fontSize = 11.sp)
+                            Slider(value = state.averageTicketPrice.toFloat(), onValueChange = { state = state.copy(averageTicketPrice = it.toLong().coerceIn(20L, 200L)) }, valueRange = 20f..200f)
+                            Text("Aumentar o preço pode elevar a receita por torcedor e reduzir a procura.", color = muted, fontSize = 11.sp)
+                            Button(enabled = state.cash >= 3_500_000L, onClick = { state = state.copy(cash = state.cash - 3_500_000L, stadiumCapacity = state.stadiumCapacity + 2_500, totalExpenses = state.totalExpenses + 3_500_000L); notice = "Obras do estádio concluídas: +2.500 lugares." }, modifier = Modifier.fillMaxWidth()) { Text("AMPLIAR ESTÁDIO • R$ 3,5 MI") }
+                        } }
+                        item { CardBlock {
+                            Text("RELAÇÕES INSTITUCIONAIS", color = green, fontWeight = FontWeight.Bold)
+                            Text("Diretoria ${state.boardConfidence}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.boardConfidence / 100f }, modifier = Modifier.fillMaxWidth())
+                            Text("Torcida ${state.supporterMood}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.supporterMood / 100f }, modifier = Modifier.fillMaxWidth())
+                            Text("Imprensa ${state.mediaReputation}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.mediaReputation / 100f }, modifier = Modifier.fillMaxWidth())
+                        } }
+                    }
+                    "Finanças" -> {
+                        item { CardBlock {
+                            Text("CENTRAL FINANCEIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            DashboardMetric("CAIXA DISPONÍVEL", money(state.cash), Modifier.fillMaxWidth())
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column { Text("RECEITAS ACUMULADAS", color = muted, fontSize = 9.sp); Text(money(state.totalRevenue), color = green, fontWeight = FontWeight.Bold) }
+                                Column { Text("DESPESAS ACUMULADAS", color = muted, fontSize = 9.sp); Text(money(state.totalExpenses), color = Color(0xFFFFA58D), fontWeight = FontWeight.Bold) }
+                            }
+                            HorizontalDivider(color = line)
+                            Text("Folha salarial mensal: ${money(state.monthlyWageBill)}", color = Color.White)
+                            Text("Salário do treinador: ${money(state.managerSalary)}", color = muted, fontSize = 11.sp)
+                            Text("Compromisso mensal estimado: ${money(state.monthlyWageBill + state.managerSalary)}", color = gold, fontWeight = FontWeight.Bold)
+                            Text("Receita e despesas são atualizadas após partidas e decisões de gestão.", color = muted, fontSize = 11.sp)
+                        } }
                     }
                     "Técnico" -> {
                         item { CardBlock {
