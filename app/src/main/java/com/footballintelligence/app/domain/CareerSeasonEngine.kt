@@ -164,7 +164,8 @@ object CareerSeasonEngine {
         val settled = MatchdayFinanceEngine.settle(
             matchUpdated,
             isHome = fixture.home == state.clubName,
-            opponentStrength = opponentStrength(if (fixture.home == state.clubName) fixture.away else fixture.home)
+            opponentStrength = opponentStrength(if (fixture.home == state.clubName) fixture.away else fixture.home),
+            weeksElapsed = weeksElapsed
         )
         val advancedCalendar = CareerWeekEngine.advance(settled.first, weeksElapsed)
         return advancedCalendar.copy(
