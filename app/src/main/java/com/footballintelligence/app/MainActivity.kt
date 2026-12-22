@@ -311,7 +311,7 @@ fun FootballIntelligenceApp() {
                     }
                     "Partida" -> {
                         item { CardBlock {
-                            Text("MESA TÁTICA", color = gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                            Text("BANCO DE RESERVAS", color = gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
                             Text("Ajustes durante expulsões, atendimentos, intervalo e paradas estratégicas.", color = muted, fontSize = 12.sp)
                             Text("Esquema: ${state.formation} • Plano: ${state.tacticalApproach} • Pressão: ${state.pressingIntensity}/100", color = Color.White)
                             if (tacticalPause) {
@@ -355,7 +355,7 @@ fun FootballIntelligenceApp() {
                             } else Text("A mesa tática será aberta automaticamente nas interrupções relevantes.", color = muted, fontSize = 11.sp)
                         } }
                         item { CardBlock {
-                            Text("CENTRAL DA PARTIDA", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("DIA DE JOGO", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text("TEMPO DE JOGO", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             Text("${matchMinute}’", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Black)
                             LinearProgressIndicator(progress = { matchMinute / 90f }, modifier = Modifier.fillMaxWidth(), color = green, trackColor = line)
@@ -370,14 +370,14 @@ fun FootballIntelligenceApp() {
                             }
                         } }
                         item { CardBlock {
-                            Text("RELATO DA PARTIDA", color = green, fontWeight = FontWeight.Bold)
-                            Text(if (matchRunning) "A equipe está em campo. Acompanhe a passagem do tempo e o desenrolar da partida." else pendingMatchState?.lastMatchReport ?: "Nenhuma partida em andamento.", color = Color.White, fontSize = 12.sp, lineHeight = 18.sp)
+                            Text("LANCES DA PARTIDA", color = green, fontWeight = FontWeight.Bold)
+                            Text(if (matchRunning) "Bola rolando! Acompanhe o placar e os lances." else pendingMatchState?.lastMatchReport ?: "Nenhuma partida em andamento.", color = Color.White, fontSize = 12.sp, lineHeight = 18.sp)
                             if (!matchRunning && pendingMatchState != null) Button(onClick = { tab = "Pós-jogo" }, modifier = Modifier.fillMaxWidth()) { Text("VER RELATÓRIO COMPLETO") }
                         } }
                     }
                     "Pós-jogo" -> {
                         item { CardBlock {
-                            Text("RELATÓRIO PÓS-JOGO", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("FIM DE JOGO", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text(pendingMatchState?.lastMatchReport ?: state.lastMatchReport, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
                             Button(onClick = { tab = "Início" }, modifier = Modifier.fillMaxWidth()) { Text("VOLTAR AO PAINEL") }
                             OutlinedButton(onClick = { tab = "Liga" }, modifier = Modifier.fillMaxWidth()) { Text("VER CLASSIFICAÇÃO") }
@@ -385,7 +385,7 @@ fun FootballIntelligenceApp() {
                     }
                     "Calendário" -> {
                         item { CardBlock {
-                            Text("CALENDÁRIO DA TEMPORADA ${state.seasonYear}", color = green, fontWeight = FontWeight.Black)
+                            Text("AGENDA • TEMPORADA ${state.seasonYear}", color = green, fontWeight = FontWeight.Black)
                             Text("Rodada atual: ${state.seasonWeek}", color = muted)
                             Text("Partidas concluídas: ${state.careerFixtures.count { it.played }} de ${state.careerFixtures.size}", color = Color.White)
                         } }
@@ -480,7 +480,7 @@ fun FootballIntelligenceApp() {
                     }
                     "Base" -> {
                         item { CardBlock {
-                            Text("CENTRO DE FORMAÇÃO", color = green, fontWeight = FontWeight.Bold)
+                            Text("FÁBRICA DE TALENTOS", color = green, fontWeight = FontWeight.Bold)
                             Text("Desenvolvimento juvenil com potencial variável.", color = muted)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = { state = state.createYouth(); notice = "Jovem gerado." }) { Text("GERAR JOVEM") }
@@ -674,7 +674,7 @@ fun FootballIntelligenceApp() {
                     "Técnico" -> {
                         item { CardBlock {
                             Text("COMISSÃO TÉCNICA", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
-                            Text("Técnico: ${state.managerName}", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Você: ${state.managerName}", color = Color.White, fontWeight = FontWeight.Bold)
                             Text("Reputação: ${state.managerReputation}/100 • Salário: ${money(state.managerSalary)}/mês • Contrato: ${state.managerContractMonths} meses", color = muted)
                             Text("Confiança da diretoria: ${state.boardConfidence}/100", color = Color.White)
                             LinearProgressIndicator(progress = { state.boardConfidence / 100f }, modifier = Modifier.fillMaxWidth())
@@ -729,7 +729,7 @@ fun FootballIntelligenceApp() {
                     }
                     "Liga" -> {
                         item { CardBlock {
-                            Text("COMPETIÇÕES DA SUA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Text("CAMPEONATOS", color = gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("league" to "LIGA", "cup" to "COPA").forEach { (id, label) ->
                                     Button(onClick = { state = state.copy(activeCompetitionId = id) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.activeCompetitionId == id) green else surfaceAlt, contentColor = if (state.activeCompetitionId == id) bg else Color.White)) { Text(label) }
@@ -765,7 +765,7 @@ fun FootballIntelligenceApp() {
                             Text("Rodada ${fixture.matchDay} • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}" + (fixture.winnerOnPenalties?.let { " • Pênaltis: $it" } ?: ""), color = Color.White, fontSize = 11.sp)
                         }
                         item { CardBlock {
-                            Text("COMPETIÇÕES DA SUA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Text("CAMPEONATOS", color = gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("league" to "LIGA", "cup" to "COPA").forEach { (id, label) ->
                                     Button(onClick = { state = state.copy(activeCompetitionId = id) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.activeCompetitionId == id) green else surfaceAlt, contentColor = if (state.activeCompetitionId == id) bg else Color.White)) { Text(label) }
@@ -1028,7 +1028,7 @@ private fun ClubCrest(name: String, size: Int) {
 
 @Composable
 private fun CardBlock(content: @Composable ColumnScope.() -> Unit) {
-    Surface(color=panel, shape=MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, line), modifier=Modifier.fillMaxWidth()) {
+    Surface(color=panel, shape=MaterialTheme.shapes.extraLarge, border = androidx.compose.foundation.BorderStroke(0.7.dp, line), modifier=Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp), content=content)
     }
 }
