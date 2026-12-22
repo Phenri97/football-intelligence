@@ -195,7 +195,7 @@ data class AlphaGameState(
             cash = cash - offer,
             totalExpenses = totalExpenses + offer,
             monthlyWageBill = monthlyWageBill + listing.player.monthlyWage,
-            players = players + listing.player.copy(morale = 75),
+            players = players + listing.player.copy(morale = 75, contractMonths = (listing.contractYears * 12).coerceIn(1, 60)),
             transferListings = availableListings().filterNot { it.id == listingId },
             transferMarketInitialized = true,
             transferHistory = history
@@ -212,7 +212,7 @@ data class AlphaGameState(
         val player = availableFreeAgents().firstOrNull { it.name == playerName } ?: return this to "Agente livre não encontrado."
         if (cash < player.monthlyWage * 2L) return this to "Caixa insuficiente para luvas e custos iniciais."
         if (players.size >= 30) return this to "Elenco cheio. Libere uma vaga antes de contratar."
-        return copy(players = players + player.copy(morale = 72), freeAgents = availableFreeAgents().filterNot { it.name == playerName },
+        return copy(players = players + player.copy(morale = 72, contractMonths = 24), freeAgents = availableFreeAgents().filterNot { it.name == playerName },
             freeAgentsInitialized = true,
             cash = cash - player.monthlyWage * 2L, totalExpenses = totalExpenses + player.monthlyWage * 2L,
             monthlyWageBill = monthlyWageBill + player.monthlyWage,
