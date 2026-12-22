@@ -140,7 +140,7 @@ fun FootballIntelligenceApp() {
                 val fixture = CareerSeasonEngine.nextFixture(state)
                 val homeGoals = if (advanced.home) advanced.homeGoals else advanced.awayGoals
                 val awayGoals = if (advanced.home) advanced.awayGoals else advanced.homeGoals
-                var finishedState = state.copy(lastMatchReport = buildString {
+                var finishedState = state.recordMatchPlayerStats(tacticalState.startingLineup, advanced.events).copy(lastMatchReport = buildString {
                     append("APITO FINAL • ${state.clubName} $homeGoals x $awayGoals ${advanced.opponent}\n")
                     append("Formação: ${tacticalState.formation} • ${tacticalState.tacticalApproach} • Pressão ${tacticalState.pressingIntensity}/100\n")
                     append("EVENTOS\n")
@@ -168,7 +168,7 @@ fun FootballIntelligenceApp() {
                     Box {
                         Icon(Icons.Default.Apps, null)
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                            listOf("Escalação" to "Escalação", "Liga" to "Competições", "Calendário" to "Calendário", "Partida" to "Partida", "Técnico" to "Comissão técnica", "IA" to "Análise", "Rivais" to "Rivais", "Bastidores" to "Bastidores", "Imprensa" to "Imprensa", "Mensagens" to "Caixa de entrada", "Dados" to "Dados", "Base de dados" to "Base de dados", "Base" to "Categorias de base", "Clube" to "Meu clube", "Finanças" to "Finanças", "Nova carreira" to "Nova carreira").forEach { (destination, label) ->
+                            listOf("Escalação" to "Escalação", "Liga" to "Competições", "Calendário" to "Calendário", "Partida" to "Partida", "Técnico" to "Comissão técnica", "IA" to "Análise", "Rivais" to "Rivais", "Bastidores" to "Bastidores", "Imprensa" to "Imprensa", "Mensagens" to "Caixa de entrada", "Dados" to "Dados", "Base de dados" to "Base de dados", "Rankings" to "Rankings", "Base" to "Categorias de base", "Clube" to "Meu clube", "Finanças" to "Finanças", "Nova carreira" to "Nova carreira").forEach { (destination, label) ->
                                 DropdownMenuItem(text = { Text(label) }, onClick = { tab = destination; moreMenu = false })
                             }
                         }
@@ -513,6 +513,22 @@ fun FootballIntelligenceApp() {
                                 }, enabled = player.contractMonths > 0) { Text("OFERECER RENOVAÇÃO (+10%)") }
                             }
                         }
+                    }
+                    "Rankings" -> {
+                        val scorers = state.players.sortedWith(compareByDescending<Player> { it.goals }.thenByDescending { it.assists }).take(10)
+                        val playmakers = state.players.sortedWith(compareByDescending<Player> { it.assists }.thenByDescending { it.goals }).take(10)
+                        val rated = state.players.filter { it.appearances >= 1 }.sortedByDescending { it.averageMatchRating }.take(10)
+                        item { CardBlock {
+                            Text("RANKINGS DO ELENCO", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("Classificações internas da carreira atual. Jogadores simulados têm números gerados pela simulação.", color = muted, fontSize = 10.sp)
+                        } }
+                        item { SectionHeading("ARTILHEIROS", "Gols marcados em partidas concluídas") }
+                        items(scorers) { player -> RankingPlayerRow(player, "${player.goals} gols") { selectedPlayer = player } }
+                        item { SectionHeading("GARÇONS", "Assistências registradas") }
+                        items(playmakers) { player -> RankingPlayerRow(player, "${player.assists} assist.") { selectedPlayer = player } }
+                        item { SectionHeading("MELHOR MÉDIA", "Mínimo de uma partida disputada") }
+                        if (rated.isEmpty()) item { Text("Ainda não há notas registradas.", color = muted) }
+                        items(rated) { player -> RankingPlayerRow(player, "${"%.1f".format(java.util.Locale.US, player.averageMatchRating)} média") { selectedPlayer = player } }
                     }
                     "Base" -> {
                         item { CardBlock {
@@ -1185,10 +1201,42 @@ fun FootballIntelligenceApp() {
                     Text("Valor estimado: ${money(player.marketValue)}", color = gold, fontSize = 12.sp)
                     if (player.injuryDays > 0) Text("Departamento médico: ${player.injuryDays} dias", color = Color(0xFFFFA58D))
                     else Text("Status médico: apto", color = green, fontSize = 12.sp)
+                    Text("ESTATÍSTICAS NA CARREIRA", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        PlayerStat("JOGOS", player.careerAppearances)
+                        PlayerStat("GOLS", player.careerGoals)
+                        PlayerStat("ASSIST.", player.careerAssists)
+                    }
+                    Text("Nota média: ${"%.1f".format(java.util.Locale.US, player.averageMatchRating)} • Temporada: ${player.appearances} jogos", color = gold, fontSize = 11.sp)
+                    Text("Disciplina: ${player.yellowCardsSeason} amarelos • ${player.redCardsSeason} vermelhos • ${player.suspensionMatches} suspensão(ões)", color = muted, fontSize = 10.sp)
+                    Text("Salário: ${money(player.monthlyWage)}/mês • Contrato: ${player.contractMonths} meses", color = muted, fontSize = 10.sp)
+                    if (player.generated) Text("ATLETA SIMULADO • atributos e estatísticas ilustrativos", color = gold, fontSize = 9.sp)
                 }
             },
             confirmButton = { TextButton(onClick = { selectedPlayer = null }) { Text("FECHAR") } }
         )
+    }
+}
+
+@Composable
+private fun PlayerStat(label: String, value: Int) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value.toString(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
+        Text(label, color = muted, fontSize = 8.sp)
+    }
+}
+
+@Composable
+private fun RankingPlayerRow(player: Player, stat: String, onClick: () -> Unit) {
+    Surface(color = panel, shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(player.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("${player.position} • OVR ${player.rating}", color = muted, fontSize = 9.sp)
+            }
+            Text(stat, color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        }
     }
 }
 
