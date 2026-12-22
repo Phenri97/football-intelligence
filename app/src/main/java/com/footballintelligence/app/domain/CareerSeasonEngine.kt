@@ -3,62 +3,83 @@ package com.footballintelligence.app.domain
 import kotlin.random.Random
 
 object CareerSeasonEngine {
-    val clubs = listOf(
-        ClubOption("Sport Club do Recife", 72, 12_500_000L, 26_418),
-        ClubOption("Náutico", 66, 7_500_000L, 19_800),
-        ClubOption("Santa Cruz", 64, 5_800_000L, 60_044),
-        ClubOption("Fortaleza EC", 76, 18_000_000L, 63_903),
-        ClubOption("Ceará SC", 73, 15_000_000L, 63_903),
-        ClubOption("Bahia", 78, 22_000_000L, 48_902),
-        ClubOption("Vitória", 70, 10_000_000L, 30_793),
-        ClubOption("ABC FC", 61, 4_500_000L, 18_000)
-    )
+    // Club identities come from the 2027 catalog. Strength and budget are explicitly
+    // gameplay estimates, not official ratings or financial statements.
+    val clubs: List<ClubOption> = Brazil2027Data.clubs.map { record ->
+        val base = when (record.division) { "A" -> 76; "B" -> 66; "C" -> 58; else -> 50 }
+        val variation = (record.name.hashCode().toLong().and(0x7fffffffL) % 9L).toInt() - 4
+        val budget = when (record.division) { "A" -> 18_000_000L; "B" -> 8_000_000L; "C" -> 3_500_000L; else -> 1_200_000L }
+        ClubOption(record.name, (base + variation).coerceIn(40, 88), budget, 0)
+    }
+
     val rules = mapOf(
-        "league" to CompetitionRules("Liga Nacional", "Pontos corridos • turno e returno", promotionPlaces = 0, relegationPlaces = 0,
-            rulesSummary = "Cada clube enfrenta todos os outros em casa e fora. Vitória vale 3 pontos, empate 1 e derrota 0. Desempates: pontos, vitórias, saldo de gols e gols pró. Esta edição demonstrativa tem divisão única, sem acesso ou rebaixamento."),
-        "cup" to CompetitionRules("Copa Nacional", "Eliminatória • jogo único", promotionPlaces = 0, relegationPlaces = 0,
-            rulesSummary = "Quartas de final, semifinal e final em jogo único. Empate no tempo normal leva à disputa de pênaltis. Chaveamento demonstrativo offline.")
+        "league" to CompetitionRules("Campeonato Brasileiro 2027", "Formato conforme divisão selecionada", promotionPlaces = 0, relegationPlaces = 2,
+            rulesSummary = "A carreira usa a divisão brasileira de 2027 do clube escolhido. Série A e B: turno e returno. Série C: primeira fase em turno único; fases seguintes aguardam conexão integral ao regulamento. Série D: grupos simulados regionalmente enquanto o REC 2027 não é publicado. Ratings e orçamento são estimativas do motor."),
+        "cup" to CompetitionRules("Copa da Divisão (simulada)", "Eliminatória • jogo único", promotionPlaces = 0, relegationPlaces = 0,
+            rulesSummary = "Copa paralela simulada com clubes da mesma divisão. Não representa a Copa do Brasil oficial, que possui 128 classificados e fases de entrada distintas.")
     )
+
+    private fun divisionOf(clubName: String): String = Brazil2027Data.club(clubName)?.division ?: "D"
+
     fun createLeague(userClub: String): List<CareerFixture> {
-        val teams = (listOf(userClub) + clubs.map { it.name }.filterNot { it == userClub }).distinct().take(8).toMutableList()
+        val division = divisionOf(userClub)
+        val selected = if (division == "D") {
+            // REC 2027 da Série D ainda não publicado: grupo regional é explicitamente simulado.
+            val state = Brazil2027Data.club(userClub)?.state.orEmpty()
+            val sameRegion = Brazil2027Data.divisionClubs("D").filter { it.state == state }
+            val candidates = (sameRegion + Brazil2027Data.divisionClubs("D").filter { it.state != state })
+                .distinctBy { it.name }
+            (listOf(userClub) + candidates.map { it.name }.filterNot { it == userClub }).take(6)
+        } else {
+            val pool = Brazil2027Data.divisionClubs(division).map { it.name }
+            if (userClub in pool) pool else listOf(userClub) + pool
+        }
+        val teams = selected.distinct().toMutableList()
         if (teams.size % 2 != 0) teams.add("BYE")
         val n = teams.size
         val fixtures = mutableListOf<CareerFixture>()
-        var round = 1
         var rotation = teams.toList()
-        repeat(n - 1) {
+        val doubleRound = division == "A" || division == "B"
+        repeat(n - 1) { index ->
+            val round = index + 1
             for (i in 0 until n / 2) {
-                val a = rotation[i]; val b = rotation[n - 1 - i]
-                if (a != "BYE" && b != "BYE") {
-                    fixtures += CareerFixture("league", round, round, if (round % 2 == 0) b else a, if (round % 2 == 0) a else b)
-                    fixtures += CareerFixture("league", round + n - 1, round + n - 1, if (round % 2 == 0) a else b, if (round % 2 == 0) b else a)
+                val first = rotation[i]
+                val second = rotation[n - 1 - i]
+                if (first != "BYE" && second != "BYE") {
+                    val home = if (round % 2 == 0) second else first
+                    val away = if (round % 2 == 0) first else second
+                    fixtures += CareerFixture("league", round, round, home, away)
+                    if (doubleRound) fixtures += CareerFixture("league", round + n - 1, round + n - 1, away, home)
                 }
             }
             rotation = listOf(rotation.first()) + listOf(rotation.last()) + rotation.subList(1, n - 1)
-            round++
         }
         return fixtures.sortedBy { it.matchDay }
     }
+
     fun createCup(userClub: String): List<CareerFixture> {
-        val teams = (listOf(userClub) + clubs.map { it.name }.filterNot { it == userClub }).distinct().take(8)
-        return teams.chunked(2).mapIndexed { index, pair ->
+        val division = divisionOf(userClub)
+        val teams = (listOf(userClub) + Brazil2027Data.divisionClubs(division).map { it.name }
+            .filterNot { it == userClub }).distinct().take(8)
+        return teams.chunked(2).map { pair ->
             CareerFixture("cup", 1, 2, pair[0], pair[1])
         }
     }
+
     fun nextFixture(state: AlphaGameState): CareerFixture? = state.careerFixtures
         .filter { it.competitionId == state.activeCompetitionId && !it.played && (it.home == state.clubName || it.away == state.clubName) }
         .minWithOrNull(compareBy<CareerFixture> { it.matchDay }.thenBy { it.round })
-    fun opponentStrength(name: String): Double = clubs.firstOrNull { it.name == name }?.strength?.toDouble() ?: 65.0
+
+    fun opponentStrength(name: String): Double = clubs.firstOrNull { it.name == name }?.strength?.toDouble() ?: 50.0
+
     private fun poisson(lambda: Double): Int {
         val limit = kotlin.math.exp(-lambda)
         var product = 1.0
         var count = 0
-        do {
-            count++
-            product *= Random.nextDouble()
-        } while (product > limit && count < 10)
+        do { count++; product *= Random.nextDouble() } while (product > limit && count < 10)
         return (count - 1).coerceIn(0, 6)
     }
+
     fun recordResult(state: AlphaGameState, fixture: CareerFixture, homeGoals: Int, awayGoals: Int): AlphaGameState {
         val penaltyWinner = if (fixture.competitionId == "cup" && homeGoals == awayGoals) listOf(fixture.home, fixture.away).random() else null
         val revised = state.careerFixtures.map {
@@ -66,8 +87,6 @@ object CareerSeasonEngine {
         }
         var progressed = revised.toMutableList()
         if (fixture.competitionId == "league") {
-            // Resolve the remaining matches of this league matchday so the table
-            // reflects a complete round rather than only the user's fixture.
             progressed = progressed.map { match ->
                 if (match.competitionId == "league" && match.matchDay == fixture.matchDay && !match.played) {
                     val homeStrength = opponentStrength(match.home)
@@ -81,17 +100,13 @@ object CareerSeasonEngine {
         if (fixture.competitionId == "cup") {
             progressed = progressed.map { tie ->
                 if (tie.competitionId == "cup" && tie.round == fixture.round && !tie.played) {
-                    val h = Random.nextInt(0, 4)
-                    val a = Random.nextInt(0, 4)
-                    val draw = h == a
+                    val h = Random.nextInt(0, 4); val a = Random.nextInt(0, 4); val draw = h == a
                     tie.copy(homeGoals = h, awayGoals = a, winnerOnPenalties = if (draw) listOf(tie.home, tie.away).random() else null)
                 } else tie
             }.toMutableList()
             val sameRound = progressed.filter { it.competitionId == "cup" && it.round == fixture.round }
             if (sameRound.all { it.played }) {
-                val winners = sameRound.map { tie ->
-                    tie.winnerOnPenalties ?: if ((tie.homeGoals ?: 0) > (tie.awayGoals ?: 0)) tie.home else tie.away
-                }
+                val winners = sameRound.map { tie -> tie.winnerOnPenalties ?: if ((tie.homeGoals ?: 0) > (tie.awayGoals ?: 0)) tie.home else tie.away }
                 if (winners.size > 1) {
                     val nextRound = fixture.round + 1
                     if (progressed.none { it.competitionId == "cup" && it.round == nextRound }) {
@@ -104,6 +119,7 @@ object CareerSeasonEngine {
         }
         return state.copy(careerFixtures = progressed, seasonWeek = maxOf(state.seasonWeek, fixture.matchDay + 1))
     }
+
     fun table(state: AlphaGameState, competitionId: String): List<LeagueStanding> {
         val rows = state.careerFixtures.filter { it.competitionId == competitionId && it.played }
         val imported = rows.map { ImportedFixture(competitionId, it.round.toString(), it.matchDay.toString(), it.home, it.away, it.homeGoals, it.awayGoals) }
