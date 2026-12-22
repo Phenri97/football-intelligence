@@ -87,7 +87,7 @@ fun FootballIntelligenceApp() {
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(GameStateStore.load(context)) }
     LaunchedEffect(state) { GameStateStore.save(context, state) }
-    var tab by remember { mutableStateOf(if (state.careerStarted) "Início" else "Novo Jogo") }
+    var tab by remember { mutableStateOf(if (state.activeMatch != null) "Partida" else if (state.careerStarted) "Início" else "Novo Jogo") }
     var moreMenu by remember { mutableStateOf(false) }
     var selectedPlayer by remember { mutableStateOf<Player?>(null) }
     var squadPositionFilter by remember { mutableStateOf("TODOS") }
@@ -120,9 +120,9 @@ fun FootballIntelligenceApp() {
     }
     var managerDraft by remember { mutableStateOf("Treinador da casa") }
     var selectedClub by remember { mutableStateOf(CareerSeasonEngine.clubs.first()) }
-    var pendingMatchState by remember { mutableStateOf<AlphaGameState?>(null) }
-    var liveMatch by remember { mutableStateOf<LiveMatchState?>(null) }
-    var matchMinute by remember { mutableIntStateOf(0) }
+    var pendingMatchState by remember { mutableStateOf<AlphaGameState?>(state.takeIf { it.activeMatch != null }) }
+    var liveMatch by remember { mutableStateOf<LiveMatchState?>(state.activeMatch) }
+    var matchMinute by remember { mutableIntStateOf(state.activeMatch?.minute ?: 0) }
     var matchRunning by remember { mutableStateOf(false) }
     var fastMatch by remember { mutableStateOf(false) }
     var tacticalPause by remember { mutableStateOf(false) }
@@ -139,6 +139,7 @@ fun FootballIntelligenceApp() {
             val tacticalState = pendingMatchState ?: state
             val advanced = ReactiveMatchEngine.advance(before, tacticalState)
             liveMatch = advanced
+            state = state.copy(activeMatch = advanced)
             matchMinute = advanced.minute
             val latestEvent = advanced.events.lastOrNull()?.takeIf { it.minute == advanced.minute }
             val reason = when {
@@ -158,7 +159,7 @@ fun FootballIntelligenceApp() {
                 val fixture = CareerSeasonEngine.nextFixture(state)
                 val clubGoals = advanced.homeGoals
                 val opponentGoals = advanced.awayGoals
-                var finishedState = state.recordMatchPlayerStats(tacticalState.startingLineup, advanced.events).copy(lastMatchReport = buildString {
+                var finishedState = state.recordMatchPlayerStats(tacticalState.startingLineup, advanced.events).copy(activeMatch = null, lastMatchReport = buildString {
                     append("APITO FINAL • ${state.clubName} $clubGoals x $opponentGoals ${advanced.opponent}\n")
                     append("Formação: ${tacticalState.formation} • ${tacticalState.tacticalApproach} • Pressão ${tacticalState.pressingIntensity}/100\n")
                     append("EVENTOS\n")
@@ -281,10 +282,11 @@ fun FootballIntelligenceApp() {
                                                 val opponent = if (fixture.home == state.clubName) fixture.away else fixture.home
                                                 val home = fixture?.home == state.clubName
                                                 val matchReadyState = state.prepareForFixture()
-                                                state = matchReadyState
-                                                pendingMatchState = matchReadyState
-                                                liveMatch = ReactiveMatchEngine.start(opponent, CareerSeasonEngine.opponentStrength(opponent), home,
+                                                val startedMatch = ReactiveMatchEngine.start(opponent, CareerSeasonEngine.opponentStrength(opponent), home,
                                                     seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue)
+                                                pendingMatchState = matchReadyState
+                                                liveMatch = startedMatch
+                                                state = matchReadyState.copy(activeMatch = startedMatch)
                                                 matchMinute = 0; fastMatch = false; tacticalPause = false; substitutionCount = 0; matchRunning = true; tab = "Partida"
                                                 notice = "Partida iniciada contra $opponent."
                                             }, colors = ButtonDefaults.buttonColors(containerColor = green, contentColor = Color(0xFF092012))) {
@@ -436,6 +438,11 @@ fun FootballIntelligenceApp() {
                             Text(if (matchMinute == 0) "Bola rolando em instantes..." else if (matchMinute < 15) "As equipes estudam os espaços e ajustam a marcação." else if (matchMinute < 30) "O jogo ganha ritmo; a disputa pelo meio-campo aumenta." else if (matchMinute < 45) "Reta final do primeiro tempo. A comissão prepara ajustes." else if (matchMinute < 60) "Intervalo encerrado. As equipes voltam para o segundo tempo." else if (matchMinute < 75) "Último quarto de jogo. Condição física e banco ganham importância." else if (matchMinute < 90) "Minutos decisivos. A equipe administra o resultado." else "Partida encerrada.", color = muted, fontSize = 12.sp)
                             Text("Placar ao vivo: ${liveMatch?.let { ReactiveMatchEngine.scoreLabel(it, state.clubName) } ?: "0 x 0"}", color = gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                             Text(liveMatch?.events?.takeLast(5)?.joinToString("\\n") { it.description } ?: "A partida ainda não teve eventos.", color = muted, fontSize = 11.sp)
+                            if (liveMatch != null && !liveMatch!!.finished && !matchRunning && !tacticalPause) {
+                                Button(onClick = { matchRunning = true; notice = "Partida recuperada. A simulação foi retomada."; }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("RETOMAR PARTIDA")
+                                }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { fastMatch = !fastMatch }, enabled = matchRunning) { Text(if (fastMatch) "RITMO NORMAL" else "ACELERAR") }
                                 OutlinedButton(onClick = { fastMatch = true; matchRunning = true; notice = "Acelerando a partida até o apito final."; }, enabled = matchRunning) { Text("ACELERAR ATÉ O FIM") }
