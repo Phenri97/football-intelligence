@@ -17,7 +17,7 @@ object CareerSeasonEngine {
         "league" to CompetitionRules("Liga Nacional", "Pontos corridos • turno e returno", promotionPlaces = 0, relegationPlaces = 2,
             rulesSummary = "Cada clube enfrenta todos os outros em casa e fora. Vitória vale 3 pontos, empate 1 e derrota 0. Desempates: pontos, vitórias, saldo de gols e gols pró. Os dois últimos são rebaixados."),
         "cup" to CompetitionRules("Copa Nacional", "Eliminatória • jogo único", promotionPlaces = 0, relegationPlaces = 0,
-            rulesSummary = "Oitavas, quartas, semifinal e final em jogo único. Empate no tempo normal leva à disputa de pênaltis. Chaveamento demonstrativo offline.")
+            rulesSummary = "Quartas de final, semifinal e final em jogo único. Empate no tempo normal leva à disputa de pênaltis. Chaveamento demonstrativo offline.")
     )
     fun createLeague(userClub: String): List<CareerFixture> {
         val teams = (listOf(userClub) + clubs.map { it.name }.filterNot { it == userClub }).distinct().take(8).toMutableList()
