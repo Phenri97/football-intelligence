@@ -119,3 +119,43 @@ A ordem abaixo preserva o escopo aprovado e evita abrir sistemas paralelos antes
 - O Football Intelligence adotou nesta etapa: estatísticas de carreira dos atletas, marcadores/assistentes nas partidas, perfis estatísticos e rankings de artilheiros/assistências/média.
 - Os números passam a ser calculados pelo motor do Football Intelligence; não são estatísticas oficiais nem importadas do Brasfoot.
 - Próximas oportunidades: histórico e palmarés de clube/treinador, encerramento anual, presets táticos, convocações, competições continentais, gestão detalhada de estádio e slots de save.
+
+
+## Critério obrigatório de identidade e autenticidade dos dados
+
+- Um clube só pode ser selecionável como clube real se vier de uma base importada ou fonte verificada, com país/competição/temporada e proveniência registrados. A lista demonstrativa fixa de oito clubes não pode ser tratada como universo real nem sustentar uma temporada oficial.
+- Um atleta real só pode aparecer se o registro vier de uma fonte comunitária/licenciada ou de fornecedor autorizado. Preservar nome, clube, posição e temporada da fonte; não preencher lacunas com um nome aleatório.
+- Quando a base não tiver atleta suficiente para completar elenco, o motor pode criar atleta SIMULADO, mas precisa gerar nome e perfil coerentes com país/região, faixa etária, posição, nível competitivo, clube e contexto da temporada. Identidade estável por ID; não repetir nomes de forma que misture estatísticas.
+- Não atribuir a um atleta simulado a identidade de atleta real nem usar nomes extraídos do APK comercial. Não inventar treinador, árbitro, estádio ou competição como se fossem reais.
+- O clube real e a competição real não devem ser clonados com tabela fictícia sem aviso. Se não houver calendário/regulamento real verificável, a carreira deve declarar explicitamente que aquela edição é uma competição simulada.
+- Cada objeto de dados precisa de sourceType (official/provider/community/simulated), sourceName, sourceSeason, updatedAt e um identificador estável. A UI deve mostrar a origem no perfil/detalhe e permitir filtrar dados simulados.
+- Ausência de dados deve ser apresentada como ausência. O motor pode criar conteúdo original, mas nunca falsificar a proveniência.
+
+## Pré-lançamento — definição de pronto para concluir temporadas
+
+O pré-lançamento não está aprovado até que o fluxo completo seja validado em CI e em instalação Android:
+1. Iniciar carreira com clube e elenco importados, sem clubes ou jogadores reais inventados.
+2. Se faltar elenco, completar com atletas simulados identificados e gerados por regras determinísticas do próprio motor; persistir identidade e atributos em save/reload.
+3. Jogar todas as rodadas da liga e fases da copa; calendário, classificação, artilharia, assistências, suspensões e finanças devem refletir cada partida.
+4. Encerrar temporada uma única vez, calcular campeão/vice, acesso/rebaixamento quando aplicável, vagas continentais quando houver regra configurada, prêmios, aposentadorias, contratos e objetivos da diretoria.
+5. Criar a temporada seguinte sem apagar histórico, palmarés, estatísticas de carreira ou contratos; renovar calendário, competições, elenco e orçamento de forma coerente.
+6. Táticas salvas, substituições efetivas, limite de substituições, lesões, cartões e suspensões precisam afetar o motor e o elenco disponível.
+7. Save slots independentes e migração de saves antigos; validar criação, salvamento, encerramento, recarga e continuidade.
+8. Telas de calendário, competições/regras, tabela, resultados, histórico, premiações, perfil de atleta, ranking, clube, estádio, finanças, mercado, base, comissão técnica, imprensa, torcida/diretoria e caixa de entrada devem ter estados vazios e ações reais — não apenas atalhos sem efeito.
+
+## Oportunidades identificadas na revisão funcional do Brasfoot
+
+- Histórico/palmarés de clube e treinador; linha do tempo por temporada.
+- Encerramento anual com premiações, aposentadorias, contratos, objetivos e balanço financeiro.
+- Presets táticos com nome, formação, abordagem, pressão e instruções recuperáveis.
+- Convocações/seleções somente quando houver pool de atletas e regra configurada.
+- Competições continentais com qualificação derivada de regulamentos, sem vagas inventadas.
+- Estádio: preço por setor, ocupação, receitas, obras, capacidade e impacto de gramado.
+- Save slots, desafios e dificuldade.
+- Estatísticas de carreira e ranking com IDs estáveis; não depender apenas de nomes.
+
+## Correção de qualidade do motor reativo
+
+- A autoria de gols usa interpolação real do nome no texto do evento (não texto literal com placeholder).
+- Chance de gol do clube não pode acessar uma lista vazia de finalizadores; sem atleta elegível, registra chance desperdiçada e não inventa marcador.
+- O teste de partida deve validar evento de gol com autor e execução sem elenco elegível.
