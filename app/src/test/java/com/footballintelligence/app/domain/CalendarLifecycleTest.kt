@@ -51,4 +51,20 @@ class CalendarLifecycleTest {
         val prepared = state.copy(players = listOf(player) + state.players.drop(1))
         assertEquals(prepared, prepared.advanceCalendarWeeks(0))
     }
+
+    @Test
+    fun seniorAndYouthPlayersAgeOncePerCareerYear() {
+        val state = career()
+        val senior = state.players.first().copy(age = 20)
+        val prospect = Player("Jovem Teste", "MEI", 48, 17, 78, generated = true, monthlyWage = 0L, contractMonths = 0)
+        val prepared = state.copy(
+            careerDay = 1,
+            players = listOf(senior) + state.players.drop(1),
+            youth = listOf(prospect)
+        )
+        val updated = prepared.advanceCalendarWeeks(52)
+
+        assertEquals(21, updated.players.first { it.name == senior.name }.age)
+        assertEquals(18, updated.youth.single().age)
+    }
 }
