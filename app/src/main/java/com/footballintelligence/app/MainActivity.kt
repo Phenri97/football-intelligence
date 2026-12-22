@@ -853,8 +853,7 @@ fun FootballIntelligenceApp() {
                             Text(rules?.format ?: "", color = green, fontSize = 11.sp)
                             Text(rules?.rulesSummary ?: "", color = muted, fontSize = 12.sp, lineHeight = 18.sp)
                             Text("Critérios: ${rules?.tieBreakers?.joinToString(" → ") ?: "—"}", color = muted, fontSize = 10.sp)
-                            val division = Brazil2027Data.club(state.clubName)?.division ?: "?"
-                            Text("DIVISÃO DA CARREIRA: ${if (division == "?") "não identificada" else "Série $division"} • temporada ${state.seasonYear}", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("DIVISÃO DA CARREIRA: Série ${state.careerDivision} • temporada ${state.seasonYear}", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         } }
                         item { Text("CATÁLOGO BRASILEIRO 2027", color = green, fontWeight = FontWeight.Black, fontSize = 14.sp) }
                         items(Brazil2027Data.competitions) { competition ->
