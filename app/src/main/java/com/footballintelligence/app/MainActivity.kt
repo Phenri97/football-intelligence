@@ -36,12 +36,12 @@ import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.absoluteValue
 
-private val bg = Color(0xFF101713)
-private val panel = Color(0xFF1A2520)
-private val green = Color(0xFF22C55E)
+private val bg = Color(0xFF101A15)
+private val panel = Color(0xFF202D25)
+private val green = Color(0xFF36D477)
 private val muted = Color(0xFF9BAAA1)
-private val surfaceAlt = Color(0xFF223129)
-private val line = Color(0xFF31463A)
+private val surfaceAlt = Color(0xFF2A3C31)
+private val line = Color(0xFF3B5544)
 private val gold = Color(0xFFF2C66D)
 private fun money(v: Long) = "R$ " + NumberFormat.getIntegerInstance(Locale("pt","BR")).format(v)
 
@@ -125,16 +125,16 @@ fun FootballIntelligenceApp() {
     MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
             if (state.careerStarted) NavigationBar(containerColor = panel, contentColor = Color.White) {
-                NavigationBarItem(selected = tab == "Início", onClick = { tab = "Início" }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Início", fontSize = 10.sp) })
-                NavigationBarItem(selected = tab == "Elenco" || tab == "Base", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Elenco", fontSize = 10.sp) })
-                NavigationBarItem(selected = tab == "Tática", onClick = { tab = "Tática" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Tática", fontSize = 10.sp) })
+                NavigationBarItem(selected = tab == "Início", onClick = { tab = "Início" }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Painel", fontSize = 10.sp) })
+                NavigationBarItem(selected = tab == "Elenco" || tab == "Base", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Time", fontSize = 10.sp) })
+                NavigationBarItem(selected = tab == "Tática", onClick = { tab = "Tática" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Escalar", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Mercado", onClick = { tab = "Mercado" }, icon = { Icon(Icons.Default.SwapHoriz, null) }, label = { Text("Mercado", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab !in listOf("Início","Elenco","Base","Tática","Mercado"), onClick = { moreMenu = !moreMenu }, icon = {
                     Box {
                         Icon(Icons.Default.Apps, null)
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                            listOf("Escalação","Liga","Calendário","Partida","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base","Clube","Finanças","Nova carreira").forEach { destination ->
-                                DropdownMenuItem(text = { Text(destination) }, onClick = { tab = destination; moreMenu = false })
+                            listOf("Escalação" to "Escalação", "Liga" to "Competições", "Calendário" to "Calendário", "Partida" to "Partida", "Técnico" to "Comissão técnica", "IA" to "Análise", "Rivais" to "Rivais", "Bastidores" to "Bastidores", "Imprensa" to "Imprensa", "Mensagens" to "Caixa de entrada", "Dados" to "Dados", "Base" to "Categorias de base", "Clube" to "Meu clube", "Finanças" to "Finanças", "Nova carreira" to "Nova carreira").forEach { (destination, label) ->
+                                DropdownMenuItem(text = { Text(label) }, onClick = { tab = destination; moreMenu = false })
                             }
                         }
                     }
@@ -147,7 +147,7 @@ fun FootballIntelligenceApp() {
                         ClubCrest(state.clubName, 42)
                         Column(Modifier.weight(1f)) {
                             Text("FOOTBALL INTELLIGENCE", color = green, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 1.2.sp)
-                            Text("CENTRAL DE COMANDO • OFFLINE", color = muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                            Text("SUA CARREIRA • SEU CLUBE", color = muted, fontSize = 9.sp, letterSpacing = 1.sp)
                         }
                         Surface(color = surfaceAlt, shape = MaterialTheme.shapes.large) {
                             TextButton(onClick = { state = state.copy(soundEnabled = !state.soundEnabled); if (!state.soundEnabled) sound.startTone(ToneGenerator.TONE_PROP_ACK, 100) }) {
@@ -376,7 +376,7 @@ fun FootballIntelligenceApp() {
                     }
                     "Escalação" -> {
                         item { CardBlock {
-                            Text("CENTRAL DE ESCALAÇÃO", color = green, fontWeight = FontWeight.Bold)
+                            Text("ESCALAÇÃO DO JOGO", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text("Escolha quem começa. Atletas lesionados, suspensos ou com condição abaixo de 40 não podem iniciar; vagas restantes são completadas automaticamente.", color = muted, fontSize = 12.sp)
                             Text("Titulares escolhidos: ${state.startingLineup.size.coerceAtMost(11)}/11", color = Color.White, fontWeight = FontWeight.Bold)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -425,8 +425,8 @@ fun FootballIntelligenceApp() {
                                 else -> list.sortedByDescending { it.rating }
                             }
                         }
-                        item { Text("ELENCO PROFISSIONAL", color = green, fontWeight = FontWeight.Bold) }
-                        item { Text("Jogadores demonstrativos, não elencos reais licenciados.", color = muted, fontSize = 12.sp) }
+                        item { Text("MEU TIME", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp) }
+                        item { Text("Atletas marcados como simulados ainda não foram substituídos por um elenco oficial verificado.", color = muted, fontSize = 12.sp) }
                         item { CardBlock {
                             Text("FILTRAR POR POSIÇÃO", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -469,7 +469,7 @@ fun FootballIntelligenceApp() {
                     "Mercado" -> {
                         item {
                             CardBlock {
-                                Text("MERCADO DE TRANSFERÊNCIAS", color = green, fontWeight = FontWeight.Bold)
+                                Text("MERCADO DA BOLA", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
                                 Text("Compare custo inicial, salário e compromisso mensal antes de fechar negócio.", color = muted, fontSize = 12.sp)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf("COMPRAR", "LIVRES", "EMPRÉSTIMOS", "VENDAS").forEach { section ->
@@ -603,9 +603,28 @@ fun FootballIntelligenceApp() {
                             Slider(value = state.averageTicketPrice.toFloat(), onValueChange = { state = state.copy(averageTicketPrice = it.toLong().coerceIn(20L, 200L)) }, valueRange = 20f..200f)
                             Text("Aumentar o preço pode elevar a receita por torcedor e reduzir a procura.", color = muted, fontSize = 11.sp)
                             Button(enabled = state.cash >= 3_500_000L, onClick = { state = state.copy(cash = state.cash - 3_500_000L, stadiumCapacity = state.stadiumCapacity + 2_500, totalExpenses = state.totalExpenses + 3_500_000L); notice = "Obras do estádio concluídas: +2.500 lugares." }, modifier = Modifier.fillMaxWidth()) { Text("AMPLIAR ESTÁDIO • R$ 3,5 MI") }
+                            Text("ESTRUTURA DO CLUBE", color = gold, fontWeight = FontWeight.Black, fontSize = 14.sp)
+                            Text("Invista na evolução do elenco, na formação de jovens, na recuperação física e no gramado.", color = muted, fontSize = 11.sp)
+                            listOf(
+                                Triple("training", "Centro de treinamento", state.trainingCenterLevel),
+                                Triple("academy", "Categorias de base", state.academyLevel),
+                                Triple("medical", "Departamento médico", state.medicalCenterLevel),
+                                Triple("pitch", "Gramado e instalações", state.pitchQualityLevel)
+                            ).forEach { (id, title, level) ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text("Nível $level/5", color = muted, fontSize = 10.sp)
+                                    }
+                                    Button(enabled = level < 5, onClick = {
+                                        val result = state.upgradeFacility(id); state = result.first; notice = result.second
+                                    }) { Text(if (level >= 5) "MÁXIMO" else "MELHORAR") }
+                                }
+                                LinearProgressIndicator(progress = { level / 5f }, modifier = Modifier.fillMaxWidth(), color = green, trackColor = line)
+                            }
                         } }
                         item { CardBlock {
-                            Text("RELAÇÕES INSTITUCIONAIS", color = green, fontWeight = FontWeight.Bold)
+                            Text("TORCIDA E DIRETORIA", color = green, fontWeight = FontWeight.Bold)
                             Text("Diretoria ${state.boardConfidence}/100", color = Color.White)
                             LinearProgressIndicator(progress = { state.boardConfidence / 100f }, modifier = Modifier.fillMaxWidth())
                             Text("Torcida ${state.supporterMood}/100", color = Color.White)
@@ -616,7 +635,7 @@ fun FootballIntelligenceApp() {
                     }
                     "Finanças" -> {
                         item { CardBlock {
-                            Text("CENTRAL FINANCEIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("FINANÇAS DO CLUBE", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             DashboardMetric("CAIXA DISPONÍVEL", money(state.cash), Modifier.fillMaxWidth())
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Column { Text("RECEITAS ACUMULADAS", color = muted, fontSize = 9.sp); Text(money(state.totalRevenue), color = green, fontWeight = FontWeight.Bold) }
@@ -631,7 +650,7 @@ fun FootballIntelligenceApp() {
                     }
                     "Técnico" -> {
                         item { CardBlock {
-                            Text("CARREIRA DO TREINADOR", color = green, fontWeight = FontWeight.Bold)
+                            Text("COMISSÃO TÉCNICA", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text("Técnico: ${state.managerName}", color = Color.White, fontWeight = FontWeight.Bold)
                             Text("Reputação: ${state.managerReputation}/100 • Salário: ${money(state.managerSalary)}/mês • Contrato: ${state.managerContractMonths} meses", color = muted)
                             Text("Confiança da diretoria: ${state.boardConfidence}/100", color = Color.White)
@@ -666,7 +685,7 @@ fun FootballIntelligenceApp() {
                     }
                     "Tática" -> {
                         item { CardBlock {
-                            Text("CENTRAL TÁTICA", color = green, fontWeight = FontWeight.Bold)
+                            Text("PLANO DE JOGO", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text("As escolhas abaixo alteram a simulação: produção ofensiva, proteção defensiva, faltas e desgaste físico.", color = muted)
                             Text("Formação: ${state.formation}", color = Color.White, fontWeight = FontWeight.Bold)
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -991,23 +1010,41 @@ private fun CardBlock(content: @Composable ColumnScope.() -> Unit) {
 }
 @Composable
 private fun PlayerCard(player: Player, onClick: () -> Unit) {
-    Surface(color = panel, shape = MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, line), onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(color = surfaceAlt, shape = MaterialTheme.shapes.medium, modifier = Modifier.size(54.dp)) {
+    Surface(color = panel, shape = MaterialTheme.shapes.extraLarge,
+        border = androidx.compose.foundation.BorderStroke(1.dp, line), onClick = onClick,
+        modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(color = if (player.rating >= 75) Color(0xFF3C4930) else surfaceAlt,
+                shape = MaterialTheme.shapes.large, modifier = Modifier.size(62.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(player.rating.toString(), color = if (player.rating >= 70) gold else green, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                        Text(player.position, color = muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(player.rating.toString(), color = if (player.rating >= 75) gold else Color.White,
+                            fontWeight = FontWeight.Black, fontSize = 23.sp)
+                        Text(player.position, color = green, fontSize = 9.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(player.name, color=Color.White, fontWeight=FontWeight.Bold)
-                Text("${player.age} anos • Potencial ${player.potential}", color=muted, fontSize=11.sp)
-                LinearProgressIndicator(progress = { player.fitness.coerceIn(0,100) / 100f }, modifier = Modifier.fillMaxWidth(), color = green, trackColor = line)
-                Text("Condição física ${player.fitness}%  •  Moral ${player.morale}%", color=muted, fontSize=9.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(player.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    if (player.generated) Surface(color = Color(0xFF493B26), shape = MaterialTheme.shapes.small) {
+                        Text("SIMULADO", color = gold, fontSize = 7.sp, fontWeight = FontWeight.Black,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 3.dp))
+                    }
+                }
+                Text("${player.age} anos • Potencial ${player.potential} • ${money(player.marketValue)}",
+                    color = muted, fontSize = 10.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Físico", color = muted, fontSize = 9.sp)
+                    LinearProgressIndicator(progress = { player.fitness.coerceIn(0,100) / 100f },
+                        modifier = Modifier.weight(1f).height(6.dp), color = green, trackColor = line)
+                    Text("${player.fitness}%", color = Color.White, fontSize = 9.sp)
+                }
+                Text("Moral ${player.morale}% • Contrato ${player.contractMonths} meses",
+                    color = muted, fontSize = 9.sp)
             }
-            Icon(Icons.Default.Groups, contentDescription = "Detalhes do atleta", tint = muted)
+            Icon(Icons.Default.Groups, contentDescription = "Ver atleta", tint = muted)
         }
     }
 }
