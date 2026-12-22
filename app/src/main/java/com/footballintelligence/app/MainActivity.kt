@@ -182,13 +182,13 @@ fun FootballIntelligenceApp() {
             if (state.careerStarted) NavigationBar(containerColor = panel, contentColor = Color.White) {
                 NavigationBarItem(selected = tab == "Início", onClick = { tab = "Início" }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Painel", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Elenco" || tab == "Base", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Time", fontSize = 10.sp) })
-                NavigationBarItem(selected = tab == "Tática", onClick = { tab = "Tática" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Escalar", fontSize = 10.sp) })
+                NavigationBarItem(selected = tab == "Escalação", onClick = { tab = "Escalação" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Escalar", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Mercado", onClick = { tab = "Mercado" }, icon = { Icon(Icons.Default.SwapHoriz, null) }, label = { Text("Mercado", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab !in listOf("Início","Elenco","Base","Tática","Mercado"), onClick = { moreMenu = !moreMenu }, icon = {
                     Box {
                         Icon(Icons.Default.Apps, null)
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                            listOf("Escalação" to "Escalação", "Liga" to "Competições", "Calendário" to "Calendário", "Partida" to "Partida", "Técnico" to "Comissão técnica", "IA" to "Análise", "Rivais" to "Rivais", "Bastidores" to "Bastidores", "Imprensa" to "Imprensa", "Mensagens" to "Caixa de entrada", "Dados" to "Dados", "Base de dados" to "Base de dados", "Rankings" to "Rankings", "Base" to "Categorias de base", "Clube" to "Meu clube", "Finanças" to "Finanças", "Nova carreira" to "Nova carreira").forEach { (destination, label) ->
+                            listOf("Tática" to "Plano de jogo", "Liga" to "Competições", "Calendário" to "Calendário", "Partida" to "Partida", "Técnico" to "Comissão técnica", "IA" to "Análise", "Rivais" to "Rivais", "Bastidores" to "Bastidores", "Imprensa" to "Imprensa", "Mensagens" to "Caixa de entrada", "Dados" to "Dados", "Base de dados" to "Base de dados", "Rankings" to "Rankings", "Base" to "Categorias de base", "Clube" to "Meu clube", "Finanças" to "Finanças", "Nova carreira" to "Nova carreira").forEach { (destination, label) ->
                                 DropdownMenuItem(text = { Text(label) }, onClick = { tab = destination; moreMenu = false })
                             }
                         }
