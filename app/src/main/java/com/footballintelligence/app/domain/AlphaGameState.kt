@@ -113,13 +113,13 @@ data class AlphaGameState(
         return copy(youth = updated)
     }
     fun startNewCareer(club: ClubOption, manager: String): AlphaGameState {
-        val roster = listOf(
-            Player(manager.ifBlank { "Treinador" } + " Jr.", "GOL", club.strength + 1, 27),
-            Player("Zagueiro " + club.name.take(3), "ZAG", club.strength, 25),
-            Player("Lateral " + club.name.take(3), "LE", club.strength - 2, 23),
-            Player("Meia " + club.name.take(3), "MC", club.strength + 2, 24),
-            Player("Atacante " + club.name.take(3), "ATA", club.strength + 1, 22)
-        )
+        val positions = listOf("GOL","GOL","LD","LD","ZAG","ZAG","ZAG","ZAG","LE","LE","VOL","VOL","MC","MC","MC","MEI","MEI","PE","PE","PD","ATA","ATA")
+        val roster = positions.mapIndexed { index, position ->
+            val rating = (club.strength + (index % 5) - 2).coerceIn(45, 88)
+            Player("Atleta " + String.format("%02d", index + 1), position, rating, 19 + (index % 14),
+                potential = (rating + if (index % 4 == 0) 14 else 7).coerceAtMost(90),
+                fitness = 90 + (index % 10), morale = 68 + (index % 12))
+        }
         val fixtures = CareerSeasonEngine.createLeague(club.name) + CareerSeasonEngine.createCup(club.name)
         return AlphaGameState(club.name, club.budget, 0, 0, 0, 0, 0, 0, 0, 72, roster,
             listOf(Player("Promessa da base", "MEI", 50, 17, 78, generated = true)),
