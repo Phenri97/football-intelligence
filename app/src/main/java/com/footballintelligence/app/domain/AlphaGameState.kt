@@ -10,7 +10,8 @@ data class Player(
     val monthlyWage: Long = (rating * 1_250L).coerceAtLeast(8_000L), val contractMonths: Int = 24,
     val appearances: Int = 0, val goals: Int = 0, val assists: Int = 0,
     val averageMatchRating: Double = 6.5, val careerAppearances: Int = 0,
-    val careerGoals: Int = 0, val careerAssists: Int = 0
+    val careerGoals: Int = 0, val careerAssists: Int = 0,
+    val sourceLabel: String = if (generated) "SIMULADO • MOTOR" else "BASE COMUNITÁRIA"
 )
 data class CareerFixture(
     val competitionId: String, val round: Int, val matchDay: Int, val home: String, val away: String,
@@ -197,21 +198,26 @@ data class AlphaGameState(
         }
         return copy(youth = updated)
     }
-    fun startNewCareer(club: ClubOption, manager: String): AlphaGameState {
+    fun startNewCareer(club: ClubOption, manager: String, importedPlayers: List<Player> = emptyList()): AlphaGameState {
         val positions = listOf("GOL","GOL","LD","LD","ZAG","ZAG","ZAG","ZAG","LE","LE","VOL","VOL","MC","MC","MC","MEI","MEI","PE","PE","PD","ATA","ATA")
         val firstNames = listOf("Adriano","Alan","André","Arthur","Bruno","Caio","Carlos","Daniel","Davi","Diego","Eduardo","Felipe","Gabriel","Gustavo","Henrique","Igor","João","Lucas","Marcos","Matheus","Murilo","Rafael","Renan","Thiago","Vinícius","Wesley")
         val surnames = listOf("Almeida","Andrade","Barbosa","Barros","Carvalho","Costa","Dias","Fernandes","Ferreira","Gomes","Lima","Lopes","Melo","Mendes","Monteiro","Moreira","Nascimento","Oliveira","Pereira","Ramos","Ribeiro","Rocha","Santos","Silva","Souza","Teixeira")
         val random = Random(club.name.hashCode())
         val names = (firstNames.flatMap { first -> surnames.map { last -> "$first $last" } }).shuffled(random).iterator()
-        val roster = positions.mapIndexed { index, position ->
+        val generatedRoster = positions.mapIndexed { index, position ->
             val rating = (club.strength + random.nextInt(-5, 6)).coerceIn(42, 86)
             val age = when (index % 6) { 0 -> random.nextInt(27, 35); 1 -> random.nextInt(24, 32); 2 -> random.nextInt(20, 29); else -> random.nextInt(18, 31) }
             Player(names.next(), position, rating, age,
                 potential = (rating + random.nextInt(4, 19)).coerceAtMost(90),
                 fitness = random.nextInt(82, 97), morale = random.nextInt(58, 81),
                 marketValue = (rating * rating * 1_500L).coerceAtLeast(90_000L),
-                generated = true)
+                generated = true, sourceLabel = "SIMULADO • MOTOR")
         }
+        val imported = importedPlayers.filter { it.name.isNotBlank() }.distinctBy { it.name }.take(30)
+            .map { it.copy(sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO", generated = false) }
+        val roster = if (imported.size >= 18) imported else imported + generatedRoster
+            .filterNot { candidate -> imported.any { it.position == candidate.position && it.name == candidate.name } }
+            .take((22 - imported.size).coerceAtLeast(0))
         val youthName = names.next()
         val youthPlayer = Player(youthName, "MEI", 48 + random.nextInt(0, 9), 17,
             potential = 76 + random.nextInt(0, 13), generated = true)
