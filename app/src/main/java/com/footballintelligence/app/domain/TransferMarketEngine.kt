@@ -22,7 +22,7 @@ object TransferMarketEngine {
     }
     fun resolveBid(state: AlphaGameState, index: Int, accept: Boolean): Pair<AlphaGameState, String> {
         val bid = state.incomingBids.getOrNull(index) ?: return state to "Proposta não encontrada."
-        if (!accept) return state.copy(incomingBids = state.incomingBids.filterNot { it.playerName == player.name },
+        if (!accept) return state.copy(incomingBids = state.incomingBids.filterIndexed { i, _ -> i != index },
             transferHistory = state.transferHistory + TransferOffer("BID-$index", bid.playerName, bid.buyingClub, bid.fee, "RECUSADA")) to "Você recusou a proposta por ${bid.playerName}."
         val player = state.players.firstOrNull { it.name == bid.playerName }
             ?: return state.copy(incomingBids = state.incomingBids.filterIndexed { i, _ -> i != index }) to "Proposta expirada: o jogador não está mais no elenco."
@@ -37,7 +37,7 @@ object TransferMarketEngine {
             monthlyWageBill = (state.monthlyWageBill - player.monthlyWage).coerceAtLeast(0),
             cash = state.cash + bid.fee,
             totalRevenue = state.totalRevenue + bid.fee,
-            incomingBids = state.incomingBids.filterIndexed { i, _ -> i != index },
+            incomingBids = state.incomingBids.filterNot { it.playerName == player.name },
             transferHistory = state.transferHistory + TransferOffer("BID-$index", player.name, bid.buyingClub, bid.fee, "VENDIDO")
         )
         return updated to "${player.name} vendido ao ${bid.buyingClub} por R$ ${bid.fee}."
