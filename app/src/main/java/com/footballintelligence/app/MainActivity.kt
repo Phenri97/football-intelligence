@@ -230,6 +230,29 @@ fun FootballIntelligenceApp() {
                                 DashboardMetric("DERROTAS", state.losses.toString(), Modifier.weight(1f), Color(0xFF3A2925))
                             }
                         }
+                        item {
+                            val next = CareerSeasonEngine.nextFixture(state)
+                            val position = CareerSeasonEngine.table(state, "league").indexOfFirst { it.team == state.clubName } + 1
+                            CardBlock {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("PRÓXIMO DESAFIO", color = gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                                        Text(next?.let { if (it.home == state.clubName) "EM CASA" else "FORA DE CASA" } ?: "TEMPORADA", color = muted, fontSize = 9.sp)
+                                        Text(next?.let { if (it.home == state.clubName) it.away else it.home } ?: "Calendário concluído",
+                                            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(if (position > 0) "$positionº" else "—", color = green, fontWeight = FontWeight.Black, fontSize = 25.sp)
+                                        Text("na liga", color = muted, fontSize = 9.sp)
+                                    }
+                                }
+                                Text("Estádio: ${state.stadiumCapacity.toString()} lugares • Torcida: ${state.supporterMood}/100",
+                                    color = muted, fontSize = 10.sp)
+                                OutlinedButton(onClick = { tab = "Calendário" }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("VER CALENDÁRIO E CLASSIFICAÇÃO")
+                                }
+                            }
+                        }
                         item { SectionHeading("OPORTUNIDADES DE GESTÃO", "Pontos que merecem sua atenção agora") }
                         item { CardBlock {
                             val expiringContracts = state.players.count { it.contractMonths <= 6 }
@@ -934,8 +957,9 @@ fun FootballIntelligenceApp() {
                     }
                     "Dados" -> {
                         item { CardBlock {
-                            Text("DADOS PÚBLICOS • OPENFOOTBALL", color = green, fontWeight = FontWeight.Bold)
-                            Text("Importa calendário e resultados de nove competições. Dados comunitários; sem chave ou assinatura. Atletas da carreira são simulados.", color = muted)
+                            Text("DADOS DA TEMPORADA", color = green, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Text("OpenFootball importa calendários e resultados comunitários. Para elencos, cadastro de jogadores, estádios e árbitros, a integração planejada é com a API Dados Futebol: plano BASIC gratuito com 100 consultas por dia. Treinadores exigem confirmação em fonte oficial; ratings detalhados dependem de plano pago.", color = muted, fontSize = 11.sp)
+                            Text("A sincronização atual não substitui o elenco simulado por atletas reais.", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             Text(if(state.dataUpdatedAt.isBlank()) "Ainda não sincronizado" else "Última sincronização: ${state.dataUpdatedAt}", color = Color.White)
                             Button(enabled=!syncing,onClick={
                                 scope.launch {
