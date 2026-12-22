@@ -6,6 +6,7 @@ object TransferMarketEngine {
     private val bidders = listOf("Atlético do Vale", "União Serrana", "Ferroviário Central", "Real do Norte", "Portuários FC")
     fun generateBids(state: AlphaGameState): AlphaGameState {
         if (state.incomingBids.isNotEmpty() || state.players.isEmpty()) return state
+        if (Random.nextDouble() > 0.22) return state
         val loanedNames = state.loanedPlayers.map { it.player.name }.toSet()
         val candidates = state.players.filter { it.name !in loanedNames && it.rating >= 60 && it.age <= 30 }
         if (candidates.isEmpty()) return state
