@@ -15,6 +15,13 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.SportsSoccer
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,6 +37,9 @@ private val bg = Color(0xFF101713)
 private val panel = Color(0xFF1A2520)
 private val green = Color(0xFF22C55E)
 private val muted = Color(0xFF9BAAA1)
+private val surfaceAlt = Color(0xFF223129)
+private val line = Color(0xFF31463A)
+private val gold = Color(0xFFF2C66D)
 private fun money(v: Long) = "R$ " + NumberFormat.getIntegerInstance(Locale("pt","BR")).format(v)
 
 class MainActivity : ComponentActivity() {
@@ -43,6 +53,7 @@ fun FootballIntelligenceApp() {
     var state by remember { mutableStateOf(GameStateStore.load(context)) }
     LaunchedEffect(state) { GameStateStore.save(context, state) }
     var tab by remember { mutableStateOf("Início") }
+    var moreMenu by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("Carreira local carregada. Elenco demonstrativo.") }
     var syncing by remember { mutableStateOf(false) }
     var offer by remember { mutableStateOf("3200000") }
@@ -52,52 +63,110 @@ fun FootballIntelligenceApp() {
     DisposableEffect(Unit) { onDispose { sound.release() } }
     MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
-            NavigationBar(containerColor = panel) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf("Início","Elenco","Base","Mercado","Técnico","Tática","Liga","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados").forEach { item ->
-                        TextButton(onClick = { tab = item }) { Text(item, color = if (tab == item) green else muted, fontSize = 11.sp) }
+            NavigationBar(containerColor = panel, contentColor = Color.White) {
+                NavigationBarItem(selected = tab == "Início", onClick = { tab = "Início" }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Início", fontSize = 10.sp) })
+                NavigationBarItem(selected = tab == "Elenco" || tab == "Base", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Elenco", fontSize = 10.sp) })
+                NavigationBarItem(selected = tab == "Tática", onClick = { tab = "Tática" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Tática", fontSize = 10.sp) })
+                NavigationBarItem(selected = tab == "Mercado", onClick = { tab = "Mercado" }, icon = { Icon(Icons.Default.SwapHoriz, null) }, label = { Text("Mercado", fontSize = 10.sp) })
+                Box {
+                    NavigationBarItem(selected = tab !in listOf("Início","Elenco","Base","Tática","Mercado"), onClick = { moreMenu = true }, icon = { Icon(Icons.Default.Apps, null) }, label = { Text("Mais", fontSize = 10.sp) })
+                    DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                        listOf("Liga","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base").forEach { destination ->
+                            DropdownMenuItem(text = { Text(destination) }, onClick = { tab = destination; moreMenu = false })
+                        }
                     }
                 }
             }
         }) { padding ->
-            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 item {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ClubCrest(state.clubName, 46)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 4.dp)) {
+                        ClubCrest(state.clubName, 42)
                         Column(Modifier.weight(1f)) {
-                            Text("FOOTBALL INTELLIGENCE", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
-                            Text("GESTÃO • CARREIRA OFFLINE", color = muted, fontSize = 10.sp)
+                            Text("FOOTBALL INTELLIGENCE", color = green, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 1.2.sp)
+                            Text("CENTRAL DE COMANDO • OFFLINE", color = muted, fontSize = 9.sp, letterSpacing = 1.sp)
                         }
-                        TextButton(onClick = { state = state.copy(soundEnabled = !state.soundEnabled); if (!state.soundEnabled) sound.startTone(ToneGenerator.TONE_PROP_ACK, 100) }) {
-                            Text(if (state.soundEnabled) "SOM ON" else "SOM OFF", color = muted, fontSize = 10.sp)
+                        Surface(color = surfaceAlt, shape = MaterialTheme.shapes.large) {
+                            TextButton(onClick = { state = state.copy(soundEnabled = !state.soundEnabled); if (!state.soundEnabled) sound.startTone(ToneGenerator.TONE_PROP_ACK, 100) }) {
+                                Text(if (state.soundEnabled) "♫ ON" else "♫ OFF", color = muted, fontSize = 10.sp)
+                            }
                         }
                     }
                 }
                 when(tab) {
                     "Início" -> {
-                        item { CardBlock {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ClubCrest(state.clubName, 54)
-                                Column { Text(state.clubName, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                    Text("Treinador: ${state.managerName}", color = muted, fontSize = 12.sp) }
+                        item {
+                            Surface(shape = MaterialTheme.shapes.extraLarge, color = surfaceAlt, modifier = Modifier.fillMaxWidth()) {
+                                Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFF244B35), Color(0xFF17251D), Color(0xFF26372D)))).padding(18.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text("PAINEL DA TEMPORADA", color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                                Text(state.clubName, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                                                Text("Comandante: ${state.managerName}", color = Color(0xFFD0DDD3), fontSize = 12.sp)
+                                            }
+                                            ClubCrest(state.clubName, 64)
+                                        }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            DashboardMetric("PONTOS", state.points.toString(), Modifier.weight(1f))
+                                            DashboardMetric("JOGOS", state.played.toString(), Modifier.weight(1f))
+                                            DashboardMetric("MORAL", "${state.morale}%", Modifier.weight(1f))
+                                        }
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text("ORÇAMENTO DISPONÍVEL", color = Color(0xFFB6C8BB), fontSize = 9.sp, letterSpacing = 1.sp)
+                                                Text(money(state.cash), color = gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                                            }
+                                            Button(onClick = {
+                                                val previousPoints = state.points
+                                                val result = MatchEngine.play(state, MatchEngine.MatchContext(opponent = "Fortaleza EC"))
+                                                state = result.first; notice = result.second
+                                                if (state.soundEnabled) sound.startTone(if (state.points > previousPoints) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP, 180)
+                                            }, colors = ButtonDefaults.buttonColors(containerColor = green, contentColor = Color(0xFF092012))) {
+                                                Text("JOGAR PARTIDA", fontWeight = FontWeight.Black, fontSize = 11.sp)
+                                            }
+                                        }
+                                    }
+                                }
                             }
-                            Text("${state.points} pontos • ${state.played} jogos • moral ${state.morale}%", color = muted)
-                            Text("Caixa: ${money(state.cash)}", color = green)
-                            Button(onClick = {
-                                val previousPoints = state.points
-                                val result = MatchEngine.play(state, MatchEngine.MatchContext(opponent = "Fortaleza EC"))
-                                state = result.first; notice = result.second
-                                if (state.soundEnabled) sound.startTone(if (state.points > previousPoints) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP, 180)
-                            }) { Text("SIMULAR PARTIDA") }
-                            Text(state.lastMatchReport, color = Color.White)
-                        } }
+                        }
+                        item {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                DashboardMetric("VITÓRIAS", state.wins.toString(), Modifier.weight(1f), Color(0xFF193B2A))
+                                DashboardMetric("EMPATES", state.draws.toString(), Modifier.weight(1f), surfaceAlt)
+                                DashboardMetric("DERROTAS", state.losses.toString(), Modifier.weight(1f), Color(0xFF3A2925))
+                            }
+                        }
+                        item { SectionHeading("ÚLTIMO RELATÓRIO", "Desempenho e leitura da partida") }
                         item { CardBlock {
-                            Text("FINANÇAS", color = green, fontWeight = FontWeight.Bold)
-                            Text("Receita acumulada: ${money(state.totalRevenue)}", color = Color.White)
-                            Text("Despesas acumuladas: ${money(state.totalExpenses)}", color = Color.White)
-                            Text("Estádio: ${state.stadiumCapacity} lugares • ingresso médio ${money(state.averageTicketPrice)}", color = muted)
+                            Text(state.lastMatchReport, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
+                            Text(notice, color = muted, fontSize = 11.sp)
                         } }
-                        item { Text(notice, color = muted) }
+                        item { SectionHeading("GESTÃO DO CLUBE", "Indicadores financeiros e estrutura") }
+                        item { CardBlock {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column { Text("RECEITAS", color = muted, fontSize = 9.sp); Text(money(state.totalRevenue), color = green, fontWeight = FontWeight.Bold) }
+                                Column { Text("DESPESAS", color = muted, fontSize = 9.sp); Text(money(state.totalExpenses), color = Color(0xFFFFA58D), fontWeight = FontWeight.Bold) }
+                            }
+                            HorizontalDivider(color = line)
+                            Text("Estádio • ${state.stadiumCapacity} lugares", color = Color.White, fontSize = 12.sp)
+                            Text("Ingresso médio • ${money(state.averageTicketPrice)}", color = muted, fontSize = 12.sp)
+                            Text("Confiança da diretoria • ${state.boardConfidence}/100", color = muted, fontSize = 12.sp)
+                            LinearProgressIndicator(progress = { state.boardConfidence / 100f }, modifier = Modifier.fillMaxWidth(), color = green, trackColor = line)
+                        } }
+                        item { SectionHeading("ACESSO RÁPIDO", "Escolha o próximo passo da carreira") }
+                        item {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                QuickAction("Elenco", "Escalação e contratos", Modifier.weight(1f)) { tab = "Elenco" }
+                                QuickAction("Mercado", "Negociar atletas", Modifier.weight(1f)) { tab = "Mercado" }
+                            }
+                        }
+                        item {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                QuickAction("Tática", "Plano de jogo", Modifier.weight(1f)) { tab = "Tática" }
+                                QuickAction("Imprensa", "Repercussão", Modifier.weight(1f)) { tab = "Imprensa" }
+                            }
+                        }
                     }
                     "Elenco" -> {
                         item { Text("ELENCO PROFISSIONAL", color = green, fontWeight = FontWeight.Bold) }
@@ -398,7 +467,7 @@ private fun ClubCrest(name: String, size: Int) {
 
 @Composable
 private fun CardBlock(content: @Composable ColumnScope.() -> Unit) {
-    Surface(color=panel, shape=MaterialTheme.shapes.large, modifier=Modifier.fillMaxWidth()) {
+    Surface(color=panel, shape=MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, line), modifier=Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp), content=content)
     }
 }
@@ -408,5 +477,30 @@ private fun PlayerCard(player: Player) {
         Text(player.name, color=Color.White, fontWeight=FontWeight.Bold)
         Text("${player.position} • ${player.age} anos • condição ${player.fitness}%", color=muted, fontSize=12.sp)
         Text("OVR ${player.rating} • Potencial ${player.potential}", color=green)
+    }
+}
+@Composable
+private fun SectionHeading(title: String, subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, color = green, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+        Text(subtitle, color = muted, fontSize = 11.sp)
+    }
+}
+@Composable
+private fun DashboardMetric(label: String, value: String, modifier: Modifier = Modifier, color: Color = surfaceAlt) {
+    Surface(modifier = modifier, color = color, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(horizontal = 11.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(label, color = muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(value, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
+@Composable
+private fun QuickAction(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(modifier = modifier, color = panel, shape = MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, line), onClick = onClick) {
+        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(subtitle, color = muted, fontSize = 10.sp)
+        }
     }
 }
