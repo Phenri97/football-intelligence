@@ -6,7 +6,7 @@ data class Player(
     val name: String, val position: String, val rating: Int, val age: Int,
     val potential: Int = (rating + 8).coerceAtMost(90), val fitness: Int = 95,
     val morale: Int = 70, val marketValue: Long = (rating * rating * 1_500L).coerceAtLeast(100_000L),
-    val generated: Boolean = false, val injuryDays: Int = 0, val yellowCardsSeason: Int = 0, val redCardsSeason: Int = 0, val suspensionMatches: Int = 0
+    val generated: Boolean = false, val injuryDays: Int = 0, val yellowCardsSeason: Int = 0, val redCardsSeason: Int = 0, val suspensionMatches: Int = 0,\n    val monthlyWage: Long = (rating * 1_250L).coerceAtLeast(8_000L), val contractMonths: Int = 24
 )
 data class TransferListing(val id: String, val player: Player, val askingPrice: Long, val sellingClub: String, val contractYears: Int = 2)
 data class TransferOffer(val listingId: String, val playerName: String, val buyingClub: String, val offeredFee: Long, val status: String)
@@ -58,6 +58,21 @@ data class AlphaGameState(
             transferListings = availableListings().filterNot { it.id == listingId }, transferHistory = history) to
             "Proposta aceita: ${listing.player.name} contratado por ${money(offer)}."
         else copy(transferHistory = history) to "Proposta recusada pelo ${listing.sellingClub}. Tente novamente com valor maior."
+    }
+    fun renewPlayerContract(playerName: String, offeredMonthlyWage: Long, months: Int = 24): Pair<AlphaGameState, String> {
+        val player = players.firstOrNull { it.name == playerName } ?: return this to "Jogador não encontrado."
+        if (offeredMonthlyWage <= 0L || months !in 6..60) return this to "Condições de renovação inválidas."
+        val minimum = (player.monthlyWage * 0.90).toLong()
+        if (offeredMonthlyWage < minimum) return this to "O jogador recusou: salário abaixo da expectativa."
+        val signingBonus = offeredMonthlyWage * 2
+        if (cash < signingBonus) return this to "Caixa insuficiente para pagar as luvas."
+        val revised = player.copy(monthlyWage = offeredMonthlyWage, contractMonths = months, morale = (player.morale + 5).coerceAtMost(99))
+        val revisedPlayers = players.map { if (it.name == playerName) revised else it }
+        val revisedWageBill = monthlyWageBill + (offeredMonthlyWage - player.monthlyWage)
+        return copy(players = revisedPlayers, monthlyWageBill = revisedWageBill,
+            cash = cash - signingBonus, totalExpenses = totalExpenses + signingBonus,
+            managerInbox = (managerInbox + "Contrato renovado: $playerName por $months meses. Luvas de ${money(signingBonus)}.").takeLast(30)) to
+            "Renovação concluída: $playerName recebe ${money(offeredMonthlyWage)}/mês por $months meses."
     }
     fun sellPlayer(playerName: String, price: Long): Pair<AlphaGameState, String> {
         val player = players.firstOrNull { it.name == playerName } ?: return this to "Jogador não encontrado no elenco."

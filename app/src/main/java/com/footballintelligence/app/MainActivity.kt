@@ -103,6 +103,19 @@ fun FootballIntelligenceApp() {
                         item { Text("ELENCO PROFISSIONAL", color = green, fontWeight = FontWeight.Bold) }
                         item { Text("Jogadores demonstrativos, não elencos reais licenciados.", color = muted, fontSize = 12.sp) }
                         items(state.players) { PlayerCard(it) }
+                        item { Text("CONTRATOS E SALÁRIOS", color = green, fontWeight = FontWeight.Bold) }
+                        items(state.players) { player ->
+                            CardBlock {
+                                Text(player.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Salário: ${money(player.monthlyWage)}/mês • Contrato: ${player.contractMonths} meses", color = muted, fontSize = 12.sp)
+                                Button(onClick = {
+                                    val offer = (player.monthlyWage * 1.10).toLong()
+                                    val result = state.renewPlayerContract(player.name, offer, 24)
+                                    state = result.first
+                                    notice = result.second
+                                }) { Text("OFERECER RENOVAÇÃO (+10%)") }
+                            }
+                        }
                     }
                     "Base" -> {
                         item { CardBlock {
