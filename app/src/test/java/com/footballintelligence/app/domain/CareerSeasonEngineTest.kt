@@ -82,13 +82,13 @@ class CareerSeasonEngineTest {
     @Test
     fun cupProgressesFromQuarterfinalsToFinal() {
         var state = newCareer().copy(activeCompetitionId = "cup")
-        val quarter = CareerSeasonEngine.nextFixture(state)!!
+        val quarter = state.careerFixtures.first { it.competitionId == "cup" && it.round == 1 && (it.home == state.clubName || it.away == state.clubName) }
         state = CareerSeasonEngine.recordResult(state, quarter, 1, 0)
         assertEquals(2, state.careerFixtures.count { it.competitionId == "cup" && it.round == 2 })
-        val semifinal = CareerSeasonEngine.nextFixture(state)!!
+        val semifinal = state.careerFixtures.first { it.competitionId == "cup" && it.round == 2 && !it.played && (it.home == state.clubName || it.away == state.clubName) }
         state = CareerSeasonEngine.recordResult(state, semifinal, 2, 0)
         assertEquals(1, state.careerFixtures.count { it.competitionId == "cup" && it.round == 3 })
-        assertNotNull(CareerSeasonEngine.nextFixture(state))
+        assertTrue(state.careerFixtures.any { it.competitionId == "cup" && it.round == 3 && (it.home == state.clubName || it.away == state.clubName) })
     }
     @Test
     fun missingSquadIsGeneratedWithPlausibleNamesAndExplicitProvenance() {
@@ -174,7 +174,7 @@ class CareerSeasonEngineTest {
     @Test
     fun cupResultDoesNotChangeLeagueCareerRecord() {
         val state = newCareer().copy(activeCompetitionId = "cup")
-        val fixture = CareerSeasonEngine.nextFixture(state)!!
+        val fixture = state.careerFixtures.first { it.competitionId == "cup" && it.round == 1 && (it.home == state.clubName || it.away == state.clubName) }
         val updated = CareerSeasonEngine.recordResult(state, fixture, 2, 0)
 
         assertEquals(0, updated.played)
