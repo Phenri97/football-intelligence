@@ -77,7 +77,7 @@ object ReactiveMatchEngine {
             seed = match.seed + 1, finished = minute >= 90)
     }
 
+    /** homeGoals/awayGoals are always the managed club and its opponent, regardless of venue. */
     fun scoreLabel(match: LiveMatchState, clubName: String): String =
-        if (match.home) "$clubName ${match.homeGoals} x ${match.awayGoals} ${match.opponent}"
-        else "$clubName ${match.awayGoals} x ${match.homeGoals} ${match.opponent}"
+        "$clubName ${match.homeGoals} x ${match.awayGoals} ${match.opponent}"
 }
