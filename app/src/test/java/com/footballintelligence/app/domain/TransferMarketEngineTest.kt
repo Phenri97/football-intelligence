@@ -69,4 +69,22 @@ class TransferMarketEngineTest {
         assertEquals((prepared.monthlyWageBill - player.monthlyWage).coerceAtLeast(0), updated.monthlyWageBill)
         assertEquals(prepared.cash + bid.fee, updated.cash)
     }
+
+    @Test
+    fun loanedPlayerCannotBeSoldOrReceiveIncomingBid() {
+        val state = career()
+        val player = state.players.first().copy(rating = 75, age = 24)
+        val loan = PlayerLoan(player, "Clube de origem", 20_000L, 8, 1_000_000L)
+        val prepared = state.copy(
+            players = listOf(player) + state.players.drop(1),
+            loanedPlayers = listOf(loan)
+        )
+
+        val directSale = prepared.sellPlayer(player.name, 1_000_000L)
+        assertTrue(directSale.second.contains("emprestado"))
+        val withBid = prepared.copy(incomingBids = listOf(TransferBid(player.name, "Interessado", 1_000_000L)))
+        val bidSale = TransferMarketEngine.resolveBid(withBid, 0, true)
+        assertTrue(bidSale.second.contains("emprestado"))
+        assertTrue(TransferMarketEngine.generateBids(prepared).incomingBids.none { it.playerName == player.name })
+    }
 }
