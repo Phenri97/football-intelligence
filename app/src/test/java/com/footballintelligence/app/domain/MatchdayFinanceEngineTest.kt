@@ -40,4 +40,11 @@ class MatchdayFinanceEngineTest {
         val (updated, _) = MatchdayFinanceEngine.settle(state, isHome = true, opponentStrength = 55.0)
         assertEquals(0L, updated.totalRevenue - state.totalRevenue)
     }
+
+    @Test
+    fun secondFixtureInSameCalendarWeekDoesNotChargePayrollTwice() {
+        val state = career()
+        val (updated, _) = MatchdayFinanceEngine.settle(state, isHome = false, opponentStrength = 60.0, weeksElapsed = 0)
+        assertEquals(65_000L, updated.totalExpenses - state.totalExpenses)
+    }
 }
