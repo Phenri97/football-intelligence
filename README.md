@@ -24,7 +24,9 @@ Versão alpha em desenvolvimento; sem backend ou serviços pagos obrigatórios.
 - Economia de dia de jogo, bilheteria, custos operacionais e folha semanal.
 - Mercado de transferências, agentes livres, empréstimos, contratos e efeitos na folha.
 - Calendário que avança contratos, empréstimos, rivais, imprensa, bastidores e mercado de treinadores.
-- Encerramento de temporada com acesso/rebaixamento e geração do calendário seguinte.
+- Encerramento de temporada com acesso/rebaixamento, histórico da carreira e geração do calendário seguinte.
+- Plano semanal de treinamento com foco, intensidade, evolução de jogadores e impacto na condição física.
+- Estatísticas ao vivo e relatório pós-jogo com finalizações, posse, escanteios e faltas.
 - Backup do último estado salvo para recuperação de carreiras.
 
 Consulte [o estado do desenvolvimento e os critérios de release](docs/DEVELOPMENT_STATUS.md) e [a sequência de prompts de evolução do produto](docs/PRODUCT_EVOLUTION_PROMPT_STACK.md).
