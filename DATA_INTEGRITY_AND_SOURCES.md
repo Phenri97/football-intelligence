@@ -39,3 +39,35 @@ A carreira inicial ainda usa clubes demonstrativos, escalações com atletas ger
 4. Registrar fonte e atualização por campo.
 5. Gerar ratings de jogo a partir de estatísticas verificáveis e metodologia transparente; no BASIC, posição/idade/nome são dados reais, mas overall será estimado. Ratings estatísticos do fornecedor dependem de plano superior; manter potencial como projeção de carreira, não como fato.
 6. Permitir seleção da temporada/competição e atualização manual, mantendo o jogo offline-first.
+
+
+## Catálogo nacional brasileiro 2027 — atualização de 22/12/2026
+
+### Clubes e divisões
+- Série A: 20 clubes, relação e tabela básica divulgadas pela CBF em 19/12/2026.
+- Série B: 20 participantes definidos após a temporada 2026; lista cruzada com GE em 02/12/2026.
+- Série C: 24 participantes; expansão confirmada pela CBF e lista cruzada com GE em novembro/dezembro de 2026.
+- Série D: 96 participantes; lista nominal de dezembro/2026 cruzada com a planilha de auditoria v17 do projeto. O regulamento específico da Série D 2027 ainda não foi tratado como confirmado; grupos e fases não podem ser rotulados como oficiais.
+- Total cadastrado: 160 clubes (20/20/24/96). Força, orçamento e rating usados pelo motor são estimativas de gameplay e não estatísticas oficiais.
+
+### Copa do Brasil 2027
+- CBF divulgou 128 clubes classificados por federação em 07/12/2026, com fases de entrada diferentes.
+- O catálogo CopaDoBrasil2027.kt guarda nome, UF e fase inicial conforme o PDF da CBF; a própria CBF condiciona a participação à confirmação dos clubes e demais requisitos.
+- O catálogo é informativo. A simulação atual de copa por carreira continua identificada como copa paralela simulada e não pode ser confundida com o chaveamento oficial de 128 clubes.
+
+### Calendário e competições regionais
+- Calendário CBF 2027: Copa do Brasil (06/01–05/12), Supercopa Rei (24/01), Série A (27/01–01/12), Série B (20/03–27/11), copas regionais (24/03–13/06), Série C (04/04–31/10) e Série D (04/04–12/09).
+- Copa do Nordeste, Copa Verde e Copa Sul-Sudeste aparecem no catálogo com regulamento/participantes pendentes até confirmação documental. Não gerar participantes ou fases como oficiais sem REC.
+
+### Fontes consultadas
+- CBF — Série A 2027, tabela básica e participantes (19/12/2026): https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro/serie-a/cbf-divulga-tabela-do-campeonato-brasileiro-serie-a-2027
+- CBF — Copa do Brasil 2027 e PDF de 128 classificados (07/12/2026): https://www.cbf.com.br/futebol-brasileiro/noticias/copa-brasil/a/copa-do-brasil-2027-tera-128-clubes-confira-os-participantes
+- CBF — calendário profissional masculino 2027: https://www.cbf.com.br/futebol-brasileiro/noticias/noticias/campeonato-brasileiro/cbf-oficializa-calendario-do-futebol-profissional-masculino-de-2027
+- CBF — expansão da Série C para 24 clubes em 2027: https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro-serie-c/a/titulo-do-maringa-encerra-ultima-serie-c-com-20-clubes
+- GE — participantes das quatro divisões em 2027 (03/12/2026): https://ge.globo.com/sp/campinas-e-regiao/futebol/noticia/2026/12/03/brasileirao-tera-160-clubes-nas-series-a-b-c-e-d-em-2027-veja-times-e-calendario.ghtml
+- GE — Série B 2027 (02/12/2026): https://ge.globo.com/pe/futebol/brasileirao-serie-b/noticia/2026/12/02/serie-b-de-2027-tem-todos-os-seus-20-clubes-participantes-definidos-veja-lista.ghtml
+
+### Limites da atualização
+- A base comunitária Brasfoot Next v26 tem cobertura global e nomes de atletas, mas sua temporada/atualização não equivale automaticamente a registro oficial atual de 2027. Elencos importados dessa fonte devem ser marcados como comunitários e sujeitos a conferência.
+- Onde não existe vínculo confiável entre clube e elenco, o motor gera nomes originais, atributos e ratings estimados, todos marcados como SIMULADO. Não reutiliza nomes/recursos do APK comercial Brasfoot.
+- Estádios, técnicos, árbitros, datas de jogos e escalações não são preenchidos com palpites. Campos ausentes ficam pendentes ou são simulados com etiqueta explícita.
