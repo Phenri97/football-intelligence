@@ -41,7 +41,7 @@ object MatchEngine {
         val attendanceRate = if (context.attendanceFactor > 0.0) context.attendanceFactor.coerceIn(0.20, 1.0) else (formDemand * priceSensitivity).coerceIn(0.25, 0.98)
         val attendance = (capacity * attendanceRate).toInt()
         val fouls = (18 + context.refereeStrictness * 12 + (state.pressingIntensity - 50) * 0.06 + Random.nextInt(-4, 5)).toInt().coerceIn(8, 38)
-        val yellowCards = (1 + context.refereeStrictness * 4 + if (state.pressingIntensity > 75) 1 else 0 + Random.nextInt(0, 3)).toInt().coerceIn(0, 8)
+        val yellowCards = (1 + context.refereeStrictness * 4 + (if (state.pressingIntensity > 75) 1 else 0) + Random.nextInt(0, 3)).toInt().coerceIn(0, 8)
         val redCards = if (context.refereeStrictness > 0.72 && Random.nextDouble() < 0.12) 1 else 0
         val grossGate = attendance.toLong() * state.averageTicketPrice.coerceAtLeast(0)
         val matchdayCosts = (grossGate * 0.18).toLong() + 85_000L
