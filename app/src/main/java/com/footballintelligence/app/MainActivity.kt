@@ -56,6 +56,20 @@ private val surfaceAlt = Color(0xFF2A3C31)
 private val line = Color(0xFF3B5544)
 private val gold = Color(0xFFF2C66D)
 private fun money(v: Long) = "R$ " + NumberFormat.getIntegerInstance(Locale("pt","BR")).format(v)
+private fun canonicalClubKey(value: String): String {
+    val clean = java.text.Normalizer.normalize(value.lowercase(Locale.ROOT), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "").replace(Regex("[^a-z0-9]"), "")
+    return when (clean) {
+        "sportclubdorecife", "sportrecife" -> "sport"
+        "athleticoparanaense", "clubathleticoparanaense", "athleticopr" -> "athleticopr"
+        "atleticomineiro", "atleticomg" -> "atleticomg"
+        "esporteclubebahia" -> "bahia"
+        "clubedoregatasdoflamengo" -> "flamengo"
+        "abcfc", "abcfutebolclube" -> "abc"
+        "nautico", "nauticocapibaribe" -> "nautico"
+        else -> clean.replace("futebolclube", "").replace("esporteclube", "").replace("club", "").replace("saf", "")
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { FootballIntelligenceApp() } }
@@ -215,7 +229,24 @@ fun FootballIntelligenceApp() {
                         item { CardBlock {
                             Text("PRONTO PARA COMEÇAR?", color = green, fontWeight = FontWeight.Bold)
                             Text("A divisão é determinada pelo clube escolhido: Séries A/B com 20 clubes e turno e returno; Série C com 24 clubes e primeira fase em turno único; Série D com grupo regional provisório até publicação do regulamento 2027. A copa paralela é simulada e não substitui a Copa do Brasil oficial.", color = muted, fontSize = 12.sp)
-                            Button(onClick = { state = state.startNewCareer(selectedClub, managerDraft); tab = "Início"; notice = "Carreira iniciada com ${selectedClub.name}." }, modifier = Modifier.fillMaxWidth()) { Text("INICIAR CARREIRA") }
+                            Button(onClick = {
+                                val importedTeam = footballDatabase?.teams?.firstOrNull { canonicalClubKey(it.name) == canonicalClubKey(selectedClub.name) }
+                                val importedRoster = importedTeam?.players.orEmpty().filter { it.name.isNotBlank() }.mapNotNull { p ->
+                                    val position = when (p.position.uppercase()) {
+                                        "GK", "GOL" -> "GOL"; "CB", "ZAG" -> "ZAG"; "LB", "LE" -> "LE"; "RB", "LD" -> "LD"
+                                        "DM", "VOL" -> "VOL"; "CM", "MC" -> "MC"; "AM", "MEI" -> "MEI"
+                                        "LW", "PE" -> "PE"; "RW", "PD" -> "PD"; "ST", "CF", "ATA" -> "ATA"; else -> null
+                                    } ?: return@mapNotNull null
+                                    val currentEstimate = (selectedClub.strength + (p.potential.coerceIn(0, 10) - 5) * 2).coerceIn(40, 84)
+                                    Player(p.name, position, currentEstimate, p.age.coerceIn(16, 48),
+                                        potential = (currentEstimate + p.potential.coerceIn(0, 10) * 2).coerceIn(currentEstimate, 90),
+                                        generated = false, sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO")
+                                }
+                                state = state.startNewCareer(selectedClub, managerDraft, importedRoster)
+                                tab = "Início"
+                                notice = if (importedRoster.size >= 18) "Carreira iniciada com ${selectedClub.name}; ${importedRoster.size} atletas da base comunitária, ratings estimados."
+                                    else "Carreira iniciada com ${selectedClub.name}; elenco completado pelo motor com atletas SIMULADOS."
+                            }, modifier = Modifier.fillMaxWidth()) { Text("INICIAR CARREIRA") }
                         } }
                     }
                     "Início" -> {
