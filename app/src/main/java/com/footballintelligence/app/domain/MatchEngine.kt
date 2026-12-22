@@ -39,6 +39,29 @@ object MatchEngine {
         val homeLambda = (1.28 * exp((attack - opponent) / 23.0)).coerceIn(0.25, 3.2)
         val awayLambda = (1.05 * exp((opponent - (squadRating + moraleFactor * 2 + tacticalProtection + pressing * 0.35)) / 26.0)).coerceIn(0.20, 2.8)
         val homeGoals = poisson(homeLambda); val awayGoals = poisson(awayLambda)
+        // Match presentation metrics are generated from the same match context as the score.
+        val homePossession = (50 + (attack - opponent) * 0.65 + Random.nextInt(-7, 8)).toInt().coerceIn(32, 68)
+        val awayPossession = 100 - homePossession
+        val homeShots = (homeGoals + 5 + Random.nextInt(0, 9)).coerceAtLeast(homeGoals)
+        val awayShots = (awayGoals + 4 + Random.nextInt(0, 8)).coerceAtLeast(awayGoals)
+        val homeShotsOnTarget = (homeGoals + Random.nextInt(1, 5)).coerceAtMost(homeShots)
+        val awayShotsOnTarget = (awayGoals + Random.nextInt(1, 4)).coerceAtMost(awayShots)
+        val homeXg = (homeLambda * (0.72 + Random.nextDouble() * 0.35)).coerceIn(0.1, 4.0)
+        val awayXg = (awayLambda * (0.72 + Random.nextDouble() * 0.35)).coerceIn(0.1, 4.0)
+        val keyEvents = buildList {
+            repeat(homeGoals) { add("${Random.nextInt(5, 90)}' GOL ${state.clubName}") }
+            repeat(awayGoals) { add("${Random.nextInt(5, 90)}' GOL ${context.opponent}") }
+            if (yellowCards > 0) add("${Random.nextInt(10, 85)}' Cartão amarelo")
+            if (redCards > 0) add("${Random.nextInt(20, 88)}' Cartão vermelho")
+            if (eventNotes.any { it.contains("lesão") }) add("${Random.nextInt(15, 82)}' Atendimento médico")
+        }.sortedBy { it.substringBefore("'").toIntOrNull() ?: 0 }
+        val standout = selected.maxByOrNull { it.rating * 0.65 + it.morale * 0.15 + it.fitness * 0.20 }
+        val tacticalInsight = when (state.tacticalApproach) {
+            "Ofensiva" -> "A postura ofensiva elevou a produção de ataque, mas deixou mais espaço para transições."
+            "Defensiva" -> "A postura defensiva protegeu mais a área, com menor presença ofensiva."
+            "Contra-ataque" -> "A equipe priorizou transições rápidas e aproveitamento dos espaços."
+            else -> "A abordagem equilibrada distribuiu o risco entre construção e proteção."
+        }
         val pointsEarned = when { homeGoals > awayGoals -> 3; homeGoals == awayGoals -> 1; else -> 0 }
         val capacity = state.stadiumCapacity.coerceAtLeast(1)
         val priceSensitivity = kotlin.math.sqrt(55.0 / state.averageTicketPrice.coerceAtLeast(1)).coerceIn(0.82, 1.16)
@@ -85,7 +108,21 @@ object MatchEngine {
         }.filter { it.isNotBlank() }
         eventNotes += substitutionNotes
         val nf = NumberFormat.getIntegerInstance(Locale.forLanguageTag("pt-BR"))
-        val report = "${if (pointsEarned == 3) "Vitória" else if (pointsEarned == 1) "Empate" else "Derrota"}: ${state.clubName} $homeGoals x $awayGoals ${context.opponent}. Sistema: ${state.formation} • ${state.tacticalApproach}. Escalação: ${selected.size} atletas. Público: ${nf.format(attendance)}. Bilheteria bruta: R$ ${nf.format(grossGate)}. Faltas: $fouls • amarelos: $yellowCards • vermelhos: $redCards.\nEventos: ${(eventNotes + listOf("Substituições simuladas: ${substitutionNotes.size}.")).joinToString(" • ")}."
+        val eventText = if (keyEvents.isEmpty()) "Partida sem ocorrências disciplinares ou gols." else keyEvents.joinToString("\\n")
+        val report = """${if (pointsEarned == 3) "VITÓRIA" else if (pointsEarned == 1) "EMPATE" else "DERROTA"} • ${state.clubName} $homeGoals x $awayGoals ${context.opponent}
+FORMAÇÃO ${state.formation} | ${state.tacticalApproach} | Pressão ${state.pressingIntensity}/100
+MOMENTOS-CHAVE
+$eventText
+ESTATÍSTICAS
+Posse: $homePossession% x $awayPossession% | Finalizações: $homeShots x $awayShots
+No alvo: $homeShotsOnTarget x $awayShotsOnTarget | xG: ${"%.2f".format(Locale.US, homeXg)} x ${"%.2f".format(Locale.US, awayXg)}
+Faltas: $fouls | Amarelos: $yellowCards | Vermelhos: $redCards | Público: ${nf.format(attendance)}
+Destaque: ${standout?.name ?: "Sem destaque"} (OVR ${standout?.rating ?: 0})
+LEITURA TÁTICA
+$tacticalInsight
+Bilheteria bruta: R$ ${nf.format(grossGate)} | Despesas do dia: R$ ${nf.format(matchdayCosts + weeklyPayroll)}
+OUTROS EVENTOS
+${(eventNotes + substitutionNotes).joinToString("\\n").ifBlank { "Sem ocorrências adicionais." }}""".trimIndent()
         val updated = state.copy(cash = state.cash + netMatchday, points = state.points + pointsEarned, played = state.played + 1, wins = state.wins + if (pointsEarned == 3) 1 else 0, draws = state.draws + if (pointsEarned == 1) 1 else 0, losses = state.losses + if (pointsEarned == 0) 1 else 0, goalsFor = state.goalsFor + homeGoals, goalsAgainst = state.goalsAgainst + awayGoals, morale = (state.morale + if (pointsEarned == 3) 3 else if (pointsEarned == 1) 1 else -3).coerceIn(20, 99), players = updatedPlayers, totalRevenue = state.totalRevenue + grossGate, totalExpenses = state.totalExpenses + matchdayCosts + weeklyPayroll, lastMatchReport = report, careerDay = state.careerDay + 7,
             supporterMood = (state.supporterMood + if (pointsEarned == 3) 4 else if (pointsEarned == 1) 1 else -5).coerceIn(0,100),
             boardConfidence = (state.boardConfidence + if (pointsEarned == 3) 3 else if (pointsEarned == 1) 0 else -4).coerceIn(0,100),
