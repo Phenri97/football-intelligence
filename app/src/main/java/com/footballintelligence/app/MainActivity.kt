@@ -185,6 +185,31 @@ fun FootballIntelligenceApp() {
                             }
                         } }
                     }
+                        item { CardBlock {
+                            Text("INTELIGÊNCIA DOS CLUBES RIVAIS", color = green, fontWeight = FontWeight.Bold)
+                            Text("Cada adversário possui orçamento, folha salarial, ambição, moral e perfil de gestão. As decisões são calculadas localmente.", color = muted, fontSize = 12.sp)
+                            Button(onClick = {
+                                val round = RivalClubAI.advanceWeek(state.rivalClubs, state.cash)
+                                state = state.copy(rivalClubs = round.clubs, rivalNews = round.news)
+                                notice = "A IA dos clubes processou uma semana de mercado."
+                            }) { Text("PROCESSAR SEMANA DOS RIVAIS") }
+                        } }
+                        items(state.rivalClubs) { rival ->
+                            CardBlock {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(rival.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("OVR ${rival.strength}", color = green)
+                                }
+                                Text("Caixa: ${money(rival.cash)} • Folha/mês: ${money(rival.monthlyWages)}", color = muted, fontSize = 12.sp)
+                                Text("Ambição ${rival.ambition}% • Moral ${rival.morale}% • Perfil: ${rival.style}", color = muted, fontSize = 12.sp)
+                                Text(rival.lastDecision, color = Color.White, fontSize = 12.sp)
+                                Text(RivalClubAI.strategicSummary(rival), color = muted, fontSize = 12.sp)
+                            }
+                        }
+                        item { CardBlock {
+                            Text("NOTÍCIAS DO MERCADO", color = green, fontWeight = FontWeight.Bold)
+                            state.rivalNews.forEach { Text("• $it", color = Color.White, fontSize = 12.sp) }
+                        } }
                     "Dados" -> {
                         item { CardBlock {
                             Text("DADOS PÚBLICOS • OPENFOOTBALL", color = green, fontWeight = FontWeight.Bold)
