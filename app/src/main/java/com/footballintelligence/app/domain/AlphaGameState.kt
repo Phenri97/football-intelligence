@@ -61,9 +61,6 @@ data class AlphaGameState(
     val freeAgentsInitialized: Boolean = false,
     val careerDivision: String = "D"
 ) {
-    /** Match preparation itself does not advance time; recovery is handled by advanceCalendarWeeks. */
-    fun prepareForFixture(): AlphaGameState = this
-
     /** Advances contract and loan clocks only when the career calendar advances. */
     fun advanceCalendarWeeks(weeks: Int): AlphaGameState {
         if (weeks <= 0) return this
