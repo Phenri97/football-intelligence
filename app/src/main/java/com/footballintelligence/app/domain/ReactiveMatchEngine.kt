@@ -9,7 +9,8 @@ data class LiveMatchState(
     val homeRedCards: Int = 0, val awayRedCards: Int = 0,
     val events: List<LiveMatchEvent> = emptyList(), val seed: Int = 73421,
     val finished: Boolean = false,
-    val substitutionsUsed: Int = 0
+    val substitutionsUsed: Int = 0,
+    val participants: List<String> = emptyList()
 )
 
 /** Incremental offline simulation: kickoff starts at 0-0; each advance resolves one minute. */
