@@ -159,7 +159,7 @@ fun FootballIntelligenceApp() {
                 val fixture = CareerSeasonEngine.nextFixture(state)
                 val clubGoals = advanced.homeGoals
                 val opponentGoals = advanced.awayGoals
-                var finishedState = state.recordMatchPlayerStats(tacticalState.startingLineup, advanced.events).copy(activeMatch = null, lastMatchReport = buildString {
+                var finishedState = state.recordMatchPlayerStats(advanced.participants.ifEmpty { tacticalState.startingLineup }, advanced.events).copy(activeMatch = null, lastMatchReport = buildString {
                     append("APITO FINAL • ${state.clubName} $clubGoals x $opponentGoals ${advanced.opponent}\n")
                     append("Formação: ${tacticalState.formation} • ${tacticalState.tacticalApproach} • Pressão ${tacticalState.pressingIntensity}/100\n")
                     append("EVENTOS\n")
@@ -284,6 +284,7 @@ fun FootballIntelligenceApp() {
                                                 val matchReadyState = state
                                                 val startedMatch = ReactiveMatchEngine.start(opponent, CareerSeasonEngine.opponentStrength(state, opponent), home,
                                                     seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue)
+                                                    .copy(participants = matchReadyState.startingLineup)
                                                 pendingMatchState = matchReadyState
                                                 liveMatch = startedMatch
                                                 state = matchReadyState.copy(activeMatch = startedMatch)
@@ -422,7 +423,7 @@ fun FootballIntelligenceApp() {
                                         state = state.copy(startingLineup = revised)
                                         pendingMatchState = pendingMatchState?.copy(startingLineup = revised)
                                         substitutionCount++
-                                        liveMatch = liveMatch?.copy(substitutionsUsed = substitutionCount)
+                                        liveMatch = liveMatch?.copy(substitutionsUsed = substitutionCount, participants = (liveMatch?.participants.orEmpty() + incoming.name).distinct())
                                         state = state.copy(activeMatch = liveMatch)
                                         notice = "Substituição: ${outgoing.name} por ${incoming.name}."
                                     }) { Text("SUBSTITUIR ${outgoing.name} POR ${incoming.name}") }
