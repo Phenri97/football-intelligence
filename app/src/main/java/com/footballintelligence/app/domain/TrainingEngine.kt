@@ -50,10 +50,38 @@ object TrainingEngine {
                 )
             }
         }
-        val report = improvedPlayers.take(3).joinToString(", ").takeIf { improvedPlayers.isNotEmpty() }
-            ?.let { "Treino semanal: evolução de ${improvedPlayers.size} atleta(s) — $it." }
+        val improvedYouth = mutableListOf<String>()
+        val revisedYouth = state.youth.map { prospect ->
+            val ageMultiplier = when {
+                prospect.age <= 17 -> 1.25
+                prospect.age <= 19 -> 1.0
+                else -> 0.50
+            }
+            val focusMultiplier = when (state.trainingFocus) {
+                "Juventude" -> 2.20
+                "Técnico" -> 1.30
+                "Físico" -> 0.70
+                "Recuperação" -> 0.40
+                else -> 1.0
+            }
+            val academyMultiplier = 1.0 + state.academyLevel.coerceIn(0, 10) * 0.08 +
+                state.trainingCenterLevel.coerceIn(0, 10) * 0.02
+            val chance = (0.02 * academyMultiplier * intensityMultiplier * ageMultiplier * focusMultiplier).coerceIn(0.0, 0.15)
+            val random = Random(state.careerDay * 37 + prospect.name.hashCode() + state.academyLevel * 101)
+            val improves = prospect.rating < prospect.potential && random.nextDouble() < chance
+            if (improves) improvedYouth += prospect.name
+            if (improves) {
+                val nextRating = (prospect.rating + 1).coerceAtMost(prospect.potential)
+                prospect.copy(rating = nextRating, morale = (prospect.morale + 1).coerceAtMost(100),
+                    marketValue = (nextRating * nextRating * 900L).coerceAtLeast(75_000L))
+            } else prospect
+        }
+        val allImprovements = improvedPlayers + improvedYouth
+        val report = allImprovements.take(3).joinToString(", ").takeIf { allImprovements.isNotEmpty() }
+            ?.let { "Treino semanal: evolução de ${allImprovements.size} atleta(s) — $it." }
         return state.copy(
             players = revised,
+            youth = revisedYouth,
             managerInbox = if (report != null) (listOf(report) + state.managerInbox).take(30) else state.managerInbox
         )
     }
