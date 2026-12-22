@@ -100,6 +100,6 @@ object CareerSeasonEngine {
         val calculated = StandingsCalculator.calculate(imported, competitionId)
         val teams = state.careerFixtures.filter { it.competitionId == competitionId }.flatMap { listOf(it.home, it.away) }.distinct()
         return teams.map { team -> calculated.firstOrNull { it.team == team } ?: LeagueStanding(team, 0, 0, 0, 0, 0, 0, 0) }
-            .sortedWith(compareByDescending<LeagueStanding> { it.points }.thenByDescending { it.goalDifference }.thenByDescending { it.goalsFor }.thenBy { it.team })
+            .sortedWith(compareByDescending<LeagueStanding> { it.points }.thenByDescending { it.wins }.thenByDescending { it.goalDifference }.thenByDescending { it.goalsFor }.thenBy { it.team })
     }
 }
