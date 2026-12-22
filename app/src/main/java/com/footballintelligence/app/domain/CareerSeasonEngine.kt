@@ -90,6 +90,8 @@ object CareerSeasonEngine {
     }
 
     fun opponentStrength(name: String): Double = clubs.firstOrNull { it.name == name }?.strength?.toDouble() ?: 50.0
+    fun opponentStrength(state: AlphaGameState, name: String): Double =
+        state.rivalClubs.firstOrNull { it.name == name }?.strength?.toDouble() ?: opponentStrength(name)
 
     private fun poisson(lambda: Double): Int {
         val limit = kotlin.math.exp(-lambda)
