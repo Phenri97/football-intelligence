@@ -39,7 +39,7 @@ object TransferMarketEngine {
             totalRevenue = state.totalRevenue + bid.fee,
             incomingBids = state.incomingBids.filterNot { it.playerName == player.name },
             transferHistory = state.transferHistory + TransferOffer("BID-$index", player.name, bid.buyingClub, bid.fee, "VENDIDO")
-        )
+        ).normalizeLineup()
         return updated to "${player.name} vendido ao ${bid.buyingClub} por R$ ${bid.fee}."
     }
 }
