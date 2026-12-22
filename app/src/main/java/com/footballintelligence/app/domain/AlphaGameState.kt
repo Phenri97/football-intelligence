@@ -44,7 +44,10 @@ data class AlphaGameState(
     val managerSalary: Long = 180_000L, val managerContractMonths: Int = 12,
     val managerOffers: List<ManagerJobOffer> = emptyList(), val managerInbox: List<String> = emptyList(),
     val managerDismissed: Boolean = false, val soundEnabled: Boolean = true, val incomingBids: List<TransferBid> = emptyList(),
-    val startingLineup: List<String> = emptyList()
+    val startingLineup: List<String> = emptyList(),
+    val careerStarted: Boolean = true, val seasonYear: Int = 2027,
+    val careerFixtures: List<CareerFixture> = emptyList(), val activeCompetitionId: String = "league",
+    val seasonWeek: Int = 1
 ) {
     val goalDifference get() = goalsFor - goalsAgainst
     val position get() = (20 - points / 3).coerceIn(1, 20)
