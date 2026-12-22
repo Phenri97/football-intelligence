@@ -17,7 +17,9 @@ object GameStateStore {
         if (primary == null && backup == null) return AlphaGameState.initial()
         val primaryState = primary?.let { runCatching { decode(it) }.getOrNull() }
         if (primaryState != null) return primaryState
-        return backup?.let { runCatching { decode(it) }.getOrNull() } ?: AlphaGameState.initial()
+        val recovered = backup?.let { runCatching { decode(it) }.getOrNull() }
+        if (recovered != null && backup != null) prefs.edit().putString(KEY, backup).apply()
+        return recovered ?: AlphaGameState.initial()
     }
 
     private fun decode(raw: String): AlphaGameState {
