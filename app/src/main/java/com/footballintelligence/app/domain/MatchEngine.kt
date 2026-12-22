@@ -10,7 +10,9 @@ object MatchEngine {
     data class MatchContext(val opponent: String = "Fortaleza EC", val opponentStrength: Double = 69.0, val home: Boolean = true, val refereeStrictness: Double = 0.50, val pitchQuality: Double = 0.85, val weatherPenalty: Double = 0.0, val attendanceFactor: Double = -1.0)
     fun play(state: AlphaGameState, context: MatchContext = MatchContext()): Pair<AlphaGameState, String> {
         val available = state.players.filter { it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0 }
-        val lineup = available.sortedByDescending { it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0) }.take(11)
+        val qualityOrder = available.sortedByDescending { it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0) }
+        val requested = state.startingLineup.mapNotNull { name -> available.firstOrNull { it.name == name } }.distinct().take(11)
+        val lineup = (requested + qualityOrder.filterNot { it in requested }).take(11)
         val bench = available.filterNot { it in lineup }.sortedByDescending { it.rating }.take(9)
         val selected = lineup.ifEmpty { state.players.filter { it.injuryDays <= 0 }.take(11) }
         val squadRating = (selected.ifEmpty { state.players }).map { it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0) }.average()
