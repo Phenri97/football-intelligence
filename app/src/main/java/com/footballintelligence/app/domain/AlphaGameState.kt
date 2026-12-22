@@ -61,23 +61,24 @@ data class AlphaGameState(
     val freeAgentsInitialized: Boolean = false,
     val careerDivision: String = "D"
 ) {
-    /** Applies the seven-day recovery window before the next scheduled fixture. Suspensions remain active until that fixture is completed. */
-    fun prepareForFixture(): AlphaGameState = copy(players = players.map { player ->
-        player.copy(
-            injuryDays = (player.injuryDays - 7).coerceAtLeast(0),
-            fitness = (player.fitness + 10).coerceAtMost(100)
-        )
-    })
+    /** Match preparation itself does not advance time; recovery is handled by advanceCalendarWeeks. */
+    fun prepareForFixture(): AlphaGameState = this
 
     /** Advances contract and loan clocks only when the career calendar advances. */
     fun advanceCalendarWeeks(weeks: Int): AlphaGameState {
         if (weeks <= 0) return this
         val nextCareerDay = careerDay + weeks * 7
         val monthsElapsed = (nextCareerDay / 30) - (careerDay / 30)
-        if (monthsElapsed <= 0) return copy(careerDay = nextCareerDay)
+        val recoveredPlayers = players.map { player ->
+            player.copy(
+                injuryDays = (player.injuryDays - weeks * 7).coerceAtLeast(0),
+                fitness = (player.fitness + weeks * 10).coerceAtMost(100)
+            )
+        }
+        if (monthsElapsed <= 0) return copy(careerDay = nextCareerDay, players = recoveredPlayers)
 
         val loanNames = loanedPlayers.map { it.player.name }.toSet()
-        val contractedPlayers = players.filterNot { it.name in loanNames }
+        val contractedPlayers = recoveredPlayers.filterNot { it.name in loanNames }
             .map { it.copy(contractMonths = (it.contractMonths - monthsElapsed).coerceAtLeast(0)) }
         val expiredContracts = contractedPlayers.filter { it.contractMonths == 0 }
         val retainedPlayers = contractedPlayers.filter { it.contractMonths > 0 }
@@ -85,7 +86,7 @@ data class AlphaGameState(
         val expiredLoans = revisedLoans.filter { it.monthsRemaining <= 0 }
         val activeLoans = revisedLoans.filter { it.monthsRemaining > 0 }
         val expiredLoanNames = expiredLoans.map { it.player.name }.toSet()
-        val retainedRoster = (retainedPlayers + players.filter { it.name in loanNames && it.name !in expiredLoanNames })
+        val retainedRoster = (retainedPlayers + recoveredPlayers.filter { it.name in loanNames && it.name !in expiredLoanNames })
             .filterNot { it.name in expiredLoanNames }
         val newFreeAgents = if (expiredContracts.isNotEmpty()) {
             (availableFreeAgents() + expiredContracts).distinctBy { it.name }
