@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -68,14 +69,16 @@ fun FootballIntelligenceApp() {
                 NavigationBarItem(selected = tab == "Elenco" || tab == "Base", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Elenco", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Tática", onClick = { tab = "Tática" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Tática", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Mercado", onClick = { tab = "Mercado" }, icon = { Icon(Icons.Default.SwapHoriz, null) }, label = { Text("Mercado", fontSize = 10.sp) })
-                Box {
-                    NavigationBarItem(selected = tab !in listOf("Início","Elenco","Base","Tática","Mercado"), onClick = { moreMenu = true }, icon = { Icon(Icons.Default.Apps, null) }, label = { Text("Mais", fontSize = 10.sp) })
-                    DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                        listOf("Liga","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base").forEach { destination ->
-                            DropdownMenuItem(text = { Text(destination) }, onClick = { tab = destination; moreMenu = false })
+                NavigationBarItem(selected = tab !in listOf("Início","Elenco","Base","Tática","Mercado"), onClick = { moreMenu = !moreMenu }, icon = {
+                    Box {
+                        Icon(Icons.Default.Apps, null)
+                        DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                            listOf("Liga","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base").forEach { destination ->
+                                DropdownMenuItem(text = { Text(destination) }, onClick = { tab = destination; moreMenu = false })
+                            }
                         }
                     }
-                }
+                }, label = { Text("Mais", fontSize = 10.sp) })
             }
         }) { padding ->
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
