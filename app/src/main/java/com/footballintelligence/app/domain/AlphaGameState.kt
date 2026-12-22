@@ -189,6 +189,7 @@ data class AlphaGameState(
         val listing = availableListings().firstOrNull { it.id == listingId } ?: return this to "Jogador não encontrado no mercado."
         if (offer <= 0L) return this to "Informe uma proposta válida."
         if (offer > cash) return this to "Saldo insuficiente para essa proposta."
+        if (players.size >= 30) return this to "Elenco cheio. Libere uma vaga antes de contratar."
         val accepted = offer >= (listing.askingPrice * 0.92).toLong()
         val history = transferHistory + TransferOffer(listing.id, listing.player.name, clubName, offer, if (accepted) "ACEITA" else "RECUSADA")
         return if (accepted) copy(
