@@ -15,7 +15,10 @@ object TransferMarketEngine {
             val base = player.marketValue.coerceAtLeast(150_000)
             TransferBid(player.name, bidders.random(), (base * Random.nextDouble(0.82, 1.28)).toLong())
         }
-        return state.copy(incomingBids = bids)
+        return state.copy(
+            incomingBids = bids,
+            managerInbox = (listOf("Chegaram ${bids.size} proposta(s) de transferência. Avalie valores e impacto esportivo.") + state.managerInbox).take(30)
+        )
     }
     fun resolveBid(state: AlphaGameState, index: Int, accept: Boolean): Pair<AlphaGameState, String> {
         val bid = state.incomingBids.getOrNull(index) ?: return state to "Proposta não encontrada."
