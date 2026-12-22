@@ -1142,6 +1142,10 @@ fun FootballIntelligenceApp() {
                 Column(Modifier.heightIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("TREINADOR • ${team.coach.ifBlank { "Não informado" }}", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     Text("ESTÁDIO • ${team.stadium.ifBlank { "Não informado" }} • ${team.capacity} lugares", color = muted, fontSize = 10.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        DatabaseKit(team.kitPath, "Uniforme titular")
+                        DatabaseKit(team.kit2Path, "Uniforme reserva")
+                    }
                     Text("ELENCO • ${team.players.size} jogadores", color = green, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     team.players.forEach { player ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1201,6 +1205,21 @@ private fun DatabaseCrest(path: String, name: String) {
                     color = green, fontWeight = FontWeight.Black, fontSize = 15.sp)
             }
         }
+    }
+}
+
+@Composable
+private fun DatabaseKit(path: String, label: String) {
+    val bitmap = remember(path) {
+        if (path.isBlank()) null else runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (bitmap != null) Image(bitmap = bitmap, contentDescription = label,
+            modifier = Modifier.size(width = 34.dp, height = 42.dp), contentScale = ContentScale.Fit)
+        else Surface(color = surfaceAlt, shape = MaterialTheme.shapes.small, modifier = Modifier.size(34.dp, 42.dp)) {
+            Box(contentAlignment = Alignment.Center) { Text("—", color = muted) }
+        }
+        Text(label, color = muted, fontSize = 9.sp)
     }
 }
 
