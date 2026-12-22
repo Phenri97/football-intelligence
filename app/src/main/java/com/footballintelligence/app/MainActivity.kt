@@ -156,17 +156,16 @@ fun FootballIntelligenceApp() {
             }
             if (advanced.finished) {
                 val fixture = CareerSeasonEngine.nextFixture(state)
-                val homeGoals = if (advanced.home) advanced.homeGoals else advanced.awayGoals
-                val awayGoals = if (advanced.home) advanced.awayGoals else advanced.homeGoals
+                val clubGoals = advanced.homeGoals
+                val opponentGoals = advanced.awayGoals
                 var finishedState = state.recordMatchPlayerStats(tacticalState.startingLineup, advanced.events).copy(lastMatchReport = buildString {
-                    append("APITO FINAL • ${state.clubName} $homeGoals x $awayGoals ${advanced.opponent}\n")
+                    append("APITO FINAL • ${state.clubName} $clubGoals x $opponentGoals ${advanced.opponent}\n")
                     append("Formação: ${tacticalState.formation} • ${tacticalState.tacticalApproach} • Pressão ${tacticalState.pressingIntensity}/100\n")
                     append("EVENTOS\n")
                     append(advanced.events.joinToString("\n") { it.description }.ifBlank { "Partida sem ocorrências relevantes." })
                 })
-                if (fixture != null) finishedState = CareerSeasonEngine.recordResult(finishedState, fixture,
-                    if (fixture.home == state.clubName) homeGoals else awayGoals,
-                    if (fixture.home == state.clubName) awayGoals else homeGoals)
+                if (fixture != null) finishedState = CareerSeasonEngine.recordClubResult(
+                    finishedState, fixture, state.clubName, clubGoals, opponentGoals)
                 pendingMatchState = finishedState
                 state = finishedState
                 matchRunning = false
