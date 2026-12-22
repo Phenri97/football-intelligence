@@ -80,4 +80,20 @@ class AcademyEngineTest {
         assertEquals(state, result.first)
         assertTrue(result.second.contains("não encontrado"))
     }
+
+    @Test
+    fun scoutingAgainAfterReleasingAProspectProducesANewCandidate() {
+        val state = career().copy(cash = 1_000_000L)
+        val firstResult = state.createYouth()
+        val firstProspect = firstResult.first.youth.last()
+        val released = firstResult.first.releaseYouth(firstProspect.name).first
+        val secondResult = released.createYouth()
+        val secondProspect = secondResult.first.youth.last()
+
+        assertEquals(2, secondResult.first.academyScoutingSequence)
+        assertTrue(firstProspect.name != secondProspect.name ||
+            firstProspect.rating != secondProspect.rating ||
+            firstProspect.age != secondProspect.age ||
+            firstProspect.potential != secondProspect.potential)
+    }
 }
