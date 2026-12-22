@@ -125,4 +125,15 @@ class TransferMarketEngineTest {
         val updated = TransferMarketEngine.resolveBid(prepared, 0, true).first
         assertTrue(updated.incomingBids.none { it.playerName == player.name })
     }
+
+    @Test
+    fun demoMarketsNeverOfferPlayersAlreadyInTheSquad() {
+        val state = career()
+        val listingPlayer = state.availableListings().first().player
+        val freeAgent = state.availableFreeAgents().first()
+        val expanded = state.copy(players = state.players + listingPlayer + freeAgent)
+
+        assertTrue(expanded.availableListings().none { it.player.name == listingPlayer.name })
+        assertTrue(expanded.availableFreeAgents().none { it.name == freeAgent.name })
+    }
 }
