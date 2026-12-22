@@ -10,11 +10,46 @@ class CareerSeasonEngineTest {
         AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Treinador Teste")
 
     @Test
-    fun leagueHasDoubleRoundRobinSchedule() {
-        val fixtures = CareerSeasonEngine.createLeague(CareerSeasonEngine.clubs.first().name)
-        assertEquals(56, fixtures.size)
-        assertEquals(14, fixtures.map { it.matchDay }.distinct().size)
-        assertEquals(14, fixtures.count { it.home == CareerSeasonEngine.clubs.first().name || it.away == CareerSeasonEngine.clubs.first().name })
+    fun catalogContainsReal2027BrazilianDivisions() {
+        assertEquals(20, Brazil2027Data.divisionClubs("A").size)
+        assertEquals(20, Brazil2027Data.divisionClubs("B").size)
+        assertEquals(24, Brazil2027Data.divisionClubs("C").size)
+        assertEquals(96, Brazil2027Data.divisionClubs("D").size)
+        assertEquals(160, Brazil2027Data.clubs.map { it.name }.distinct().size)
+    }
+
+    @Test
+    fun serieAHasDoubleRoundRobinSchedule() {
+        val club = Brazil2027Data.divisionClubs("A").first().name
+        val fixtures = CareerSeasonEngine.createLeague(club)
+        assertEquals(380, fixtures.size)
+        assertEquals(38, fixtures.map { it.matchDay }.distinct().size)
+        assertEquals(38, fixtures.count { it.home == club || it.away == club })
+    }
+
+    @Test
+    fun serieBHasTwentyClubsAndThirtyEightRounds() {
+        val club = Brazil2027Data.divisionClubs("B").first().name
+        val fixtures = CareerSeasonEngine.createLeague(club)
+        assertEquals(380, fixtures.size)
+        assertEquals(38, fixtures.map { it.matchDay }.distinct().size)
+    }
+
+    @Test
+    fun serieCHasTwentyFourClubsAndSingleRoundFirstPhase() {
+        val club = Brazil2027Data.divisionClubs("C").first().name
+        val fixtures = CareerSeasonEngine.createLeague(club)
+        assertEquals(276, fixtures.size)
+        assertEquals(23, fixtures.map { it.matchDay }.distinct().size)
+    }
+
+    @Test
+    fun serieDUsesExplicitlyProvisionalSixClubRegionalGroup() {
+        val club = Brazil2027Data.divisionClubs("D").first().name
+        val fixtures = CareerSeasonEngine.createLeague(club)
+        assertEquals(30, fixtures.size)
+        assertEquals(10, fixtures.map { it.matchDay }.distinct().size)
+        assertEquals(10, fixtures.count { it.home == club || it.away == club })
     }
 
     @Test
@@ -31,9 +66,9 @@ class CareerSeasonEngineTest {
         val fixture = CareerSeasonEngine.nextFixture(state)!!
         val updated = CareerSeasonEngine.recordResult(state, fixture, 2, 1)
         val round = updated.careerFixtures.filter { it.competitionId == "league" && it.matchDay == fixture.matchDay }
-        assertEquals(4, round.size)
+        assertEquals(10, round.size)
         assertTrue(round.all { it.played })
-        assertEquals(8, CareerSeasonEngine.table(updated, "league").size)
+        assertEquals(20, CareerSeasonEngine.table(updated, "league").size)
         assertEquals(3, CareerSeasonEngine.table(updated, "league").first { it.team == state.clubName }.points)
     }
 
@@ -43,7 +78,6 @@ class CareerSeasonEngineTest {
         val quarter = CareerSeasonEngine.nextFixture(state)!!
         state = CareerSeasonEngine.recordResult(state, quarter, 1, 0)
         assertEquals(2, state.careerFixtures.count { it.competitionId == "cup" && it.round == 2 })
-
         val semifinal = CareerSeasonEngine.nextFixture(state)!!
         state = CareerSeasonEngine.recordResult(state, semifinal, 2, 0)
         assertEquals(1, state.careerFixtures.count { it.competitionId == "cup" && it.round == 3 })
