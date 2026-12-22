@@ -144,4 +144,32 @@ class ReactiveMatchEngineTest {
         assertEquals(3, advanced.substitutionsUsed)
         assertEquals(participantNames, advanced.participants)
     }
+
+    @Test fun fullMatchProducesConsistentShotAndPossessionStatistics() {
+        val initial = ReactiveMatchEngine.start("Rival FC", 58.0, true, seed = 1234)
+        val result = (1..90).fold(initial) { match, _ -> ReactiveMatchEngine.advance(match, team()) }
+        assertEquals(90, result.clubPossessionMinutes + result.opponentPossessionMinutes)
+        assertTrue(result.clubShots >= result.homeGoals)
+        assertTrue(result.opponentShots >= result.awayGoals)
+        assertTrue(result.clubShotsOnTarget >= result.homeGoals)
+        assertTrue(result.opponentShotsOnTarget >= result.awayGoals)
+        assertTrue(result.clubShotsOnTarget <= result.clubShots)
+        assertTrue(result.opponentShotsOnTarget <= result.opponentShots)
+        assertTrue(result.clubCorners >= 0 && result.opponentCorners >= 0)
+        assertTrue(result.clubFouls >= 0 && result.opponentFouls >= 0)
+    }
+
+    @Test fun matchStatisticsAreDeterministicForTheSameSeedAndInputs() {
+        fun simulate(): LiveMatchState {
+            var match = ReactiveMatchEngine.start("Rival FC", 58.0, true, seed = 4321)
+            repeat(90) { match = ReactiveMatchEngine.advance(match, team()) }
+            return match
+        }
+        val first = simulate()
+        val second = simulate()
+        assertEquals(first.clubShots, second.clubShots)
+        assertEquals(first.opponentShots, second.opponentShots)
+        assertEquals(first.clubPossessionMinutes, second.clubPossessionMinutes)
+        assertEquals(first.events, second.events)
+    }
 }
