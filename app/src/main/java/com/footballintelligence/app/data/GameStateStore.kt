@@ -80,7 +80,7 @@ object GameStateStore {
             put("opponent", current.opponent); put("opponentStrength", current.opponentStrength); put("home", current.home)
             put("minute", current.minute); put("homeGoals", current.homeGoals); put("awayGoals", current.awayGoals)
             put("homeRedCards", current.homeRedCards); put("awayRedCards", current.awayRedCards)
-            put("seed", current.seed); put("finished", current.finished)
+            put("seed", current.seed); put("finished", current.finished); put("substitutionsUsed", current.substitutionsUsed)
             put("events", JSONArray().apply { current.events.forEach { event ->
                 put(JSONObject().apply {
                     put("minute", event.minute); put("kind", event.kind); put("description", event.description)
@@ -114,7 +114,8 @@ object GameStateStore {
             awayRedCards = saved.optInt("awayRedCards").coerceAtLeast(0),
             events = events,
             seed = saved.optInt("seed", 73421),
-            finished = saved.optBoolean("finished")
+            finished = saved.optBoolean("finished"),
+            substitutionsUsed = saved.optInt("substitutionsUsed", 0).coerceIn(0, 5)
         )
     }
 
