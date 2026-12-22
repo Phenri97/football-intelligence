@@ -18,6 +18,7 @@ object ManagerCareerEngine {
     }
     fun acceptOffer(state: AlphaGameState, index: Int): Pair<AlphaGameState, String> {
         val offer = state.managerOffers.getOrNull(index) ?: return state to "Proposta não encontrada."
+        if (state.activeMatch != null) return state to "Finalize a partida atual antes de assumir outro clube."
         // A new job means a new club context: never carry the previous club's squad,
         // fixtures, transfer negotiations or club finances into the new save state.
         val newClub = ClubOption(offer.club, offer.clubStrength, (offer.clubStrength * 180_000L).coerceAtLeast(4_000_000L), 12_000)
@@ -30,7 +31,8 @@ object ManagerCareerEngine {
             managerDismissed = false,
             managerInbox = (listOf("Você assumiu o comando do ${offer.club}. Objetivo: ${offer.objective}.") + state.managerInbox).take(12),
             soundEnabled = state.soundEnabled,
-            seasonYear = state.seasonYear
+            seasonYear = state.seasonYear,
+            careerDay = state.careerDay
         )
         return updated to "Você aceitou o desafio no ${offer.club}. Novo elenco e calendário preparados."
     }
