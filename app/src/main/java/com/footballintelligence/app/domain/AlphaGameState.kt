@@ -341,16 +341,6 @@ data class AlphaGameState(
         TransferListing("MKT-002", Player("Meia técnico gerado", "MEI", 67, 22, 75, marketValue = 3_500_000), 4_100_000, "Clube demonstrativo"),
         TransferListing("MKT-003", Player("Zagueiro experiente gerado", "ZAG", 70, 28, 72, marketValue = 2_100_000), 2_400_000, "Clube demonstrativo"))
     private fun money(value: Long) = "R$ " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(value)
-    fun trainAcademy(): AlphaGameState {
-        val updated = youth.map { p ->
-            val growthChance = (academyLevel + trainingCenterLevel).coerceIn(2, 10)
-            val growth = if (p.age <= 21 && p.rating < p.potential) Random.nextInt(0, growthChance / 2 + 2) else 0
-            p.copy(rating = (p.rating + growth).coerceAtMost(p.potential), fitness = (p.fitness - Random.nextInt(1, 5)).coerceAtLeast(70),
-                morale = (p.morale + Random.nextInt(0, 4)).coerceAtMost(95),
-                marketValue = ((p.rating + growth) * (p.rating + growth) * 1_100L).coerceAtLeast(75_000L))
-        }
-        return copy(youth = updated)
-    }
     fun startNewCareer(club: ClubOption, manager: String, importedPlayers: List<Player> = emptyList()): AlphaGameState {
         val positions = listOf("GOL","GOL","LD","LD","ZAG","ZAG","ZAG","ZAG","LE","LE","VOL","VOL","MC","MC","MC","MEI","MEI","PE","PE","PD","ATA","ATA")
         val firstNames = listOf("Adriano","Alan","André","Arthur","Bruno","Caio","Carlos","Daniel","Davi","Diego","Eduardo","Felipe","Gabriel","Gustavo","Henrique","Igor","João","Lucas","Marcos","Matheus","Murilo","Rafael","Renan","Thiago","Vinícius","Wesley")
