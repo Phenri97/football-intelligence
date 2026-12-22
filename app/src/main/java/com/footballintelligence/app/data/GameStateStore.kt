@@ -103,7 +103,7 @@ object GameStateStore {
             put("opponent", current.opponent); put("opponentStrength", current.opponentStrength); put("home", current.home)
             put("minute", current.minute); put("homeGoals", current.homeGoals); put("awayGoals", current.awayGoals)
             put("homeRedCards", current.homeRedCards); put("awayRedCards", current.awayRedCards)
-            put("seed", current.seed); put("finished", current.finished); put("substitutionsUsed", current.substitutionsUsed); put("participants", JSONArray().apply { current.participants.forEach { put(it) } }); put("clubShots", current.clubShots); put("opponentShots", current.opponentShots); put("clubShotsOnTarget", current.clubShotsOnTarget); put("opponentShotsOnTarget", current.opponentShotsOnTarget); put("clubPossessionMinutes", current.clubPossessionMinutes); put("opponentPossessionMinutes", current.opponentPossessionMinutes); put("clubCorners", current.clubCorners); put("opponentCorners", current.opponentCorners); put("clubFouls", current.clubFouls); put("opponentFouls", current.opponentFouls)
+            put("seed", current.seed); put("finished", current.finished); put("substitutionsUsed", current.substitutionsUsed); put("participants", JSONArray().apply { current.participants.forEach { put(it) } }); put("clubShots", current.clubShots); put("opponentShots", current.opponentShots); put("clubShotsOnTarget", current.clubShotsOnTarget); put("opponentShotsOnTarget", current.opponentShotsOnTarget); put("clubPossessionMinutes", current.clubPossessionMinutes); put("opponentPossessionMinutes", current.opponentPossessionMinutes); put("clubCorners", current.clubCorners); put("opponentCorners", current.opponentCorners); put("clubFouls", current.clubFouls); put("opponentFouls", current.opponentFouls); put("playerMinutes", JSONObject().apply { current.playerMinutes.forEach { (name, minutes) -> put(name, minutes) } })
             put("events", JSONArray().apply { current.events.forEach { event ->
                 put(JSONObject().apply {
                     put("minute", event.minute); put("kind", event.kind); put("description", event.description)
@@ -111,6 +111,17 @@ object GameStateStore {
                     if (event.assistName != null) put("assistName", event.assistName)
                 })
             } })
+        }
+    }
+
+    private fun readPlayerMinutes(value: JSONObject?): Map<String, Int> = buildMap {
+        if (value != null) {
+            val keys = value.keys()
+            while (keys.hasNext()) {
+                val name = keys.next()
+                val minutes = value.optInt(name, 0).coerceIn(0, 90)
+                if (minutes > 0) put(name, minutes)
+            }
         }
     }
 
@@ -144,7 +155,8 @@ object GameStateStore {
             clubShotsOnTarget = saved.optInt("clubShotsOnTarget", 0), opponentShotsOnTarget = saved.optInt("opponentShotsOnTarget", 0),
             clubPossessionMinutes = saved.optInt("clubPossessionMinutes", 0), opponentPossessionMinutes = saved.optInt("opponentPossessionMinutes", 0),
             clubCorners = saved.optInt("clubCorners", 0), opponentCorners = saved.optInt("opponentCorners", 0),
-            clubFouls = saved.optInt("clubFouls", 0), opponentFouls = saved.optInt("opponentFouls", 0)
+            clubFouls = saved.optInt("clubFouls", 0), opponentFouls = saved.optInt("opponentFouls", 0),
+            playerMinutes = readPlayerMinutes(saved.optJSONObject("playerMinutes"))
         )
     }
 
