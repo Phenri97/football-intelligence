@@ -55,7 +55,8 @@ data class AlphaGameState(
     val seasonWeek: Int = 1,
     val freeAgents: List<Player> = emptyList(), val loanedPlayers: List<PlayerLoan> = emptyList(),
     val trainingCenterLevel: Int = 1, val academyLevel: Int = 1,
-    val medicalCenterLevel: Int = 1, val pitchQualityLevel: Int = 1
+    val medicalCenterLevel: Int = 1, val pitchQualityLevel: Int = 1,
+    val activeMatch: LiveMatchState? = null
 ) {
     /** Applies the seven-day recovery window before the next scheduled fixture. Suspensions remain active until that fixture is completed. */
     fun prepareForFixture(): AlphaGameState = copy(players = players.map { player ->
