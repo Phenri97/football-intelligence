@@ -156,7 +156,7 @@ object ReactiveMatchEngine {
         if (random.nextDouble() < 0.035) opponentCorners++
         if (random.nextDouble() < 0.105) clubFouls++
         if (random.nextDouble() < 0.11) opponentFouls++
-        val sentOffNames = events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
+        val sentOffNames = match.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
         val activeNames = starters.map { it.name }.filterNot { it in sentOffNames }
         val updatedMinutes = match.playerMinutes.toMutableMap()
         activeNames.forEach { name -> updatedMinutes[name] = ((updatedMinutes[name] ?: 0) + 1).coerceAtMost(90) }
