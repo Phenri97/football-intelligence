@@ -1,0 +1,63 @@
+package com.footballintelligence.app.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LineupOptimizerTest {
+    private fun career() = AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Treinador")
+
+    @Test
+    fun fourThreeThreeAutoLineupRespectsGoalkeeperAndThreeLines() {
+        val state = career()
+        val lineup = LineupOptimizer.bestStartingEleven(state)
+        val selected = state.players.filter { it.name in lineup }
+
+        assertEquals(11, lineup.size)
+        assertEquals(1, selected.count { it.position == "GOL" })
+        assertEquals(4, selected.count { it.position in listOf("ZAG", "LE", "LD") })
+        assertEquals(3, selected.count { it.position in listOf("VOL", "MC", "MEI") })
+        assertEquals(3, selected.count { it.position in listOf("PE", "PD", "ATA") })
+        assertEquals(100, ReactiveMatchEngine.formationFitScore(state.copy(startingLineup = lineup)))
+    }
+
+    @Test
+    fun fourTwoThreeOneUsesFiveMidfieldersAndOneForward() {
+        val state = career().copy(formation = "4-2-3-1")
+        val lineup = LineupOptimizer.bestStartingEleven(state)
+        val selected = state.players.filter { it.name in lineup }
+
+        assertEquals(4, selected.count { it.position in listOf("ZAG", "LE", "LD") })
+        assertEquals(5, selected.count { it.position in listOf("VOL", "MC", "MEI") })
+        assertEquals(1, selected.count { it.position in listOf("PE", "PD", "ATA") })
+    }
+
+    @Test
+    fun optimizerNeverSelectsInjuredSuspendedOrUnfitPlayers() {
+        val state = career()
+        val blocked = state.players.take(3).mapIndexed { index, player ->
+            when (index) {
+                0 -> player.copy(injuryDays = 5)
+                1 -> player.copy(suspensionMatches = 1)
+                else -> player.copy(fitness = 39)
+            }
+        }
+        val prepared = state.copy(players = blocked + state.players.drop(3))
+        val lineup = LineupOptimizer.bestStartingEleven(prepared)
+
+        assertEquals(11, lineup.size)
+        assertFalse(lineup.any { name -> blocked.any { it.name == name } })
+        assertTrue(lineup.distinct().size == lineup.size)
+    }
+
+    @Test
+    fun optimizerFallsBackToQualityForUnknownFormation() {
+        val state = career().copy(formation = "unknown")
+        val lineup = LineupOptimizer.bestStartingEleven(state)
+        val expected = state.players.filter { it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0 }
+            .sortedByDescending { it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0) }
+            .take(11).map { it.name }
+        assertEquals(expected, lineup)
+    }
+}
