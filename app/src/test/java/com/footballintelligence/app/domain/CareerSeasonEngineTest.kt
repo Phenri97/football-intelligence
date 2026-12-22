@@ -117,11 +117,11 @@ class CareerSeasonEngineTest {
 
     @Test
     fun recordingAwayClubResultMapsClubGoalsToAwaySide() {
-        val state = newCareer()
-        val fixture = CareerSeasonEngine.nextFixture(state)!!
-        val awayFixture = fixture.copy(home = fixture.away, away = state.clubName)
-        val updated = CareerSeasonEngine.recordClubResult(state, awayFixture, state.clubName, 3, 1)
-        val recorded = updated.careerFixtures.first { it.competitionId == "league" && it.home == awayFixture.home && it.away == state.clubName }
+        val base = newCareer()
+        val fixture = CareerFixture("league", 1, 1, "Rival FC", base.clubName)
+        val state = base.copy(careerFixtures = listOf(fixture))
+        val updated = CareerSeasonEngine.recordClubResult(state, fixture, state.clubName, 3, 1)
+        val recorded = updated.careerFixtures.single()
         assertEquals(1, recorded.homeGoals)
         assertEquals(3, recorded.awayGoals)
         val standing = CareerSeasonEngine.table(updated, "league").first { it.team == state.clubName }
