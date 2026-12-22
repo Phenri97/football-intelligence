@@ -135,4 +135,13 @@ class ReactiveMatchEngineTest {
         assertEquals(1, updated.players.first { it.name == substitute.name }.appearances)
         assertEquals(1, updated.players.first { it.name == substitute.name }.goals)
     }
+
+    @Test fun matchAdvancementPreservesSubstitutionAndParticipantHistory() {
+        val participantNames = team().players.take(12).map { it.name }
+        val match = ReactiveMatchEngine.start("Rival FC", 55.0, true)
+            .copy(substitutionsUsed = 3, participants = participantNames)
+        val advanced = ReactiveMatchEngine.advance(match, team())
+        assertEquals(3, advanced.substitutionsUsed)
+        assertEquals(participantNames, advanced.participants)
+    }
 }
