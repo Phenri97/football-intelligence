@@ -58,4 +58,26 @@ class AcademyEngineTest {
         assertEquals(state, result.first)
         assertTrue(result.second.contains("Saldo insuficiente"))
     }
+
+    @Test
+    fun releasingYouthFreesAcademyCapacityWithoutChangingSeniorPayroll() {
+        val state = career().copy(cash = 900_000L)
+        val prospect = state.youth.first()
+        val result = state.releaseYouth(prospect.name)
+        val updated = result.first
+
+        assertTrue(updated.youth.none { it.name == prospect.name })
+        assertEquals(state.players, updated.players)
+        assertEquals(state.cash, updated.cash)
+        assertEquals(state.monthlyWageBill, updated.monthlyWageBill)
+        assertTrue(result.second.contains("vaga foi liberada"))
+    }
+
+    @Test
+    fun releasingUnknownYouthDoesNotChangeCareerState() {
+        val state = career()
+        val result = state.releaseYouth("Atleta inexistente")
+        assertEquals(state, result.first)
+        assertTrue(result.second.contains("não encontrado"))
+    }
 }
