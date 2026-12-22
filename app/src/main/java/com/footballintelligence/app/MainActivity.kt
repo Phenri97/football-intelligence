@@ -464,6 +464,12 @@ fun FootballIntelligenceApp() {
                             Text(state.clubName, color = Color.White, fontWeight = FontWeight.Bold)
                             Text(if (matchMinute == 0) "Bola rolando em instantes..." else if (matchMinute < 15) "As equipes estudam os espaços e ajustam a marcação." else if (matchMinute < 30) "O jogo ganha ritmo; a disputa pelo meio-campo aumenta." else if (matchMinute < 45) "Reta final do primeiro tempo. A comissão prepara ajustes." else if (matchMinute < 60) "Intervalo encerrado. As equipes voltam para o segundo tempo." else if (matchMinute < 75) "Último quarto de jogo. Condição física e banco ganham importância." else if (matchMinute < 90) "Minutos decisivos. A equipe administra o resultado." else "Partida encerrada.", color = muted, fontSize = 12.sp)
                             Text("Placar ao vivo: ${liveMatch?.let { ReactiveMatchEngine.scoreLabel(it, state.clubName) } ?: "0 x 0"}", color = gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            liveMatch?.let { matchStats ->
+                                val possessionTotal = (matchStats.clubPossessionMinutes + matchStats.opponentPossessionMinutes).coerceAtLeast(1)
+                                val clubPossession = matchStats.clubPossessionMinutes * 100 / possessionTotal
+                                Text("FINALIZAÇÕES ${matchStats.clubShots} x ${matchStats.opponentShots} • NO ALVO ${matchStats.clubShotsOnTarget} x ${matchStats.opponentShotsOnTarget}", color = Color.White, fontSize = 11.sp)
+                                Text("POSSE ${clubPossession}% x ${100 - clubPossession}% • ESCANTEIOS ${matchStats.clubCorners} x ${matchStats.opponentCorners} • FALTAS ${matchStats.clubFouls} x ${matchStats.opponentFouls}", color = muted, fontSize = 10.sp)
+                            }
                             Text(liveMatch?.events?.takeLast(5)?.joinToString("\\n") { it.description } ?: "A partida ainda não teve eventos.", color = muted, fontSize = 11.sp)
                             if (liveMatch != null && !liveMatch!!.finished && !matchRunning && !tacticalPause) {
                                 Button(onClick = { matchRunning = true; notice = "Partida recuperada. A simulação foi retomada."; }, modifier = Modifier.fillMaxWidth()) {
