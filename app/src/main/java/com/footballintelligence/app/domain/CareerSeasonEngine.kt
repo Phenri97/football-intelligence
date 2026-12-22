@@ -20,14 +20,24 @@ object CareerSeasonEngine {
     )
 
     private fun divisionOf(clubName: String): String = Brazil2027Data.club(clubName)?.division ?: "D"
+    private fun regionOf(state: String): String = when (state) {
+        "AC", "AP", "AM", "PA", "RO", "RR", "TO" -> "NORTE"
+        "AL", "BA", "CE", "MA", "PB", "PE", "PI", "RN", "SE" -> "NORDESTE"
+        "DF", "GO", "MS", "MT" -> "CENTRO-OESTE"
+        "ES", "MG", "RJ", "SP" -> "SUDESTE"
+        "PR", "RS", "SC" -> "SUL"
+        else -> "INDEFINIDA"
+    }
 
     fun createLeague(userClub: String): List<CareerFixture> {
         val division = divisionOf(userClub)
         val selected = if (division == "D") {
             // REC 2027 da Série D ainda não publicado: grupo regional é explicitamente simulado.
             val state = Brazil2027Data.club(userClub)?.state.orEmpty()
-            val sameRegion = Brazil2027Data.divisionClubs("D").filter { it.state == state }
-            val candidates = (sameRegion + Brazil2027Data.divisionClubs("D").filter { it.state != state })
+            val region = regionOf(state)
+            val allD = Brazil2027Data.divisionClubs("D")
+            val sameRegion = allD.filter { regionOf(it.state) == region }
+            val candidates = (sameRegion + allD.filter { regionOf(it.state) != region })
                 .distinctBy { it.name }
             (listOf(userClub) + candidates.map { it.name }.filterNot { it == userClub }).take(6)
         } else {
