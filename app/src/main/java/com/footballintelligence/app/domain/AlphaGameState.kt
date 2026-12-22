@@ -1,0 +1,79 @@
+package com.footballintelligence.app.domain
+
+import kotlin.random.Random
+
+data class Player(
+    val name: String, val position: String, val rating: Int, val age: Int,
+    val potential: Int = (rating + 8).coerceAtMost(90), val fitness: Int = 95,
+    val morale: Int = 70, val marketValue: Long = (rating * rating * 1_500L).coerceAtLeast(100_000L),
+    val generated: Boolean = false
+)
+data class TransferListing(val id: String, val player: Player, val askingPrice: Long, val sellingClub: String, val contractYears: Int = 2)
+data class TransferOffer(val listingId: String, val playerName: String, val buyingClub: String, val offeredFee: Long, val status: String)
+data class ImportedFixture(val competition: String, val round: String, val date: String, val home: String, val away: String, val homeGoals: Int? = null, val awayGoals: Int? = null) {
+    val isPlayed: Boolean get() = homeGoals != null && awayGoals != null
+}
+data class AlphaGameState(
+    val clubName: String, val cash: Long, val points: Int, val played: Int, val wins: Int, val draws: Int, val losses: Int,
+    val goalsFor: Int, val goalsAgainst: Int, val morale: Int, val players: List<Player>, val youth: List<Player>,
+    val importedFixtures: List<ImportedFixture> = emptyList(), val importedCompetitions: List<String> = emptyList(),
+    val dataUpdatedAt: String = "", val totalRevenue: Long = 0L, val totalExpenses: Long = 0L,
+    val stadiumCapacity: Int = 26_418, val averageTicketPrice: Long = 45L, val monthlyWageBill: Long = 3_200_000L,
+    val lastMatchReport: String = "Ainda não houve partidas.", val careerDay: Int = 1,
+    val transferListings: List<TransferListing> = emptyList(), val transferHistory: List<TransferOffer> = emptyList()
+) {
+    val goalDifference get() = goalsFor - goalsAgainst
+    val position get() = (20 - points / 3).coerceIn(1, 20)
+    fun cashLabel() = "R$ " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(cash)
+    fun withImportedData(fixtures: List<ImportedFixture>, competitions: List<String>, updatedAt: String) = copy(importedFixtures = fixtures, importedCompetitions = competitions, dataUpdatedAt = updatedAt)
+    fun createYouth(): AlphaGameState {
+        val firstNames = listOf("Caio", "Davi", "Miguel", "João", "Arthur", "Ryan", "Enzo", "Breno", "Samuel", "Luan", "Vitor", "Heitor", "Pedro", "Gabriel", "Matheus")
+        val surnames = listOf("Oliveira", "Santos", "Costa", "Lima", "Carvalho", "Almeida", "Ferreira", "Barbosa", "Nascimento", "Mendes", "Ribeiro", "Gomes")
+        val positions = listOf("GOL", "ZAG", "LE", "LD", "VOL", "MC", "MEI", "PE", "PD", "ATA")
+        val age = Random.nextInt(15, 20); val rating = Random.nextInt(42, 59)
+        val potential = (rating + Random.nextInt(8, 32)).coerceAtMost(88)
+        val newPlayer = Player("${firstNames.random()} ${surnames.random()}", positions.random(), rating, age, potential,
+            Random.nextInt(82, 96), Random.nextInt(58, 78), (rating * rating * 900L).coerceAtLeast(75_000L), true)
+        return copy(youth = youth + newPlayer)
+    }
+    fun availableListings(): List<TransferListing> = transferListings.ifEmpty { demoMarket() }
+    fun makeOffer(listingId: String, offer: Long): Pair<AlphaGameState, String> {
+        val listing = availableListings().firstOrNull { it.id == listingId } ?: return this to "Jogador não encontrado no mercado."
+        if (offer <= 0L) return this to "Informe uma proposta válida."
+        if (offer > cash) return this to "Saldo insuficiente para essa proposta."
+        val accepted = offer >= (listing.askingPrice * 0.92).toLong()
+        val history = transferHistory + TransferOffer(listing.id, listing.player.name, clubName, offer, if (accepted) "ACEITA" else "RECUSADA")
+        return if (accepted) copy(cash = cash - offer, players = players + listing.player.copy(morale = 75),
+            transferListings = availableListings().filterNot { it.id == listingId }, transferHistory = history) to
+            "Proposta aceita: ${listing.player.name} contratado por ${money(offer)}."
+        else copy(transferHistory = history) to "Proposta recusada pelo ${listing.sellingClub}. Tente novamente com valor maior."
+    }
+    fun sellPlayer(playerName: String, price: Long): Pair<AlphaGameState, String> {
+        val player = players.firstOrNull { it.name == playerName } ?: return this to "Jogador não encontrado no elenco."
+        if (price <= 0L) return this to "Informe um valor de venda válido."
+        if (players.size <= 1) return this to "O clube precisa manter pelo menos um jogador no elenco."
+        return copy(players = players - player, cash = cash + price, totalRevenue = totalRevenue + price,
+            transferHistory = transferHistory + TransferOffer("SALE-${transferHistory.size + 1}", player.name, "Outro clube", price, "VENDIDO")) to
+            "${player.name} vendido por ${money(price)}."
+    }
+    private fun demoMarket() = listOf(
+        TransferListing("MKT-001", Player("Atacante jovem gerado", "ATA", 64, 19, 79, marketValue = 2_800_000), 3_200_000, "Clube demonstrativo"),
+        TransferListing("MKT-002", Player("Meia técnico gerado", "MEI", 67, 22, 75, marketValue = 3_500_000), 4_100_000, "Clube demonstrativo"),
+        TransferListing("MKT-003", Player("Zagueiro experiente gerado", "ZAG", 70, 28, 72, marketValue = 2_100_000), 2_400_000, "Clube demonstrativo"))
+    private fun money(value: Long) = "R$ " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(value)
+    fun trainAcademy(): AlphaGameState {
+        val updated = youth.map { p ->
+            val growth = if (p.age <= 18 && p.rating < p.potential) Random.nextInt(0, 3) else 0
+            p.copy(rating = (p.rating + growth).coerceAtMost(p.potential), fitness = (p.fitness - Random.nextInt(1, 5)).coerceAtLeast(70),
+                morale = (p.morale + Random.nextInt(0, 4)).coerceAtMost(95),
+                marketValue = ((p.rating + growth) * (p.rating + growth) * 1_100L).coerceAtLeast(75_000L))
+        }
+        return copy(youth = updated)
+    }
+    companion object {
+        fun initial() = AlphaGameState("Sport Club do Recife", 12_500_000, 0, 0, 0, 0, 0, 0, 0, 72,
+            listOf(Player("Atleta demonstrativo 01", "GOL", 72, 27), Player("Atleta demonstrativo 02", "ZAG", 70, 25),
+                Player("Atleta demonstrativo 03", "LE", 68, 23), Player("Atleta demonstrativo 04", "MEI", 73, 24), Player("Atleta demonstrativo 05", "ATA", 71, 22)),
+            listOf(Player("Jovem gerado 01", "MEI", 52, 17, 75, generated = true), Player("Jovem gerado 02", "ATA", 49, 16, 79, generated = true)))
+    }
+}
