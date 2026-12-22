@@ -100,6 +100,7 @@ object CareerSeasonEngine {
     }
 
     fun recordResult(state: AlphaGameState, fixture: CareerFixture, homeGoals: Int, awayGoals: Int): AlphaGameState {
+        if (fixture.played || state.careerFixtures.none { it == fixture && !it.played }) return state
         val penaltyWinner = if (fixture.competitionId == "cup" && homeGoals == awayGoals) listOf(fixture.home, fixture.away).random() else null
         val revised = state.careerFixtures.map {
             if (it == fixture) it.copy(homeGoals = homeGoals, awayGoals = awayGoals, winnerOnPenalties = penaltyWinner) else it
@@ -137,7 +138,27 @@ object CareerSeasonEngine {
             }
         }
         val nextWeek = maxOf(state.seasonWeek, fixture.matchDay + 1)
-        val advancedCalendar = CareerWeekEngine.advance(state, nextWeek - state.seasonWeek)
+        val weeksElapsed = nextWeek - state.seasonWeek
+        val clubGoals = if (fixture.home == state.clubName) homeGoals else awayGoals
+        val opponentGoals = if (fixture.home == state.clubName) awayGoals else homeGoals
+        val pointsEarned = if (fixture.competitionId == "league") {
+            when {
+                clubGoals > opponentGoals -> 3
+                clubGoals == opponentGoals -> 1
+                else -> 0
+            }
+        } else 0
+        val matchUpdated = if (fixture.competitionId == "league") state.copy(
+            points = state.points + pointsEarned,
+            played = state.played + 1,
+            wins = state.wins + if (pointsEarned == 3) 1 else 0,
+            draws = state.draws + if (pointsEarned == 1) 1 else 0,
+            losses = state.losses + if (pointsEarned == 0) 1 else 0,
+            goalsFor = state.goalsFor + clubGoals,
+            goalsAgainst = state.goalsAgainst + opponentGoals,
+            morale = (state.morale + if (pointsEarned == 3) 3 else if (pointsEarned == 1) 1 else -3).coerceIn(20, 99)
+        ) else state
+        val advancedCalendar = CareerWeekEngine.advance(matchUpdated, weeksElapsed)
         return advancedCalendar.copy(careerFixtures = progressed, seasonWeek = nextWeek)
     }
 
