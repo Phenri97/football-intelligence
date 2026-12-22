@@ -1,0 +1,65 @@
+package com.footballintelligence.app.data
+
+import android.content.Context
+import com.footballintelligence.app.domain.*
+import org.json.JSONArray
+import org.json.JSONObject
+
+object GameStateStore {
+    private const val PREFS = "football_intelligence_alpha"
+    private const val KEY = "career_state"
+    fun load(context: Context): AlphaGameState {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return AlphaGameState.initial()
+        return runCatching {
+            val j = JSONObject(raw)
+            AlphaGameState(
+                clubName=j.optString("clubName","Sport Club do Recife"), cash=j.optLong("cash",12_500_000),
+                points=j.optInt("points"), played=j.optInt("played"), wins=j.optInt("wins"), draws=j.optInt("draws"),
+                losses=j.optInt("losses"), goalsFor=j.optInt("goalsFor"), goalsAgainst=j.optInt("goalsAgainst"),
+                morale=j.optInt("morale",72), players=readPlayers(j.optJSONArray("players")), youth=readPlayers(j.optJSONArray("youth")),
+                importedFixtures=readFixtures(j.optJSONArray("fixtures")), importedCompetitions=readStrings(j.optJSONArray("competitions")),
+                dataUpdatedAt=j.optString("updatedAt",""), totalRevenue=j.optLong("revenue"), totalExpenses=j.optLong("expenses"),
+                stadiumCapacity=j.optInt("capacity",26418), averageTicketPrice=j.optLong("ticket",45),
+                monthlyWageBill=j.optLong("wages",3200000), lastMatchReport=j.optString("report","Ainda não houve partidas."),
+                careerDay=j.optInt("day",1), transferHistory=readOffers(j.optJSONArray("offers"))
+            )
+        }.getOrElse { AlphaGameState.initial() }
+    }
+    fun save(context: Context, s: AlphaGameState) {
+        val j=JSONObject().apply {
+            put("clubName",s.clubName); put("cash",s.cash); put("points",s.points); put("played",s.played)
+            put("wins",s.wins); put("draws",s.draws); put("losses",s.losses); put("goalsFor",s.goalsFor)
+            put("goalsAgainst",s.goalsAgainst); put("morale",s.morale); put("players",writePlayers(s.players)); put("youth",writePlayers(s.youth))
+            put("fixtures",writeFixtures(s.importedFixtures)); put("competitions",JSONArray(s.importedCompetitions)); put("updatedAt",s.dataUpdatedAt)
+            put("revenue",s.totalRevenue); put("expenses",s.totalExpenses); put("capacity",s.stadiumCapacity); put("ticket",s.averageTicketPrice)
+            put("wages",s.monthlyWageBill); put("report",s.lastMatchReport); put("day",s.careerDay); put("offers",writeOffers(s.transferHistory))
+        }
+        context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(KEY,j.toString()).apply()
+    }
+    private fun writePlayers(list: List<Player>)=JSONArray().apply { list.forEach { p -> put(JSONObject().apply {
+        put("name",p.name); put("position",p.position); put("rating",p.rating); put("age",p.age); put("potential",p.potential)
+        put("fitness",p.fitness); put("morale",p.morale); put("marketValue",p.marketValue); put("generated",p.generated)
+    }) } }
+    private fun readPlayers(a: JSONArray?): List<Player> = buildList { if(a!=null) for(i in 0 until a.length()) {
+        val p=a.optJSONObject(i)?:continue
+        add(Player(p.optString("name"),p.optString("position"),p.optInt("rating"),p.optInt("age"),p.optInt("potential",p.optInt("rating")+8),
+            p.optInt("fitness",95),p.optInt("morale",70),p.optLong("marketValue",100000),p.optBoolean("generated",false)))
+    } }
+    private fun writeFixtures(list: List<ImportedFixture>)=JSONArray().apply { list.forEach { f -> put(JSONObject().apply {
+        put("competition",f.competition); put("round",f.round); put("date",f.date); put("home",f.home); put("away",f.away)
+        if(f.homeGoals!=null) put("homeGoals",f.homeGoals); if(f.awayGoals!=null) put("awayGoals",f.awayGoals)
+    }) } }
+    private fun readFixtures(a: JSONArray?): List<ImportedFixture> = buildList { if(a!=null) for(i in 0 until a.length()) {
+        val f=a.optJSONObject(i)?:continue
+        add(ImportedFixture(f.optString("competition"),f.optString("round"),f.optString("date"),f.optString("home"),f.optString("away"),
+            if(f.has("homeGoals")) f.optInt("homeGoals") else null, if(f.has("awayGoals")) f.optInt("awayGoals") else null))
+    } }
+    private fun readStrings(a:JSONArray?):List<String> = buildList { if(a!=null) for(i in 0 until a.length()) add(a.optString(i)) }
+    private fun writeOffers(list:List<TransferOffer>)=JSONArray().apply { list.forEach { o -> put(JSONObject().apply {
+        put("id",o.listingId); put("player",o.playerName); put("club",o.buyingClub); put("fee",o.offeredFee); put("status",o.status)
+    }) } }
+    private fun readOffers(a:JSONArray?):List<TransferOffer> = buildList { if(a!=null) for(i in 0 until a.length()) {
+        val o=a.optJSONObject(i)?:continue
+        add(TransferOffer(o.optString("id"),o.optString("player"),o.optString("club"),o.optLong("fee"),o.optString("status")))
+    } }
+}
