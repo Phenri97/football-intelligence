@@ -87,4 +87,16 @@ class TransferMarketEngineTest {
         assertTrue(bidSale.second.contains("emprestado"))
         assertTrue(TransferMarketEngine.generateBids(prepared).incomingBids.none { it.playerName == player.name })
     }
+
+    @Test
+    fun unansweredTransferBidsExpireWhenCareerWeekAdvances() {
+        val state = career()
+        val player = state.players.first()
+        val bid = TransferBid(player.name, "Test Buyer", 1_000_000L)
+        val prepared = state.copy(incomingBids = listOf(bid))
+        val updated = CareerWeekEngine.advance(prepared, 1)
+
+        assertTrue(updated.incomingBids.none { it.buyingClub == "Test Buyer" })
+        assertTrue(updated.managerInbox.any { it.contains("expiraram") })
+    }
 }
