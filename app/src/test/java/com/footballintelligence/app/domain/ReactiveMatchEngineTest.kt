@@ -88,4 +88,23 @@ class ReactiveMatchEngineTest {
             .copy(homeGoals = 1, awayGoals = 3)
         assertEquals("Meu Clube 1 x 3 Rival", ReactiveMatchEngine.scoreLabel(match, "Meu Clube"))
     }
+
+    @Test fun completedMatchPersistsFitnessInjuryAndDisciplineEffects() {
+        val original = team()
+        val starter = original.players.first()
+        val lineup = original.players.take(11).map { it.name }
+        val events = listOf(
+            LiveMatchEvent(12, "YELLOW_HOME", "Amarelo", starter.name),
+            LiveMatchEvent(34, "INJURY", "Atendimento", starter.name),
+            LiveMatchEvent(71, "RED_HOME", "Expulsão", starter.name)
+        )
+        val updated = original.recordMatchPlayerStats(lineup, events)
+        val revised = updated.players.first { it.name == starter.name }
+        assertEquals(starter.fitness - 8, revised.fitness)
+        assertEquals(7, revised.injuryDays)
+        assertEquals(1, revised.yellowCardsSeason)
+        assertEquals(1, revised.redCardsSeason)
+        assertEquals(1, revised.suspensionMatches)
+        assertEquals(1, revised.appearances)
+    }
 }
