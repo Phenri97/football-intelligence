@@ -48,7 +48,7 @@ fun FootballIntelligenceApp() {
     MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = panel) {
-                listOf("Início","Elenco","Base","Mercado","Tática","Liga","IA","Rivais","Dados").forEach { item ->
+                listOf("Início","Elenco","Base","Mercado","Tática","Liga","IA","Rivais","Bastidores","Dados").forEach { item ->
                     NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = {}, label = { Text(item) })
                 }
             }
@@ -210,6 +210,30 @@ fun FootballIntelligenceApp() {
                         item { CardBlock {
                             Text("NOTÍCIAS DO MERCADO", color = green, fontWeight = FontWeight.Bold)
                             state.rivalNews.forEach { Text("• $it", color = Color.White, fontSize = 12.sp) }
+                        } }
+                    }
+                    "Bastidores" -> {
+                        item { CardBlock {
+                            Text("INTEGRIDADE E FATORES EXTERNOS", color = green, fontWeight = FontWeight.Bold)
+                            Text("Indicadores fictícios da carreira. Denúncias podem ser verdadeiras, inconclusivas ou sem sustentação; erros de arbitragem não significam corrupção.", color = muted, fontSize = 12.sp)
+                            Text("Integridade institucional: ${state.integrityScore}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.integrityScore / 100f }, modifier = Modifier.fillMaxWidth())
+                            Text("Pressão externa: ${state.externalPressure}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.externalPressure / 100f }, modifier = Modifier.fillMaxWidth())
+                            if (state.pendingIntegrityEvent.isBlank()) {
+                                Button(onClick = { state = IntegrityEventEngine.generate(state); notice = if (state.pendingIntegrityEvent.isBlank()) "Nenhuma ocorrência relevante nesta semana." else "Nova ocorrência nos bastidores." }) { Text("AVANÇAR SEMANA DOS BASTIDORES") }
+                            } else {
+                                Text("OCORRÊNCIA PENDENTE", color = green, fontWeight = FontWeight.Bold)
+                                Text(state.pendingIntegrityEvent, color = Color.White)
+                                Button(onClick = { val r = IntegrityEventEngine.resolve(state, "INVESTIGAR"); state = r.first; notice = r.second }, modifier = Modifier.fillMaxWidth()) { Text("ABRIR INVESTIGAÇÃO") }
+                                OutlinedButton(onClick = { val r = IntegrityEventEngine.resolve(state, "DENUNCIAR"); state = r.first; notice = r.second }, modifier = Modifier.fillMaxWidth()) { Text("FORMALIZAR DENÚNCIA") }
+                                OutlinedButton(onClick = { val r = IntegrityEventEngine.resolve(state, "RECUSAR"); state = r.first; notice = r.second }, modifier = Modifier.fillMaxWidth()) { Text("RECUSAR E NÃO SE ENVOLVER") }
+                            }
+                        } }
+                        item { CardBlock {
+                            Text("HISTÓRICO DE INTEGRIDADE", color = green, fontWeight = FontWeight.Bold)
+                            if (state.integrityLog.isEmpty()) Text("Nenhuma ocorrência registrada.", color = muted)
+                            state.integrityLog.forEach { Text("• $it", color = Color.White, fontSize = 12.sp) }
                         } }
                     }
                     "Dados" -> {
