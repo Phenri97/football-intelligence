@@ -40,6 +40,7 @@ import com.footballintelligence.app.data.OpenFootballRepository
 import com.footballintelligence.app.data.FootballDatabaseRepository
 import com.footballintelligence.app.data.FootballDatabaseSnapshot
 import com.footballintelligence.app.data.DatabaseTeam
+import com.footballintelligence.app.data.DatabasePlayer
 import com.footballintelligence.app.domain.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -79,6 +80,10 @@ fun FootballIntelligenceApp() {
     LaunchedEffect(Unit) { footballDatabase = withContext(Dispatchers.IO) { FootballDatabaseRepository.load(context) }; databaseLoading = false }
     var databaseSection by remember { mutableStateOf("CLUBES") }
     var databaseSearch by remember { mutableStateOf("") }
+    var databaseCountry by remember { mutableStateOf("TODOS") }
+    var databaseLevel by remember { mutableStateOf("TODOS") }
+    var countryMenu by remember { mutableStateOf(false) }
+    var levelMenu by remember { mutableStateOf(false) }
     var selectedDatabaseTeam by remember { mutableStateOf<DatabaseTeam?>(null) }
     var importingDatabase by remember { mutableStateOf(false) }
     val databasePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -1023,7 +1028,7 @@ fun FootballIntelligenceApp() {
                         } }
                         item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                listOf("CLUBES", "LIGAS", "ESTADUAIS").forEach { section ->
+                                listOf("CLUBES", "JOGADORES", "LIGAS", "ESTADUAIS").forEach { section ->
                                     FilterChip(selected = databaseSection == section, onClick = { databaseSection = section },
                                         label = { Text(section, fontSize = 10.sp) })
                                 }
@@ -1036,8 +1041,28 @@ fun FootballIntelligenceApp() {
                         } else if (databaseSection == "CLUBES") {
                             item { OutlinedTextField(value = databaseSearch, onValueChange = { databaseSearch = it },
                                 label = { Text("Buscar clube ou país") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+                            val countries = footballDatabase!!.teams.map { it.country }.filter { it.isNotBlank() }.distinct().sorted()
+                            val levels = footballDatabase!!.teams.map { it.level }.distinct().sorted()
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box {
+                                    OutlinedButton(onClick = { countryMenu = true }) { Text("PAÍS: $databaseCountry", fontSize = 9.sp) }
+                                    DropdownMenu(expanded = countryMenu, onDismissRequest = { countryMenu = false }) {
+                                        DropdownMenuItem(text = { Text("Todos os países") }, onClick = { databaseCountry = "TODOS"; countryMenu = false })
+                                        countries.forEach { country -> DropdownMenuItem(text = { Text(country) }, onClick = { databaseCountry = country; countryMenu = false }) }
+                                    }
+                                }
+                                Box {
+                                    OutlinedButton(onClick = { levelMenu = true }) { Text("NÍVEL: $databaseLevel", fontSize = 9.sp) }
+                                    DropdownMenu(expanded = levelMenu, onDismissRequest = { levelMenu = false }) {
+                                        DropdownMenuItem(text = { Text("Todos os níveis") }, onClick = { databaseLevel = "TODOS"; levelMenu = false })
+                                        levels.forEach { level -> DropdownMenuItem(text = { Text("Nível $level") }, onClick = { databaseLevel = level.toString(); levelMenu = false }) }
+                                    }
+                                }
+                            }
                             val filtered = footballDatabase!!.teams.filter {
-                                databaseSearch.isBlank() || it.name.contains(databaseSearch, true) || it.country.contains(databaseSearch, true)
+                                (databaseSearch.isBlank() || it.name.contains(databaseSearch, true) || it.country.contains(databaseSearch, true)) &&
+                                    (databaseCountry == "TODOS" || it.country == databaseCountry) &&
+                                    (databaseLevel == "TODOS" || it.level.toString() == databaseLevel)
                             }
                             item { Text("${filtered.size} clubes encontrados", color = muted, fontSize = 11.sp) }
                             items(filtered) { team ->
@@ -1055,6 +1080,31 @@ fun FootballIntelligenceApp() {
                                                 color = muted, fontSize = 9.sp)
                                         }
                                         Text("›", color = green, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        } else if (databaseSection == "JOGADORES") {
+                            item { OutlinedTextField(value = databaseSearch, onValueChange = { databaseSearch = it },
+                                label = { Text("Buscar jogador ou clube") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+                            item { Text("A base contém nomes, posição, idade e potencial. Não possui overall atual individual.", color = gold, fontSize = 10.sp) }
+                            val playerResults = remember(footballDatabase, databaseSearch) {
+                                footballDatabase!!.teams.flatMap { team -> team.players.map { player -> team to player } }
+                                    .filter { (team, player) -> databaseSearch.isBlank() ||
+                                        player.name.contains(databaseSearch, true) || team.name.contains(databaseSearch, true) }
+                                    .take(500)
+                            }
+                            item { Text("${playerResults.size} resultados (limite visual de 500)", color = muted, fontSize = 10.sp) }
+                            items(playerResults) { (team, player) ->
+                                CardBlock {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(player.name.ifBlank { "Atleta sem nome na fonte" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                            Text("${team.name} • ${player.position} • ${player.age} anos • ${player.country}", color = muted, fontSize = 9.sp)
+                                        }
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            Text("POT ${player.potential}/10", color = gold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                            Text(if (player.star) "DESTAQUE" else if (player.starter) "TITULAR" else "ELENCO", color = green, fontSize = 8.sp)
+                                        }
                                     }
                                 }
                             }
