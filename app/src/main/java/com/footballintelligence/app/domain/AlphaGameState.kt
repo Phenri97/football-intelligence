@@ -58,7 +58,8 @@ data class AlphaGameState(
     val medicalCenterLevel: Int = 1, val pitchQualityLevel: Int = 1,
     val activeMatch: LiveMatchState? = null,
     val transferMarketInitialized: Boolean = false,
-    val freeAgentsInitialized: Boolean = false
+    val freeAgentsInitialized: Boolean = false,
+    val careerDivision: String = "D"
 ) {
     /** Applies the seven-day recovery window before the next scheduled fixture. Suspensions remain active until that fixture is completed. */
     fun prepareForFixture(): AlphaGameState = copy(players = players.map { player ->
@@ -302,7 +303,7 @@ data class AlphaGameState(
         return AlphaGameState(club.name, club.budget, 0, 0, 0, 0, 0, 0, 0, 72, roster,
             listOf(youthPlayer), stadiumCapacity = club.stadium, monthlyWageBill = roster.sumOf { it.monthlyWage },
             managerName = manager.ifBlank { "Treinador da casa" }, careerStarted = true,
-            careerFixtures = fixtures, activeCompetitionId = "league")
+            careerFixtures = fixtures, activeCompetitionId = "league", careerDivision = divisionOf(club.name))
     }
     companion object {
         fun initial() = AlphaGameState("Sport Club do Recife", 12_500_000, 0, 0, 0, 0, 0, 0, 0, 72,
