@@ -117,7 +117,7 @@ fun FootballIntelligenceApp() {
                             Text("CENTRAL TÁTICA", color = green, fontWeight = FontWeight.Bold)
                             Text("As escolhas abaixo alteram a simulação: produção ofensiva, proteção defensiva, faltas e desgaste físico.", color = muted)
                             Text("Formação: ${state.formation}", color = Color.White, fontWeight = FontWeight.Bold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach { shape ->
                                     if (state.formation == shape) Button(onClick = { state = state.copy(formation = shape) }) { Text(shape) }
                                     else OutlinedButton(onClick = { state = state.copy(formation = shape) }) { Text(shape) }
