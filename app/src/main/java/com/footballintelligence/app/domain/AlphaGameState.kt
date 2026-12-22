@@ -236,6 +236,16 @@ data class AlphaGameState(
         ) to "Novo jovem integrado à base por R$ ${scoutingFee / 1000} mil."
     }
 
+    fun releaseYouth(playerName: String): Pair<AlphaGameState, String> {
+        val prospect = youth.firstOrNull { it.name == playerName }
+            ?: return this to "Jovem não encontrado na base."
+        val message = "${prospect.name} deixou as categorias de base."
+        return copy(
+            youth = youth.filterNot { it.name == playerName },
+            managerInbox = (listOf(message) + managerInbox).take(30)
+        ) to "${prospect.name} dispensado da base. Uma vaga foi liberada."
+    }
+
     fun promoteYouth(playerName: String): Pair<AlphaGameState, String> {
         val prospect = youth.firstOrNull { it.name == playerName } ?: return this to "Jovem não encontrado na base."
         if (prospect.age < 16) return this to "O atleta ainda não tem idade para assinar contrato profissional. A promoção é permitida a partir dos 16 anos."
