@@ -79,9 +79,15 @@ object CareerSeasonEngine {
         }
     }
 
-    fun nextFixture(state: AlphaGameState): CareerFixture? = state.careerFixtures
-        .filter { it.competitionId == state.activeCompetitionId && !it.played && (it.home == state.clubName || it.away == state.clubName) }
-        .minWithOrNull(compareBy<CareerFixture> { it.matchDay }.thenBy { it.round })
+    fun nextFixture(state: AlphaGameState): CareerFixture? {
+        val remainingForClub = state.careerFixtures.filter {
+            !it.played && (it.home == state.clubName || it.away == state.clubName)
+        }
+        val nextMatchDay = remainingForClub.minOfOrNull { it.matchDay } ?: return null
+        return remainingForClub.filter {
+            it.competitionId == state.activeCompetitionId && it.matchDay == nextMatchDay
+        }.minWithOrNull(compareBy<CareerFixture> { it.round }.thenBy { it.competitionId })
+    }
 
     fun opponentStrength(name: String): Double = clubs.firstOrNull { it.name == name }?.strength?.toDouble() ?: 50.0
 
