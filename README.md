@@ -17,3 +17,20 @@ Abra o projeto no Android Studio com JDK 17 e Android SDK configurado. O workflo
 
 ## Estado
 Versão alpha em desenvolvimento; sem backend ou serviços pagos obrigatórios.
+
+## Game design pillars
+Football Intelligence is designed around meaningful choices, readable uncertainty, visible progression, emergent career stories, strong feedback, low-friction mobile play, fairness, and replayability. New mechanics must create a meaningful decision or improve player understanding, work offline, persist correctly when needed, and never misrepresent generated data as official.
+
+### Product loop
+Plan a week → make management decisions → play/simulate → understand the result → respond to consequences → unlock new opportunities.
+
+### Roadmap for engagement and game feel
+- **1.1:** Match presentation, event-based commentary, tactical explanations, key moments and clearer match statistics.
+- **1.2:** Player relationships, supporter reactions, board objectives, press responses and a prioritized career inbox.
+- **1.3:** Individual contracts, wages, renewals, free agents, loans, counteroffers and competing bids.
+- **1.4:** Career calendar, rivalries, weather/referee context, travel and fixture congestion.
+- **1.5:** Club legacy, records, academy pathways, challenge starts and career history.
+
+Design validation should use structured playtests: can players identify their next goal, explain match outcomes, find more than one viable strategy, recall a memorable career event, and navigate the game comfortably on a phone? Do not optimize session length or daily use in isolation.
+
+Research foundations: Ryan, Rigby & Przybylski (2006), DOI 10.1007/s11031-006-9051-8; Przybylski, Rigby & Ryan (2010), DOI 10.1037/a0019440; Hunicke, LeBlanc & Zubek (2004), *MDA: A Formal Approach to Game Design and Game Research*.
