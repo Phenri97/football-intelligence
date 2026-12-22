@@ -238,7 +238,7 @@ data class AlphaGameState(
         val prospect = youth.firstOrNull { it.name == playerName } ?: return this to "Jovem não encontrado na base."
         if (prospect.age < 16) return this to "O atleta ainda não tem idade para assinar contrato profissional."
         if (players.size >= 30) return this to "Elenco principal cheio. Libere uma vaga antes da promoção."
-        val signingFee = (prospect.marketValue * 0.06).coerceIn(50_000L, 250_000L)
+        val signingFee = (prospect.marketValue * 6L / 100L).coerceIn(50_000L, 250_000L)
         if (cash < signingFee) return this to "Saldo insuficiente para formalizar o primeiro contrato."
         val wage = (prospect.rating * 900L).coerceAtLeast(3_500L)
         val promoted = prospect.copy(
