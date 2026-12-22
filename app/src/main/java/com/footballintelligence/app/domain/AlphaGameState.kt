@@ -68,6 +68,46 @@ data class AlphaGameState(
         )
     })
 
+    /** Advances contract and loan clocks only when the career calendar advances. */
+    fun advanceCalendarWeeks(weeks: Int): AlphaGameState {
+        if (weeks <= 0) return this
+        val nextCareerDay = careerDay + weeks * 7
+        val monthsElapsed = (nextCareerDay / 30) - (careerDay / 30)
+        if (monthsElapsed <= 0) return copy(careerDay = nextCareerDay)
+
+        val loanNames = loanedPlayers.map { it.player.name }.toSet()
+        val contractedPlayers = players.filterNot { it.name in loanNames }
+            .map { it.copy(contractMonths = (it.contractMonths - monthsElapsed).coerceAtLeast(0)) }
+        val expiredContracts = contractedPlayers.filter { it.contractMonths == 0 }
+        val retainedPlayers = contractedPlayers.filter { it.contractMonths > 0 }
+        val revisedLoans = loanedPlayers.map { it.copy(monthsRemaining = it.monthsRemaining - monthsElapsed) }
+        val expiredLoans = revisedLoans.filter { it.monthsRemaining <= 0 }
+        val activeLoans = revisedLoans.filter { it.monthsRemaining > 0 }
+        val expiredLoanNames = expiredLoans.map { it.player.name }.toSet()
+        val retainedRoster = (retainedPlayers + players.filter { it.name in loanNames && it.name !in expiredLoanNames })
+            .filterNot { it.name in expiredLoanNames }
+        val newFreeAgents = if (expiredContracts.isNotEmpty()) {
+            (availableFreeAgents() + expiredContracts).distinctBy { it.name }
+        } else freeAgents
+        val expiredWages = expiredContracts.sumOf { it.monthlyWage }
+        val expiredLoanFees = expiredLoans.sumOf { it.monthlyLoanFee }
+        val messages = buildList {
+            if (expiredContracts.isNotEmpty()) add("Contratos encerrados: ${expiredContracts.joinToString { it.name }}.")
+            if (expiredLoans.isNotEmpty()) add("Empréstimos encerrados: ${expiredLoans.joinToString { it.player.name }} retornaram aos clubes de origem.")
+        }
+        return copy(
+            careerDay = nextCareerDay,
+            players = retainedRoster,
+            startingLineup = startingLineup.filterNot { it in expiredContracts.map(Player::name) || it in expiredLoanNames },
+            freeAgents = newFreeAgents,
+            freeAgentsInitialized = freeAgentsInitialized || expiredContracts.isNotEmpty(),
+            loanedPlayers = activeLoans,
+            monthlyWageBill = (monthlyWageBill - expiredWages - expiredLoanFees).coerceAtLeast(0),
+            managerContractMonths = (managerContractMonths - monthsElapsed).coerceAtLeast(0),
+            managerInbox = (messages + managerInbox).take(30)
+        )
+    }
+
     fun recordMatchPlayerStats(lineup: List<String>, events: List<LiveMatchEvent>): AlphaGameState {
         val available = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 }
         val starters = available.filter { it.name in lineup }.ifEmpty { available.take(11) }.take(11).map { it.name }.toSet()
