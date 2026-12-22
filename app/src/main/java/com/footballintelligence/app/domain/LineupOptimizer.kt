@@ -19,18 +19,27 @@ object LineupOptimizer {
         )
     }
 
-    fun bestStartingEleven(state: AlphaGameState): List<String> {
+    fun bestStartingEleven(state: AlphaGameState, preferredNames: List<String> = emptyList()): List<String> {
         val eligible = state.players.filter {
             it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0
         }
         val quality = compareByDescending<Player> {
             it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0)
         }
-        val shape = shapeFor(state.formation) ?: return eligible.sortedWith(quality).take(11).map { it.name }
-        val selected = mutableListOf<Player>()
-        fun select(count: Int, predicate: (Player) -> Boolean) {
+        val selected = preferredNames.distinct().mapNotNull { name ->
+            eligible.firstOrNull { it.name == name }
+        }.take(11).toMutableList()
+        val shape = shapeFor(state.formation)
+        if (shape == null) {
+            eligible.asSequence().filterNot { it in selected }.sortedWith(quality)
+                .take((11 - selected.size).coerceAtLeast(0)).forEach { selected += it }
+            return selected.take(11).map { it.name }
+        }
+        fun select(targetCount: Int, predicate: (Player) -> Boolean) {
+            val alreadySelected = selected.count(predicate)
+            val missing = (targetCount - alreadySelected).coerceAtLeast(0)
             eligible.asSequence().filter(predicate).filterNot { it in selected }
-                .sortedWith(quality).take(count).forEach { selected += it }
+                .sortedWith(quality).take(missing).forEach { selected += it }
         }
         select(shape.goalkeepers) { it.position == "GOL" }
         select(shape.defenders) { it.position in listOf("ZAG", "LE", "LD") }
