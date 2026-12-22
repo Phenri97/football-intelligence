@@ -48,7 +48,17 @@ object CareerSeasonEngine {
     fun nextFixture(state: AlphaGameState): CareerFixture? = state.careerFixtures
         .filter { it.competitionId == state.activeCompetitionId && !it.played && (it.home == state.clubName || it.away == state.clubName) }
         .minWithOrNull(compareBy<CareerFixture> { it.matchDay }.thenBy { it.round })
-    fun opponentStrength(name: String): Double = clubs.firstOrNull { it.name == name }?.strength?.toDouble() ?: 65.0\n    private fun poisson(lambda: Double): Int {\n        val limit = kotlin.math.exp(-lambda); var product = 1.0; var count = 0\n        do { count++; product *= Random.nextDouble() } while (product > limit && count < 10)\n        return (count - 1).coerceIn(0, 6)\n    }
+    fun opponentStrength(name: String): Double = clubs.firstOrNull { it.name == name }?.strength?.toDouble() ?: 65.0
+    private fun poisson(lambda: Double): Int {
+        val limit = kotlin.math.exp(-lambda)
+        var product = 1.0
+        var count = 0
+        do {
+            count++
+            product *= Random.nextDouble()
+        } while (product > limit && count < 10)
+        return (count - 1).coerceIn(0, 6)
+    }
     fun recordResult(state: AlphaGameState, fixture: CareerFixture, homeGoals: Int, awayGoals: Int): AlphaGameState {
         val penaltyWinner = if (fixture.competitionId == "cup" && homeGoals == awayGoals) listOf(fixture.home, fixture.away).random() else null
         val revised = state.careerFixtures.map {
