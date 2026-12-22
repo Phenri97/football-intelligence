@@ -56,7 +56,9 @@ data class AlphaGameState(
     val freeAgents: List<Player> = emptyList(), val loanedPlayers: List<PlayerLoan> = emptyList(),
     val trainingCenterLevel: Int = 1, val academyLevel: Int = 1,
     val medicalCenterLevel: Int = 1, val pitchQualityLevel: Int = 1,
-    val activeMatch: LiveMatchState? = null
+    val activeMatch: LiveMatchState? = null,
+    val transferMarketInitialized: Boolean = false,
+    val freeAgentsInitialized: Boolean = false
 ) {
     /** Applies the seven-day recovery window before the next scheduled fixture. Suspensions remain active until that fixture is completed. */
     fun prepareForFixture(): AlphaGameState = copy(players = players.map { player ->
@@ -142,30 +144,36 @@ data class AlphaGameState(
             Random.nextInt(82, 96), Random.nextInt(58, 78), (rating * rating * 900L).coerceAtLeast(75_000L), true)
         return copy(youth = youth + newPlayer)
     }
-    fun availableListings(): List<TransferListing> = transferListings.ifEmpty { demoMarket() }
+    fun availableListings(): List<TransferListing> = if (transferMarketInitialized) transferListings else demoMarket()
     fun makeOffer(listingId: String, offer: Long): Pair<AlphaGameState, String> {
         val listing = availableListings().firstOrNull { it.id == listingId } ?: return this to "Jogador não encontrado no mercado."
         if (offer <= 0L) return this to "Informe uma proposta válida."
         if (offer > cash) return this to "Saldo insuficiente para essa proposta."
         val accepted = offer >= (listing.askingPrice * 0.92).toLong()
         val history = transferHistory + TransferOffer(listing.id, listing.player.name, clubName, offer, if (accepted) "ACEITA" else "RECUSADA")
-        return if (accepted) copy(cash = cash - offer, players = players + listing.player.copy(morale = 75),
-            transferListings = availableListings().filterNot { it.id == listingId }, transferHistory = history) to
-            "Proposta aceita: ${listing.player.name} contratado por ${money(offer)}."
+        return if (accepted) copy(
+            cash = cash - offer,
+            totalExpenses = totalExpenses + offer,
+            monthlyWageBill = monthlyWageBill + listing.player.monthlyWage,
+            players = players + listing.player.copy(morale = 75),
+            transferListings = availableListings().filterNot { it.id == listingId },
+            transferMarketInitialized = true,
+            transferHistory = history
+        ) to "Proposta aceita: ${listing.player.name} contratado por ${money(offer)}."
         else copy(transferHistory = history) to "Proposta recusada pelo ${listing.sellingClub}. Tente novamente com valor maior."
     }
-    fun availableFreeAgents(): List<Player> = freeAgents.ifEmpty {
-        listOf(
-            Player("Agente livre • atacante", "ATA", 62, 26, 65, marketValue = 1_100_000, monthlyWage = 58_000),
-            Player("Agente livre • volante", "VOL", 59, 24, 68, marketValue = 850_000, monthlyWage = 42_000),
-            Player("Agente livre • goleiro", "GOL", 64, 29, 65, marketValue = 900_000, monthlyWage = 49_000)
-        )
-    }
+    fun availableFreeAgents(): List<Player> = if (freeAgentsInitialized) freeAgents else demoFreeAgents()
+    private fun demoFreeAgents() = listOf(
+        Player("Agente livre • atacante", "ATA", 62, 26, 65, marketValue = 1_100_000, monthlyWage = 58_000),
+        Player("Agente livre • volante", "VOL", 59, 24, 68, marketValue = 850_000, monthlyWage = 42_000),
+        Player("Agente livre • goleiro", "GOL", 64, 29, 65, marketValue = 900_000, monthlyWage = 49_000)
+    )
     fun signFreeAgent(playerName: String): Pair<AlphaGameState, String> {
         val player = availableFreeAgents().firstOrNull { it.name == playerName } ?: return this to "Agente livre não encontrado."
         if (cash < player.monthlyWage * 2L) return this to "Caixa insuficiente para luvas e custos iniciais."
         if (players.size >= 30) return this to "Elenco cheio. Libere uma vaga antes de contratar."
         return copy(players = players + player.copy(morale = 72), freeAgents = availableFreeAgents().filterNot { it.name == playerName },
+            freeAgentsInitialized = true,
             cash = cash - player.monthlyWage * 2L, totalExpenses = totalExpenses + player.monthlyWage * 2L,
             monthlyWageBill = monthlyWageBill + player.monthlyWage,
             managerInbox = (managerInbox + "Agente livre contratado: $playerName.").takeLast(30)) to "$playerName assinou sem taxa de transferência."
@@ -179,7 +187,8 @@ data class AlphaGameState(
         return copy(players = players + player.copy(morale = 70), loanedPlayers = loanedPlayers + loan,
             cash = cash - monthlyFee * 2L, totalExpenses = totalExpenses + monthlyFee * 2L,
             monthlyWageBill = monthlyWageBill + monthlyFee,
-            transferListings = availableListings().filterNot { it.player.name == playerName }) to "Empréstimo de $playerName concluído por 12 meses, com opção de compra."
+            transferListings = availableListings().filterNot { it.player.name == playerName },
+            transferMarketInitialized = true) to "Empréstimo de $playerName concluído por 12 meses, com opção de compra."
     }
     fun setStartingLineup(names: List<String>): Pair<AlphaGameState, String> {
         val validNames = players.map { it.name }.toSet()
@@ -203,7 +212,9 @@ data class AlphaGameState(
         val player = players.firstOrNull { it.name == playerName } ?: return this to "Jogador não encontrado no elenco."
         if (price <= 0L) return this to "Informe um valor de venda válido."
         if (players.size <= 1) return this to "O clube precisa manter pelo menos um jogador no elenco."
-        return copy(players = players - player, cash = cash + price, totalRevenue = totalRevenue + price,
+        return copy(players = players - player, startingLineup = startingLineup - player.name,
+            monthlyWageBill = (monthlyWageBill - player.monthlyWage).coerceAtLeast(0),
+            cash = cash + price, totalRevenue = totalRevenue + price,
             transferHistory = transferHistory + TransferOffer("SALE-${transferHistory.size + 1}", player.name, "Outro clube", price, "VENDIDO")) to
             "${player.name} vendido por ${money(price)}."
     }
