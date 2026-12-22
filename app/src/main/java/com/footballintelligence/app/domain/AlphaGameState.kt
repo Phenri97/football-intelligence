@@ -7,7 +7,10 @@ data class Player(
     val potential: Int = (rating + 8).coerceAtMost(90), val fitness: Int = 95,
     val morale: Int = 70, val marketValue: Long = (rating * rating * 1_500L).coerceAtLeast(100_000L),
     val generated: Boolean = false, val injuryDays: Int = 0, val yellowCardsSeason: Int = 0, val redCardsSeason: Int = 0, val suspensionMatches: Int = 0,
-    val monthlyWage: Long = (rating * 1_250L).coerceAtLeast(8_000L), val contractMonths: Int = 24
+    val monthlyWage: Long = (rating * 1_250L).coerceAtLeast(8_000L), val contractMonths: Int = 24,
+    val appearances: Int = 0, val goals: Int = 0, val assists: Int = 0,
+    val averageMatchRating: Double = 6.5, val careerAppearances: Int = 0,
+    val careerGoals: Int = 0, val careerAssists: Int = 0
 )
 data class CareerFixture(
     val competitionId: String, val round: Int, val matchDay: Int, val home: String, val away: String,
