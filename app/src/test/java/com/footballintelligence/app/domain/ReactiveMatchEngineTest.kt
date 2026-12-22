@@ -220,4 +220,50 @@ class ReactiveMatchEngineTest {
         assertTrue(ReactiveMatchEngine.homePitchBonus(improved, true) > ReactiveMatchEngine.homePitchBonus(basic, true))
         assertEquals(0.0, ReactiveMatchEngine.homePitchBonus(improved, false), 0.0)
     }
+
+    @Test
+    fun eachAdvanceTracksMinutesForTheActiveStartingEleven() {
+        val squad = team().normalizeLineup()
+        val initial = ReactiveMatchEngine.start("Rival", 60.0, true, seed = 1234)
+            .copy(participants = squad.startingLineup)
+        val result = (1..10).fold(initial) { match, _ -> ReactiveMatchEngine.advance(match, squad) }
+
+        assertEquals(10, result.playerMinutes.size)
+        assertTrue(squad.startingLineup.all { result.playerMinutes[it] == 10 })
+    }
+
+    @Test
+    fun substitutionChangesWhichPlayersAccumulateMinutes() {
+        val squad = team().normalizeLineup()
+        val initialLineup = squad.startingLineup
+        val outgoing = initialLineup.first()
+        val incoming = squad.players.first { it.name !in initialLineup && it.fitness >= 40 }
+        var match = ReactiveMatchEngine.start("Rival", 60.0, true, seed = 9876)
+            .copy(participants = initialLineup)
+        repeat(10) { match = ReactiveMatchEngine.advance(match, squad) }
+        val changedLineup = squad.copy(startingLineup = initialLineup.filterNot { it == outgoing } + incoming.name)
+        repeat(5) { match = ReactiveMatchEngine.advance(match, changedLineup) }
+
+        assertEquals(10, match.playerMinutes[outgoing])
+        assertEquals(5, match.playerMinutes[incoming.name])
+        assertEquals(15, match.playerMinutes[initialLineup[1]])
+    }
+
+    @Test
+    fun matchFitnessLossIsProportionalToMinutesPlayed() {
+        val squad = team()
+        val lineup = squad.players.take(11).map { it.name }
+        val fullMatchPlayer = lineup.first()
+        val substitute = squad.players.last().name
+        val minutes = lineup.associateWith { 90 } + (substitute to 15)
+        val updated = squad.recordMatchPlayerStats(
+            lineup + substitute, emptyList(), "minutes-fixture", minutes
+        )
+
+        assertEquals(squad.players.first { it.name == fullMatchPlayer }.fitness - 8,
+            updated.players.first { it.name == fullMatchPlayer }.fitness)
+        assertEquals(squad.players.first { it.name == substitute }.fitness - 2,
+            updated.players.first { it.name == substitute }.fitness)
+        assertEquals(1, updated.players.first { it.name == substitute }.appearances)
+    }
 }
