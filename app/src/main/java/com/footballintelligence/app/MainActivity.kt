@@ -792,7 +792,19 @@ fun FootballIntelligenceApp() {
                             Text(rules?.format ?: "", color = green, fontSize = 11.sp)
                             Text(rules?.rulesSummary ?: "", color = muted, fontSize = 12.sp, lineHeight = 18.sp)
                             Text("Critérios: ${rules?.tieBreakers?.joinToString(" → ") ?: "—"}", color = muted, fontSize = 10.sp)
+                            val division = Brazil2027Data.club(state.clubName)?.division ?: "?"
+                            Text("DIVISÃO DA CARREIRA: ${if (division == "?") "não identificada" else "Série $division"} • temporada ${state.seasonYear}", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         } }
+                        item { Text("CATÁLOGO BRASILEIRO 2027", color = green, fontWeight = FontWeight.Black, fontSize = 14.sp) }
+                        items(Brazil2027Data.competitions) { competition ->
+                            CardBlock {
+                                Text(competition.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("${competition.format} • ${if (competition.teams > 0) "${competition.teams} clubes" else "participantes a confirmar"}", color = muted, fontSize = 11.sp)
+                                Text(competition.status, color = gold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                Text(competition.notes, color = muted, fontSize = 11.sp, lineHeight = 16.sp)
+                                Text("Fonte: ${competition.source}", color = muted, fontSize = 9.sp)
+                            }
+                        }
                         if (state.activeCompetitionId == "league") {
                             val table = CareerSeasonEngine.table(state, "league")
                             item { Text("TABELA • LIGA NACIONAL", color = green, fontWeight = FontWeight.Bold) }
