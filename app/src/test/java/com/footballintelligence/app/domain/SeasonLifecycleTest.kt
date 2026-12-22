@@ -44,6 +44,8 @@ class SeasonLifecycleTest {
         val state = AlphaGameState.initial().copy(
             clubName = club, careerStarted = true, careerDivision = "B", seasonYear = 2027,
             players = listOf(player),
+            transferListings = emptyList(),
+            transferMarketInitialized = true,
             careerFixtures = completedLeague(club, "B", true) + completedUserCup(club, "B")
         )
 
@@ -60,6 +62,8 @@ class SeasonLifecycleTest {
         assertEquals(0, updated.players.first().goals)
         assertEquals(40, updated.players.first().careerAppearances)
         assertEquals(20, updated.players.first().careerGoals)
+        assertFalse(updated.transferMarketInitialized)
+        assertTrue(updated.availableListings().isNotEmpty())
     }
 
     @Test
