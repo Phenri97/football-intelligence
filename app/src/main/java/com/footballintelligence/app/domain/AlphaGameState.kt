@@ -21,7 +21,8 @@ data class AlphaGameState(
     val stadiumCapacity: Int = 26_418, val averageTicketPrice: Long = 45L, val monthlyWageBill: Long = 3_200_000L,
     val lastMatchReport: String = "Ainda não houve partidas.", val careerDay: Int = 1,
     val transferListings: List<TransferListing> = emptyList(), val transferHistory: List<TransferOffer> = emptyList(),
-    val formation: String = "4-3-3", val tacticalApproach: String = "Equilibrada", val pressingIntensity: Int = 55
+    val formation: String = "4-3-3", val tacticalApproach: String = "Equilibrada", val pressingIntensity: Int = 55,
+    val rivalClubs: List<RivalClub> = RivalClubAI.initialClubs(), val rivalNews: List<String> = listOf("A diretoria rival iniciou o planejamento da temporada.")
 ) {
     val goalDifference get() = goalsFor - goalsAgainst
     val position get() = (20 - points / 3).coerceIn(1, 20)
