@@ -61,4 +61,16 @@ class ManagerCareerEngineTest {
         val lowConfidence = AlphaGameState.initial().copy(managerContractMonths = 2, boardConfidence = 20)
         assertEquals(lowConfidence, ManagerCareerEngine.renewContract(lowConfidence).first)
     }
+
+    @Test
+    fun managerCannotChangeClubDuringAnActiveMatch() {
+        val base = AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Treinador")
+        val offer = ManagerJobOffer("Novo Clube FC", 220_000, 68, 18, "Disputar acesso")
+        val match = ReactiveMatchEngine.start("Rival FC", 60.0, true)
+        val state = base.copy(managerOffers = listOf(offer), activeMatch = match)
+
+        val result = ManagerCareerEngine.acceptOffer(state, 0)
+        assertEquals(state, result.first)
+        assertTrue(result.second.contains("Finalize a partida"))
+    }
 }
