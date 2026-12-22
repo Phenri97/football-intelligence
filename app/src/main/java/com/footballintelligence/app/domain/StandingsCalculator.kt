@@ -32,6 +32,6 @@ object StandingsCalculator {
             }
         }
         return rows.map { (team, row) -> LeagueStanding(team, row.played, row.wins, row.draws, row.losses, row.gf, row.ga, row.points) }
-            .sortedWith(compareByDescending<LeagueStanding> { it.points }.thenByDescending { it.goalDifference }.thenByDescending { it.goalsFor }.thenBy { it.team })
+            .sortedWith(compareByDescending<LeagueStanding> { it.points }.thenByDescending { it.wins }.thenByDescending { it.goalDifference }.thenByDescending { it.goalsFor }.thenBy { it.team })
     }
 }

@@ -31,6 +31,7 @@ import com.footballintelligence.app.data.GameStateStore
 import com.footballintelligence.app.data.OpenFootballRepository
 import com.footballintelligence.app.domain.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -53,19 +54,62 @@ fun FootballIntelligenceApp() {
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(GameStateStore.load(context)) }
     LaunchedEffect(state) { GameStateStore.save(context, state) }
-    var tab by remember { mutableStateOf("Início") }
+    var tab by remember { mutableStateOf(if (state.careerStarted) "Início" else "Novo Jogo") }
     var moreMenu by remember { mutableStateOf(false) }
     var selectedPlayer by remember { mutableStateOf<Player?>(null) }
+    var squadPositionFilter by remember { mutableStateOf("TODOS") }
+    var squadSort by remember { mutableStateOf("OVR") }
+    var marketSection by remember { mutableStateOf("COMPRAR") }
     var notice by remember { mutableStateOf("Carreira local carregada. Elenco demonstrativo.") }
     var syncing by remember { mutableStateOf(false) }
+    var managerDraft by remember { mutableStateOf("Treinador da casa") }
+    var selectedClub by remember { mutableStateOf(CareerSeasonEngine.clubs.first()) }
+    var pendingMatchState by remember { mutableStateOf<AlphaGameState?>(null) }
+    var matchMinute by remember { mutableIntStateOf(0) }
+    var matchRunning by remember { mutableStateOf(false) }
+    var fastMatch by remember { mutableStateOf(false) }
+    var tacticalPause by remember { mutableStateOf(false) }
+    var pauseReason by remember { mutableStateOf("") }
+    var substitutionCount by remember { mutableIntStateOf(0) }
+    var matchInterruptions by remember { mutableStateOf(setOf<Int>()) }
     var offer by remember { mutableStateOf("3200000") }
     var selectedCompetition by remember(state.importedCompetitions) { mutableStateOf(state.importedCompetitions.firstOrNull().orEmpty()) }
     var competitionMenu by remember { mutableStateOf(false) }
     val sound = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }
     DisposableEffect(Unit) { onDispose { sound.release() } }
+    LaunchedEffect(matchRunning, fastMatch) {
+        while (matchRunning && matchMinute < 90) {
+            delay(if (fastMatch) 120L else 500L)
+            val nextMinute = (matchMinute + 1).coerceAtMost(90)
+            matchMinute = nextMinute
+            val matchPlayers = pendingMatchState?.players.orEmpty()
+            val injuryOccurred = matchPlayers.any { after -> after.injuryDays > 0 && (state.players.firstOrNull { it.name == after.name }?.injuryDays ?: 0) == 0 }
+            val dismissalOccurred = matchPlayers.any { after -> after.redCardsSeason > (state.players.firstOrNull { it.name == after.name }?.redCardsSeason ?: 0) }
+            val reason = when (nextMinute) {
+                22, 76 -> if (injuryOccurred) "CONTUSÃO: atendimento médico e avaliação de substituição." else null
+                37 -> if (dismissalOccurred) "EXPULSÃO: reorganize a equipe após ficar com um jogador a menos." else null
+                45 -> "INTERVALO: reorganização obrigatória para o segundo tempo."
+                63 -> "PARADA TÁTICA: ajuste de estratégia e gestão de intensidade."
+                84 -> "RETA FINAL: administrar o resultado e preparar o fim."
+                else -> null
+            }
+            if (reason != null && nextMinute !in matchInterruptions) {
+                matchInterruptions = matchInterruptions + nextMinute
+                pauseReason = reason
+                tacticalPause = true
+                matchRunning = false
+            }
+        }
+        if (matchRunning && matchMinute >= 90) {
+            pendingMatchState?.let { state = it }
+            matchRunning = false
+            tab = "Pós-jogo"
+            notice = "Apito final. Relatório e consequências registrados."
+        }
+    }
     MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
-            NavigationBar(containerColor = panel, contentColor = Color.White) {
+            if (state.careerStarted) NavigationBar(containerColor = panel, contentColor = Color.White) {
                 NavigationBarItem(selected = tab == "Início", onClick = { tab = "Início" }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Início", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Elenco" || tab == "Base", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Elenco", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Tática", onClick = { tab = "Tática" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Tática", fontSize = 10.sp) })
@@ -74,7 +118,7 @@ fun FootballIntelligenceApp() {
                     Box {
                         Icon(Icons.Default.Apps, null)
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                            listOf("Liga","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base").forEach { destination ->
+                            listOf("Escalação","Liga","Calendário","Partida","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base","Clube","Finanças","Nova carreira").forEach { destination ->
                                 DropdownMenuItem(text = { Text(destination) }, onClick = { tab = destination; moreMenu = false })
                             }
                         }
@@ -98,6 +142,31 @@ fun FootballIntelligenceApp() {
                     }
                 }
                 when(tab) {
+                    "Novo Jogo", "Nova carreira" -> {
+                        item { CardBlock {
+                            Text("NOVA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                            Text("Escolha seu clube e comece uma temporada offline. Clubes e atletas desta carreira inicial são demonstrativos; não representam elencos oficiais licenciados.", color = muted, fontSize = 12.sp)
+                            OutlinedTextField(value = managerDraft, onValueChange = { managerDraft = it }, label = { Text("Nome do treinador") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        } }
+                        items(CareerSeasonEngine.clubs) { club ->
+                            CardBlock {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    ClubCrest(club.name, 46)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(club.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                        Text("Força ${club.strength} • Orçamento ${money(club.budget)}", color = muted, fontSize = 11.sp)
+                                    }
+                                    if (selectedClub.name == club.name) Text("SELECIONADO", color = green, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                }
+                                Button(onClick = { selectedClub = club }, modifier = Modifier.fillMaxWidth()) { Text(if (selectedClub.name == club.name) "CLUBE ESCOLHIDO" else "ESCOLHER CLUBE") }
+                            }
+                        }
+                        item { CardBlock {
+                            Text("PRONTO PARA COMEÇAR?", color = green, fontWeight = FontWeight.Bold)
+                            Text("Liga Nacional: 8 clubes, turno e returno. Copa Nacional: eliminatória. A carreira terá calendário, tabela, regulamento e resultados próprios.", color = muted, fontSize = 12.sp)
+                            Button(onClick = { state = state.startNewCareer(selectedClub, managerDraft); tab = "Início"; notice = "Carreira iniciada com ${selectedClub.name}." }, modifier = Modifier.fillMaxWidth()) { Text("INICIAR CARREIRA") }
+                        } }
+                    }
                     "Início" -> {
                         item {
                             Surface(shape = MaterialTheme.shapes.extraLarge, color = surfaceAlt, modifier = Modifier.fillMaxWidth()) {
@@ -121,13 +190,21 @@ fun FootballIntelligenceApp() {
                                                 Text("ORÇAMENTO DISPONÍVEL", color = Color(0xFFB6C8BB), fontSize = 9.sp, letterSpacing = 1.sp)
                                                 Text(money(state.cash), color = gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
                                             }
+                                            val nextCareerFixture = CareerSeasonEngine.nextFixture(state)
                                             Button(onClick = {
-                                                val previousPoints = state.points
-                                                val result = MatchEngine.play(state, MatchEngine.MatchContext(opponent = "Fortaleza EC"))
-                                                state = result.first; notice = result.second
-                                                if (state.soundEnabled) sound.startTone(if (state.points > previousPoints) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP, 180)
+                                                val fixture = nextCareerFixture ?: return@Button
+                                                val opponent = if (fixture.home == state.clubName) fixture.away else fixture.home
+                                                val home = fixture?.home == state.clubName
+                                                val result = MatchEngine.play(state, MatchEngine.MatchContext(opponent = opponent, opponentStrength = CareerSeasonEngine.opponentStrength(opponent), home = home))
+                                                val score = Regex(Regex.escape(state.clubName) + " (\\d+) x (\\d+) " + Regex.escape(opponent)).find(result.second)?.groupValues?.let { it[1].toInt() to it[2].toInt() }
+                                                val careerResult = if (fixture?.competitionId == "cup") result.first.copy(points = state.points, played = state.played, wins = state.wins, draws = state.draws, losses = state.losses, goalsFor = state.goalsFor, goalsAgainst = state.goalsAgainst) else result.first
+                                                pendingMatchState = if (fixture != null && score != null) {
+                                                    CareerSeasonEngine.recordResult(careerResult, fixture, if (home) score.first else score.second, if (home) score.second else score.first)
+                                                } else careerResult
+                                                matchMinute = 0; fastMatch = false; tacticalPause = false; matchInterruptions = emptySet(); substitutionCount = 0; matchRunning = true; tab = "Partida"
+                                                notice = "Partida iniciada contra $opponent."
                                             }, colors = ButtonDefaults.buttonColors(containerColor = green, contentColor = Color(0xFF092012))) {
-                                                Text("JOGAR PARTIDA", fontWeight = FontWeight.Black, fontSize = 11.sp)
+                                                Text("INICIAR PARTIDA", fontWeight = FontWeight.Black, fontSize = 11.sp)
                                             }
                                         }
                                     }
@@ -141,6 +218,31 @@ fun FootballIntelligenceApp() {
                                 DashboardMetric("DERROTAS", state.losses.toString(), Modifier.weight(1f), Color(0xFF3A2925))
                             }
                         }
+                        item { SectionHeading("OPORTUNIDADES DE GESTÃO", "Pontos que merecem sua atenção agora") }
+                        item { CardBlock {
+                            val expiringContracts = state.players.count { it.contractMonths <= 6 }
+                            val lowFitness = state.players.count { it.fitness < 55 && it.injuryDays == 0 }
+                            val injured = state.players.count { it.injuryDays > 0 }
+                            val weakPositions = listOf("GOL", "ZAG", "VOL", "ATA").filter { pos ->
+                                state.players.filter { it.position == pos }.maxOfOrNull { it.rating }?.let { it < 58 } ?: true
+                            }
+                            if (expiringContracts + lowFitness + injured + weakPositions.size == 0) {
+                                Text("Elenco sem alertas prioritários neste momento.", color = green, fontWeight = FontWeight.Bold)
+                                Text("Acompanhe contratos, condição física e equilíbrio por posição ao longo da temporada.", color = muted, fontSize = 12.sp)
+                            } else {
+                                if (expiringContracts > 0) {
+                                    Text("$expiringContracts contrato(s) com até seis meses", color = gold, fontWeight = FontWeight.Bold)
+                                    Text("Renovações antecipadas podem evitar perder atletas importantes.", color = muted, fontSize = 11.sp)
+                                }
+                                if (lowFitness > 0) Text("$lowFitness atleta(s) com condição abaixo de 55", color = Color.White, fontSize = 12.sp)
+                                if (injured > 0) Text("$injured jogador(es) em recuperação", color = Color.White, fontSize = 12.sp)
+                                if (weakPositions.isNotEmpty()) Text("Posições com pouca profundidade: ${weakPositions.joinToString()}", color = Color.White, fontSize = 12.sp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = { tab = "Elenco" }, modifier = Modifier.weight(1f)) { Text("ANALISAR ELENCO") }
+                                    Button(onClick = { tab = if (weakPositions.isNotEmpty()) "Mercado" else "Escalação" }, modifier = Modifier.weight(1f)) { Text(if (weakPositions.isNotEmpty()) "BUSCAR REFORÇO" else "AJUSTAR TIME") }
+                                }
+                            }
+                        } }
                         item { SectionHeading("ÚLTIMO RELATÓRIO", "Desempenho e leitura da partida") }
                         item { CardBlock {
                             Text(state.lastMatchReport, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
@@ -172,10 +274,173 @@ fun FootballIntelligenceApp() {
                             }
                         }
                     }
+                    "Partida" -> {
+                        item { CardBlock {
+                            Text("MESA TÁTICA", color = gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                            Text("Ajustes durante expulsões, atendimentos, intervalo e paradas estratégicas.", color = muted, fontSize = 12.sp)
+                            Text("Esquema: ${state.formation} • Plano: ${state.tacticalApproach} • Pressão: ${state.pressingIntensity}/100", color = Color.White)
+                            if (tacticalPause) {
+                                Text("JOGO PARADO • ${pauseReason}", color = gold, fontWeight = FontWeight.Bold)
+                                Text("FORMAÇÃO", color = green, fontWeight = FontWeight.Bold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("4-3-3", "4-4-2", "3-5-2", "4-2-3-1").forEach { shape ->
+                                        FilterChip(selected = state.formation == shape, onClick = {
+                                            state = state.copy(formation = shape)
+                                            pendingMatchState = pendingMatchState?.copy(formation = shape)
+                                        }, label = { Text(shape) })
+                                    }
+                                }
+                                Text("ABORDAGEM", color = green, fontWeight = FontWeight.Bold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("Equilibrada", "Ofensiva", "Defensiva", "Contra-ataque").forEach { approach ->
+                                        FilterChip(selected = state.tacticalApproach == approach, onClick = {
+                                            state = state.copy(tacticalApproach = approach)
+                                            pendingMatchState = pendingMatchState?.copy(tacticalApproach = approach)
+                                        }, label = { Text(approach, fontSize = 10.sp) })
+                                    }
+                                }
+                                Text("INTENSIDADE DE PRESSÃO: ${state.pressingIntensity}", color = Color.White)
+                                Slider(value = state.pressingIntensity.toFloat(), onValueChange = { v ->
+                                    state = state.copy(pressingIntensity = v.toInt())
+                                    pendingMatchState = pendingMatchState?.copy(pressingIntensity = v.toInt())
+                                }, valueRange = 0f..100f)
+                                val starters = pendingMatchState?.startingLineup.orEmpty()
+                                val outgoing = state.players.filter { it.name in starters && it.injuryDays == 0 && it.suspensionMatches == 0 }.minByOrNull { it.fitness }
+                                val incoming = state.players.filter { it.name !in starters && it.injuryDays == 0 && it.suspensionMatches == 0 }.maxByOrNull { it.rating + it.fitness / 10 }
+                                if (outgoing != null && incoming != null && substitutionCount < 5) {
+                                    OutlinedButton(onClick = {
+                                        val revised = (starters - outgoing.name + incoming.name).take(11)
+                                        state = state.copy(startingLineup = revised)
+                                        pendingMatchState = pendingMatchState?.copy(startingLineup = revised)
+                                        substitutionCount++
+                                        notice = "Substituição: ${outgoing.name} por ${incoming.name}."
+                                    }) { Text("SUBSTITUIR ${outgoing.name} POR ${incoming.name}") }
+                                }
+                                Button(onClick = { tacticalPause = false; matchRunning = true; notice = "Jogo retomado após ajuste tático." }, modifier = Modifier.fillMaxWidth()) { Text("CONFIRMAR AJUSTES E RETOMAR") }
+                            } else Text("A mesa tática será aberta automaticamente nas interrupções relevantes.", color = muted, fontSize = 11.sp)
+                        } }
+                        item { CardBlock {
+                            Text("CENTRAL DA PARTIDA", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("TEMPO DE JOGO", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("${matchMinute}’", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Black)
+                            LinearProgressIndicator(progress = { matchMinute / 90f }, modifier = Modifier.fillMaxWidth(), color = green, trackColor = line)
+                            Text(if (matchMinute < 45) "PRIMEIRO TEMPO" else if (matchMinute == 45) "INTERVALO" else if (matchMinute < 90) "SEGUNDO TEMPO" else "APITO FINAL", color = green, fontWeight = FontWeight.Bold)
+                            Text(state.clubName, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(if (matchMinute == 0) "Bola rolando em instantes..." else if (matchMinute < 15) "As equipes estudam os espaços e ajustam a marcação." else if (matchMinute < 30) "O jogo ganha ritmo; a disputa pelo meio-campo aumenta." else if (matchMinute < 45) "Reta final do primeiro tempo. A comissão prepara ajustes." else if (matchMinute < 60) "Intervalo encerrado. As equipes voltam para o segundo tempo." else if (matchMinute < 75) "Último quarto de jogo. Condição física e banco ganham importância." else if (matchMinute < 90) "Minutos decisivos. A equipe administra o resultado." else "Partida encerrada.", color = muted, fontSize = 12.sp)
+                            Text("Placar calculado pelo motor; os acontecimentos são revelados durante o relógio da partida.", color = muted, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { fastMatch = !fastMatch }, enabled = matchRunning) { Text(if (fastMatch) "RITMO NORMAL" else "ACELERAR") }
+                                OutlinedButton(onClick = { matchMinute = 90 }, enabled = matchRunning) { Text("ENCERRAR") }
+                            }
+                        } }
+                        item { CardBlock {
+                            Text("RELATO DA PARTIDA", color = green, fontWeight = FontWeight.Bold)
+                            Text(if (matchRunning) "A equipe está em campo. Acompanhe a passagem do tempo e o desenrolar da partida." else pendingMatchState?.lastMatchReport ?: "Nenhuma partida em andamento.", color = Color.White, fontSize = 12.sp, lineHeight = 18.sp)
+                            if (!matchRunning && pendingMatchState != null) Button(onClick = { tab = "Pós-jogo" }, modifier = Modifier.fillMaxWidth()) { Text("VER RELATÓRIO COMPLETO") }
+                        } }
+                    }
+                    "Pós-jogo" -> {
+                        item { CardBlock {
+                            Text("RELATÓRIO PÓS-JOGO", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text(pendingMatchState?.lastMatchReport ?: state.lastMatchReport, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
+                            Button(onClick = { tab = "Início" }, modifier = Modifier.fillMaxWidth()) { Text("VOLTAR AO PAINEL") }
+                            OutlinedButton(onClick = { tab = "Liga" }, modifier = Modifier.fillMaxWidth()) { Text("VER CLASSIFICAÇÃO") }
+                        } }
+                    }
+                    "Calendário" -> {
+                        item { CardBlock {
+                            Text("CALENDÁRIO DA TEMPORADA ${state.seasonYear}", color = green, fontWeight = FontWeight.Black)
+                            Text("Rodada atual: ${state.seasonWeek}", color = muted)
+                            Text("Partidas concluídas: ${state.careerFixtures.count { it.played }} de ${state.careerFixtures.size}", color = Color.White)
+                        } }
+                        items(state.careerFixtures.sortedWith(compareBy<CareerFixture> { it.matchDay }.thenBy { it.competitionId })) { fixture ->
+                            CardBlock {
+                                Text("${CareerSeasonEngine.rules[fixture.competitionId]?.name ?: fixture.competitionId} • ${fixture.round}ª rodada/fase", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Text("Rodada ${fixture.matchDay} • ${fixture.home}  ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"}  ${fixture.away}", color = Color.White, fontSize = 12.sp)
+                                if (!fixture.played && (fixture.home == state.clubName || fixture.away == state.clubName)) Text("Próximo compromisso do seu clube", color = gold, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    "Escalação" -> {
+                        item { CardBlock {
+                            Text("CENTRAL DE ESCALAÇÃO", color = green, fontWeight = FontWeight.Bold)
+                            Text("Escolha quem começa. Atletas lesionados, suspensos ou com condição abaixo de 40 não podem iniciar; vagas restantes são completadas automaticamente.", color = muted, fontSize = 12.sp)
+                            Text("Titulares escolhidos: ${state.startingLineup.size.coerceAtMost(11)}/11", color = Color.White, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = {
+                                    val best = state.players.filter { it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0 }
+                                        .sortedByDescending { it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0) }
+                                        .take(11).map { it.name }
+                                    val result = state.setStartingLineup(best); state = result.first; notice = "Escalação automática definida."
+                                }) { Text("ESCALAR MELHORES") }
+                                OutlinedButton(onClick = { state = state.copy(startingLineup = emptyList()); notice = "Seleção manual limpa; escalação automática será usada." }) { Text("AUTOMÁTICA") }
+                            }
+                        } }
+                        items(state.players) { player ->
+                            val chosen = player.name in state.startingLineup
+                            val unavailable = player.fitness < 40 || player.injuryDays > 0 || player.suspensionMatches > 0
+                            CardBlock {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(player.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                        Text("${player.position} • OVR ${player.rating} • Condição ${player.fitness}%", color = muted, fontSize = 11.sp)
+                                        if (player.injuryDays > 0) Text("Lesionado: ${player.injuryDays} dias", color = Color(0xFFFFA58D), fontSize = 10.sp)
+                                        else if (player.suspensionMatches > 0) Text("Suspenso: ${player.suspensionMatches} partida(s)", color = Color(0xFFFFA58D), fontSize = 10.sp)
+                                        else if (player.fitness < 40) Text("Condição física insuficiente", color = gold, fontSize = 10.sp)
+                                    }
+                                    OutlinedButton(enabled = !unavailable && (chosen || state.startingLineup.size < 11), onClick = {
+                                        val next = if (chosen) state.startingLineup - player.name else state.startingLineup + player.name
+                                        val result = state.setStartingLineup(next); state = result.first; notice = result.second
+                                    }) { Text(if (chosen) "TITULAR" else "ESCALAR") }
+                                }
+                            }
+                        }
+                    }
                     "Elenco" -> {
+                        val visibleSquad = state.players.filter { player ->
+                            squadPositionFilter == "TODOS" || when (squadPositionFilter) {
+                                "DEF" -> player.position in listOf("LD", "ZAG", "LE")
+                                "MEI" -> player.position in listOf("VOL", "MC", "MEI")
+                                "ATA" -> player.position in listOf("PE", "PD", "ATA")
+                                else -> player.position == squadPositionFilter
+                            }
+                        }.let { list ->
+                            when (squadSort) {
+                                "CONDIÇÃO" -> list.sortedByDescending { it.fitness }
+                                "IDADE" -> list.sortedBy { it.age }
+                                "POTENCIAL" -> list.sortedByDescending { it.potential }
+                                else -> list.sortedByDescending { it.rating }
+                            }
+                        }
                         item { Text("ELENCO PROFISSIONAL", color = green, fontWeight = FontWeight.Bold) }
                         item { Text("Jogadores demonstrativos, não elencos reais licenciados.", color = muted, fontSize = 12.sp) }
-                        items(state.players) { PlayerCard(it) { selectedPlayer = it } }
+                        item { CardBlock {
+                            Text("FILTRAR POR POSIÇÃO", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("TODOS", "GOL", "DEF", "VOL", "MC", "MEI", "ATA").forEach { filter ->
+                                    FilterChip(selected = squadPositionFilter == filter, onClick = { squadPositionFilter = filter }, label = { Text(filter) })
+                                }
+                            }
+                            Text("ORDENAR POR", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("OVR", "POTENCIAL", "CONDIÇÃO", "IDADE").forEach { sort ->
+                                    FilterChip(selected = squadSort == sort, onClick = { squadSort = sort }, label = { Text(sort) })
+                                }
+                            }
+                            Text("${visibleSquad.size} de ${state.players.size} atletas • ${state.players.count { it.injuryDays > 0 }} lesionado(s) • ${state.players.count { it.suspensionMatches > 0 }} suspenso(s)", color = muted, fontSize = 11.sp)
+                        } }
+                        items(visibleSquad) { PlayerCard(it) { selectedPlayer = it } }
+                        item { SectionHeading("CONTRATOS E SALÁRIOS", "Renove atletas e acompanhe o compromisso mensal") }
+                        items(visibleSquad) { player ->
+                            CardBlock {
+                                Text(player.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Salário: ${money(player.monthlyWage)}/mês • Contrato: ${player.contractMonths} meses", color = if (player.contractMonths <= 6) gold else muted, fontSize = 12.sp)
+                                Button(onClick = {
+                                    val result = state.renewPlayerContract(player.name, (player.monthlyWage * 1.10).toLong(), 24)
+                                    state = result.first; notice = result.second
+                                }, enabled = player.contractMonths > 0) { Text("OFERECER RENOVAÇÃO (+10%)") }
+                            }
+                        }
                     }
                     "Base" -> {
                         item { CardBlock {
@@ -189,37 +454,167 @@ fun FootballIntelligenceApp() {
                         items(state.youth) { PlayerCard(it) { selectedPlayer = it } }
                     }
                     "Mercado" -> {
-                        item { CardBlock {
-                            Text("MERCADO DE TRANSFERÊNCIAS", color = green, fontWeight = FontWeight.Bold)
-                            Text("Jogadores de demonstração gerados pelo jogo.", color = muted)
-                        } }
-                        items(state.availableListings()) { listing ->
+                        item {
                             CardBlock {
-                                Text(listing.player.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("${listing.player.position} • ${listing.player.age} anos • OVR ${listing.player.rating} • potencial ${listing.player.potential}", color = muted)
-                                Text("Clube: ${listing.sellingClub} • Pedido: ${money(listing.askingPrice)}", color = muted)
-                                var value by remember(listing.id) { mutableStateOf(listing.askingPrice.toString()) }
-                                OutlinedTextField(value=value,onValueChange={v->if(v.all{it.isDigit()})value=v},label={Text("Proposta em R$")})
-                                Button(onClick={ val result=state.makeOffer(listing.id,value.toLongOrNull()?:0L); state=result.first; notice=result.second }) { Text("ENVIAR PROPOSTA") }
-                            }
-                        }
-                        item { CardBlock {
-                            Text("PROPOSTAS RECEBIDAS PELO ELENCO", color = green, fontWeight = FontWeight.Bold)
-                            Text("Outros clubes podem tentar contratar seus jogadores. Avalie o valor esportivo e financeiro antes de aceitar.", color = muted, fontSize = 12.sp)
-                            Button(onClick = { state = TransferMarketEngine.generateBids(state); notice = if (state.incomingBids.isEmpty()) "Nenhuma proposta recebida nesta janela." else "Novas propostas chegaram ao clube." }) { Text("CONSULTAR PROPOSTAS") }
-                        } }
-                        items(state.incomingBids) { bid ->
-                            CardBlock {
-                                Text(bid.playerName, color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("Interessado: ${bid.buyingClub} • Oferta: ${money(bid.fee)}", color = muted)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { val index = state.incomingBids.indexOf(bid); val r = TransferMarketEngine.resolveBid(state,index,true); state = r.first; notice = r.second }) { Text("ACEITAR") }
-                                    OutlinedButton(onClick = { val index = state.incomingBids.indexOf(bid); val r = TransferMarketEngine.resolveBid(state,index,false); state = r.first; notice = r.second }) { Text("RECUSAR") }
+                                Text("MERCADO DE TRANSFERÊNCIAS", color = green, fontWeight = FontWeight.Bold)
+                                Text("Compare custo inicial, salário e compromisso mensal antes de fechar negócio.", color = muted, fontSize = 12.sp)
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("COMPRAR", "LIVRES", "EMPRÉSTIMOS", "VENDAS").forEach { section ->
+                                        FilterChip(
+                                            selected = marketSection == section,
+                                            onClick = { marketSection = section },
+                                            label = { Text(section, fontSize = 10.sp) }
+                                        )
+                                    }
                                 }
                             }
                         }
-                        item { Text("Histórico", color = green, fontWeight = FontWeight.Bold) }
-                        items(state.transferHistory) { Text("${it.playerName} • ${it.status} • ${money(it.offeredFee)}", color = muted) }
+                        if (marketSection == "COMPRAR") {
+                            items(state.availableListings()) { listing ->
+                                CardBlock {
+                                    Text(listing.player.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("${listing.player.position} • ${listing.player.age} anos • OVR ${listing.player.rating} • potencial ${listing.player.potential}", color = muted)
+                                    Text("Clube: ${listing.sellingClub} • Pedido: ${money(listing.askingPrice)}", color = muted)
+                                    var value by remember(listing.id) { mutableStateOf(listing.askingPrice.toString()) }
+                                    OutlinedTextField(
+                                        value = value,
+                                        onValueChange = { newValue -> if (newValue.all { it.isDigit() }) value = newValue },
+                                        label = { Text("Proposta em R$") }
+                                    )
+                                    Button(onClick = {
+                                        val result = state.makeOffer(listing.id, value.toLongOrNull() ?: 0L)
+                                        state = result.first
+                                        notice = result.second
+                                    }) { Text("ENVIAR PROPOSTA") }
+                                }
+                            }
+                            item { Text("Histórico de negociações", color = green, fontWeight = FontWeight.Bold) }
+                            items(state.transferHistory) { transfer ->
+                                Text("${transfer.playerName} • ${transfer.status} • ${money(transfer.offeredFee)}", color = muted)
+                            }
+                        }
+                        if (marketSection == "LIVRES") {
+                            item {
+                                CardBlock {
+                                    Text("AGENTES LIVRES", color = green, fontWeight = FontWeight.Bold)
+                                    Text("Contratações sem taxa de transferência. O clube assume salário, luvas e compromisso contratual.", color = muted, fontSize = 12.sp)
+                                }
+                            }
+                            items(state.availableFreeAgents()) { freeAgent ->
+                                CardBlock {
+                                    Text(freeAgent.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("${freeAgent.position} • ${freeAgent.age} anos • OVR ${freeAgent.rating} • ${money(freeAgent.monthlyWage)}/mês", color = muted)
+                                    Button(onClick = {
+                                        val result = state.signFreeAgent(freeAgent.name)
+                                        state = result.first
+                                        notice = result.second
+                                    }) { Text("CONTRATAR") }
+                                }
+                            }
+                        }
+                        if (marketSection == "EMPRÉSTIMOS") {
+                            item {
+                                CardBlock {
+                                    Text("EMPRÉSTIMOS", color = green, fontWeight = FontWeight.Bold)
+                                    Text("Taxa mensal estimada em 35% do salário, prazo de 12 meses e opção de compra.", color = muted, fontSize = 12.sp)
+                                }
+                            }
+                            items(state.availableListings()) { loanListing ->
+                                CardBlock {
+                                    Text(loanListing.player.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("Origem: ${loanListing.sellingClub} • Taxa mensal: ${money((loanListing.player.monthlyWage * 0.35).toLong().coerceAtLeast(5_000L))}", color = muted)
+                                    Button(onClick = {
+                                        val result = state.takePlayerOnLoan(loanListing.player.name)
+                                        state = result.first
+                                        notice = result.second
+                                    }) { Text("SOLICITAR EMPRÉSTIMO") }
+                                }
+                            }
+                            if (state.loanedPlayers.isNotEmpty()) {
+                                item {
+                                    CardBlock {
+                                        Text("ATLETAS EMPRESTADOS", color = green, fontWeight = FontWeight.Bold)
+                                        state.loanedPlayers.forEach { loan ->
+                                            Text("${loan.player.name} • ${loan.parentClub} • ${loan.monthsRemaining} meses • opção ${loan.purchaseOption?.let { money(it) } ?: "não disponível"}", color = Color.White, fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (marketSection == "VENDAS") {
+                            item {
+                                CardBlock {
+                                    Text("PROPOSTAS RECEBIDAS PELO ELENCO", color = green, fontWeight = FontWeight.Bold)
+                                    Text("Outros clubes podem tentar contratar seus jogadores. Avalie o valor esportivo e financeiro antes de aceitar.", color = muted, fontSize = 12.sp)
+                                    Button(onClick = {
+                                        state = TransferMarketEngine.generateBids(state)
+                                        notice = if (state.incomingBids.isEmpty()) "Nenhuma proposta recebida nesta janela." else "Novas propostas chegaram ao clube."
+                                    }) { Text("CONSULTAR PROPOSTAS") }
+                                }
+                            }
+                            items(state.incomingBids) { bid ->
+                                CardBlock {
+                                    Text(bid.playerName, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("Interessado: ${bid.buyingClub} • Oferta: ${money(bid.fee)}", color = muted)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = {
+                                            val index = state.incomingBids.indexOf(bid)
+                                            val result = TransferMarketEngine.resolveBid(state, index, true)
+                                            state = result.first
+                                            notice = result.second
+                                        }) { Text("ACEITAR") }
+                                        OutlinedButton(onClick = {
+                                            val index = state.incomingBids.indexOf(bid)
+                                            val result = TransferMarketEngine.resolveBid(state, index, false)
+                                            state = result.first
+                                            notice = result.second
+                                        }) { Text("RECUSAR") }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    "Clube" -> {
+                        item { CardBlock {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ClubCrest(state.clubName, 62)
+                                Column {
+                                    Text(state.clubName, color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                                    Text("Temporada ${state.seasonYear}", color = green)
+                                    Text("Identidade, estádio e relação com a torcida", color = muted, fontSize = 11.sp)
+                                }
+                            }
+                            Text("ESTÁDIO", color = green, fontWeight = FontWeight.Bold)
+                            Text("${state.stadiumCapacity} lugares • Ingresso médio ${money(state.averageTicketPrice)}", color = Color.White)
+                            Text("Preço do ingresso: ${money(state.averageTicketPrice)}", color = muted, fontSize = 11.sp)
+                            Slider(value = state.averageTicketPrice.toFloat(), onValueChange = { state = state.copy(averageTicketPrice = it.toLong().coerceIn(20L, 200L)) }, valueRange = 20f..200f)
+                            Text("Aumentar o preço pode elevar a receita por torcedor e reduzir a procura.", color = muted, fontSize = 11.sp)
+                            Button(enabled = state.cash >= 3_500_000L, onClick = { state = state.copy(cash = state.cash - 3_500_000L, stadiumCapacity = state.stadiumCapacity + 2_500, totalExpenses = state.totalExpenses + 3_500_000L); notice = "Obras do estádio concluídas: +2.500 lugares." }, modifier = Modifier.fillMaxWidth()) { Text("AMPLIAR ESTÁDIO • R$ 3,5 MI") }
+                        } }
+                        item { CardBlock {
+                            Text("RELAÇÕES INSTITUCIONAIS", color = green, fontWeight = FontWeight.Bold)
+                            Text("Diretoria ${state.boardConfidence}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.boardConfidence / 100f }, modifier = Modifier.fillMaxWidth())
+                            Text("Torcida ${state.supporterMood}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.supporterMood / 100f }, modifier = Modifier.fillMaxWidth())
+                            Text("Imprensa ${state.mediaReputation}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.mediaReputation / 100f }, modifier = Modifier.fillMaxWidth())
+                        } }
+                    }
+                    "Finanças" -> {
+                        item { CardBlock {
+                            Text("CENTRAL FINANCEIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            DashboardMetric("CAIXA DISPONÍVEL", money(state.cash), Modifier.fillMaxWidth())
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column { Text("RECEITAS ACUMULADAS", color = muted, fontSize = 9.sp); Text(money(state.totalRevenue), color = green, fontWeight = FontWeight.Bold) }
+                                Column { Text("DESPESAS ACUMULADAS", color = muted, fontSize = 9.sp); Text(money(state.totalExpenses), color = Color(0xFFFFA58D), fontWeight = FontWeight.Bold) }
+                            }
+                            HorizontalDivider(color = line)
+                            Text("Folha salarial mensal: ${money(state.monthlyWageBill)}", color = Color.White)
+                            Text("Salário do treinador: ${money(state.managerSalary)}", color = muted, fontSize = 11.sp)
+                            Text("Compromisso mensal estimado: ${money(state.monthlyWageBill + state.managerSalary)}", color = gold, fontWeight = FontWeight.Bold)
+                            Text("Receita e despesas são atualizadas após partidas e decisões de gestão.", color = muted, fontSize = 11.sp)
+                        } }
                     }
                     "Técnico" -> {
                         item { CardBlock {
@@ -278,6 +673,78 @@ fun FootballIntelligenceApp() {
                         } }
                     }
                     "Liga" -> {
+                        item { CardBlock {
+                            Text("COMPETIÇÕES DA SUA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("league" to "LIGA", "cup" to "COPA").forEach { (id, label) ->
+                                    Button(onClick = { state = state.copy(activeCompetitionId = id) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.activeCompetitionId == id) green else surfaceAlt, contentColor = if (state.activeCompetitionId == id) bg else Color.White)) { Text(label) }
+                                }
+                            }
+                            val rules = CareerSeasonEngine.rules[state.activeCompetitionId]
+                            Text(rules?.name ?: "Competição", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(rules?.format ?: "", color = green, fontSize = 11.sp)
+                            Text(rules?.rulesSummary ?: "", color = muted, fontSize = 12.sp, lineHeight = 18.sp)
+                            Text("Critérios: ${rules?.tieBreakers?.joinToString(" → ") ?: "—"}", color = muted, fontSize = 10.sp)
+                        } }
+                        if (state.activeCompetitionId == "league") {
+                            val table = CareerSeasonEngine.table(state, "league")
+                            item { Text("TABELA • LIGA NACIONAL", color = green, fontWeight = FontWeight.Bold) }
+                            item { Text("POS  CLUBE                         J   V   E   D   SG   PTS", color = muted, fontSize = 9.sp) }
+                            items(table) { row ->
+                                CardBlock {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Text("${table.indexOf(row) + 1}.", color = gold, fontWeight = FontWeight.Black, modifier = Modifier.width(24.dp))
+                                        Text(row.team, color = Color.White, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                                        Text("${row.played}  ${row.wins}  ${row.draws}  ${row.losses}  ${row.goalDifference}  ${row.points}", color = green, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                        } else {
+                            item { Text("CHAVEAMENTO DA COPA", color = green, fontWeight = FontWeight.Bold) }
+                            items(state.careerFixtures.filter { it.competitionId == "cup" }) { fixture ->
+                                Text("${fixture.round}ª fase • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}" + (fixture.winnerOnPenalties?.let { " • Pênaltis: $it" } ?: ""), color = Color.White, fontSize = 12.sp)
+                            }
+                        }
+                        item { Text("CALENDÁRIO E RESULTADOS DA CARREIRA", color = green, fontWeight = FontWeight.Bold) }
+                        items(state.careerFixtures.filter { it.competitionId == state.activeCompetitionId }.sortedBy { it.matchDay }) { fixture ->
+                            Text("Rodada ${fixture.matchDay} • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}" + (fixture.winnerOnPenalties?.let { " • Pênaltis: $it" } ?: ""), color = Color.White, fontSize = 11.sp)
+                        }
+                        item { CardBlock {
+                            Text("COMPETIÇÕES DA SUA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("league" to "LIGA", "cup" to "COPA").forEach { (id, label) ->
+                                    Button(onClick = { state = state.copy(activeCompetitionId = id) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.activeCompetitionId == id) green else surfaceAlt, contentColor = if (state.activeCompetitionId == id) bg else Color.White)) { Text(label) }
+                                }
+                            }
+                            val rules = CareerSeasonEngine.rules[state.activeCompetitionId]
+                            Text(rules?.name ?: "Competição", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(rules?.format ?: "", color = green, fontSize = 11.sp)
+                            Text(rules?.rulesSummary ?: "", color = muted, fontSize = 12.sp, lineHeight = 18.sp)
+                            Text("Critérios: ${rules?.tieBreakers?.joinToString(" → ") ?: "—"}", color = muted, fontSize = 10.sp)
+                        } }
+                        if (state.activeCompetitionId == "league") {
+                            val table = CareerSeasonEngine.table(state, "league")
+                            item { Text("TABELA • LIGA NACIONAL", color = green, fontWeight = FontWeight.Bold) }
+                            item { Text("POS  CLUBE                         J   V   E   D   SG   PTS", color = muted, fontSize = 9.sp) }
+                            items(table) { row ->
+                                CardBlock {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Text("${table.indexOf(row) + 1}.", color = gold, fontWeight = FontWeight.Black, modifier = Modifier.width(24.dp))
+                                        Text(row.team, color = Color.White, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                                        Text("${row.played}  ${row.wins}  ${row.draws}  ${row.losses}  ${row.goalDifference}  ${row.points}", color = green, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                        } else {
+                            item { Text("CHAVEAMENTO DA COPA", color = green, fontWeight = FontWeight.Bold) }
+                            items(state.careerFixtures.filter { it.competitionId == "cup" }) { fixture ->
+                                Text("${fixture.round}ª fase • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}", color = Color.White, fontSize = 12.sp)
+                            }
+                        }
+                        item { Text("CALENDÁRIO E RESULTADOS DA CARREIRA", color = green, fontWeight = FontWeight.Bold) }
+                        items(state.careerFixtures.filter { it.competitionId == state.activeCompetitionId }.sortedBy { it.matchDay }) { fixture ->
+                            Text("Rodada ${fixture.matchDay} • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}", color = Color.White, fontSize = 11.sp)
+                        }
                         item { CardBlock {
                             Text("COMPETIÇÕES E CLASSIFICAÇÃO", color = green, fontWeight = FontWeight.Bold)
                             Text("Calendários e resultados importados são dados públicos; partidas simuladas da carreira permanecem separadas.", color = muted, fontSize = 12.sp)
