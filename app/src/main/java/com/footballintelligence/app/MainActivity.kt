@@ -1012,6 +1012,7 @@ fun FootballIntelligenceApp() {
                     "Base de dados" -> {
                         item { CardBlock {
                             Text("BASE GLOBAL BRASFOOT 2027 • V26", color = green, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Text("Corte da base: 08/12/2026 • dados sujeitos a atualização", color = muted, fontSize = 9.sp)
                             Text("Importe o arquivo Base_Global_Brasfoot_2027_v26_recalibrada.zip. A leitura é offline e carrega clubes, jogadores, escudos e formatos de ligas para consulta no jogo.", color = muted, fontSize = 11.sp)
                             Button(enabled = !importingDatabase, onClick = {
                                 databasePicker.launch(arrayOf("application/zip", "application/octet-stream"))
