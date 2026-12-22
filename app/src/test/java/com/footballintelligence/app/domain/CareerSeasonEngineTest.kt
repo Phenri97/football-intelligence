@@ -183,4 +183,19 @@ class CareerSeasonEngineTest {
         assertEquals(0, updated.goalsFor)
         assertEquals(0, updated.goalsAgainst)
     }
+
+    @Test
+    fun competitionSelectionCannotSkipAnEarlierFixtureAndCanResumeSameMatchday() {
+        val state = newCareer().copy(activeCompetitionId = "cup")
+        assertEquals(null, CareerSeasonEngine.nextFixture(state))
+
+        val leagueState = state.copy(activeCompetitionId = "league")
+        val firstLeague = CareerSeasonEngine.nextFixture(leagueState)!!
+        val afterLeague = CareerSeasonEngine.recordResult(leagueState, firstLeague, 1, 0)
+            .copy(activeCompetitionId = "cup")
+        val cupFixture = CareerSeasonEngine.nextFixture(afterLeague)
+
+        assertTrue(cupFixture != null)
+        assertEquals(2, cupFixture!!.matchDay)
+    }
 }
