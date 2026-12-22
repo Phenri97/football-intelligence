@@ -164,7 +164,8 @@ data class AlphaGameState(
     private fun money(value: Long) = "R$ " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(value)
     fun trainAcademy(): AlphaGameState {
         val updated = youth.map { p ->
-            val growthChance = (academyLevel + trainingCenterLevel).coerceIn(2, 10)\n            val growth = if (p.age <= 21 && p.rating < p.potential) Random.nextInt(0, growthChance / 2 + 2) else 0
+            val growthChance = (academyLevel + trainingCenterLevel).coerceIn(2, 10)
+            val growth = if (p.age <= 21 && p.rating < p.potential) Random.nextInt(0, growthChance / 2 + 2) else 0
             p.copy(rating = (p.rating + growth).coerceAtMost(p.potential), fitness = (p.fitness - Random.nextInt(1, 5)).coerceAtLeast(70),
                 morale = (p.morale + Random.nextInt(0, 4)).coerceAtMost(95),
                 marketValue = ((p.rating + growth) * (p.rating + growth) * 1_100L).coerceAtLeast(75_000L))
