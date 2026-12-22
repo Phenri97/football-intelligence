@@ -313,7 +313,7 @@ fun FootballIntelligenceApp() {
                                         Text("na liga", color = muted, fontSize = 9.sp)
                                     }
                                 }
-                                Text("Estádio: ${state.stadiumCapacity.toString()} lugares • Torcida: ${state.supporterMood}/100",
+                                Text("${if (state.stadiumCapacity > 0) "Estádio: ${state.stadiumCapacity} lugares" else "Estádio: capacidade pendente"} • Torcida: ${state.supporterMood}/100",
                                     color = muted, fontSize = 10.sp)
                                 OutlinedButton(onClick = { tab = "Calendário" }, modifier = Modifier.fillMaxWidth()) {
                                     Text("VER CALENDÁRIO E CLASSIFICAÇÃO")
@@ -357,7 +357,7 @@ fun FootballIntelligenceApp() {
                                 Column { Text("DESPESAS", color = muted, fontSize = 9.sp); Text(money(state.totalExpenses), color = Color(0xFFFFA58D), fontWeight = FontWeight.Bold) }
                             }
                             HorizontalDivider(color = line)
-                            Text("Estádio • ${state.stadiumCapacity} lugares", color = Color.White, fontSize = 12.sp)
+                            Text(if (state.stadiumCapacity > 0) "Estádio • ${state.stadiumCapacity} lugares" else "Estádio • capacidade oficial pendente", color = Color.White, fontSize = 12.sp)
                             Text("Ingresso médio • ${money(state.averageTicketPrice)}", color = muted, fontSize = 12.sp)
                             Text("Confiança da diretoria • ${state.boardConfidence}/100", color = muted, fontSize = 12.sp)
                             LinearProgressIndicator(progress = { state.boardConfidence / 100f }, modifier = Modifier.fillMaxWidth(), color = green, trackColor = line)
