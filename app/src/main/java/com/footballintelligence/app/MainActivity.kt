@@ -446,6 +446,42 @@ fun FootballIntelligenceApp() {
                             Text("Rodada ${fixture.matchDay} • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}", color = Color.White, fontSize = 11.sp)
                         }
                         item { CardBlock {
+                            Text("COMPETIÇÕES DA SUA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("league" to "LIGA", "cup" to "COPA").forEach { (id, label) ->
+                                    Button(onClick = { state = state.copy(activeCompetitionId = id) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.activeCompetitionId == id) green else surfaceAlt, contentColor = if (state.activeCompetitionId == id) bg else Color.White)) { Text(label) }
+                                }
+                            }
+                            val rules = CareerSeasonEngine.rules[state.activeCompetitionId]
+                            Text(rules?.name ?: "Competição", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(rules?.format ?: "", color = green, fontSize = 11.sp)
+                            Text(rules?.rulesSummary ?: "", color = muted, fontSize = 12.sp, lineHeight = 18.sp)
+                            Text("Critérios: ${rules?.tieBreakers?.joinToString(" → ") ?: "—"}", color = muted, fontSize = 10.sp)
+                        } }
+                        if (state.activeCompetitionId == "league") {
+                            val table = CareerSeasonEngine.table(state, "league")
+                            item { Text("TABELA • LIGA NACIONAL", color = green, fontWeight = FontWeight.Bold) }
+                            item { Text("POS  CLUBE                         J   V   E   D   SG   PTS", color = muted, fontSize = 9.sp) }
+                            items(table) { row ->
+                                CardBlock {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Text("${table.indexOf(row) + 1}.", color = gold, fontWeight = FontWeight.Black, modifier = Modifier.width(24.dp))
+                                        Text(row.team, color = Color.White, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                                        Text("${row.played}  ${row.wins}  ${row.draws}  ${row.losses}  ${row.goalDifference}  ${row.points}", color = green, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                        } else {
+                            item { Text("CHAVEAMENTO DA COPA", color = green, fontWeight = FontWeight.Bold) }
+                            items(state.careerFixtures.filter { it.competitionId == "cup" }) { fixture ->
+                                Text("${fixture.round}ª fase • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}", color = Color.White, fontSize = 12.sp)
+                            }
+                        }
+                        item { Text("CALENDÁRIO E RESULTADOS DA CARREIRA", color = green, fontWeight = FontWeight.Bold) }
+                        items(state.careerFixtures.filter { it.competitionId == state.activeCompetitionId }.sortedBy { it.matchDay }) { fixture ->
+                            Text("Rodada ${fixture.matchDay} • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}", color = Color.White, fontSize = 11.sp)
+                        }
+                        item { CardBlock {
                             Text("COMPETIÇÕES E CLASSIFICAÇÃO", color = green, fontWeight = FontWeight.Bold)
                             Text("Calendários e resultados importados são dados públicos; partidas simuladas da carreira permanecem separadas.", color = muted, fontSize = 12.sp)
                             if (state.importedCompetitions.isEmpty()) Text("Sincronize os dados na aba Dados para carregar as competições.", color = Color.White)
