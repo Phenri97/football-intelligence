@@ -39,6 +39,24 @@ object ManagerCareerEngine {
         return state.copy(managerOffers = state.managerOffers.filterIndexed { i, _ -> i != index },
             managerInbox = (listOf("Você recusou a proposta do ${offer.club}.") + state.managerInbox).take(12)) to "Proposta recusada."
     }
+    fun renewContract(state: AlphaGameState): Pair<AlphaGameState, String> {
+        if (state.managerDismissed) return state to "Você precisa assumir um clube antes de renovar."
+        if (state.managerContractMonths > 3) return state to "A renovação será negociada nos últimos três meses do contrato."
+        if (state.boardConfidence < 35) return state to "A diretoria não autorizou a renovação devido à baixa confiança."
+        val raise = when {
+            state.managerReputation >= 80 -> 1.15
+            state.managerReputation >= 60 -> 1.10
+            else -> 1.05
+        }
+        val revisedSalary = (state.managerSalary * raise).toLong()
+        val updated = state.copy(
+            managerSalary = revisedSalary,
+            managerContractMonths = 24,
+            managerInbox = (listOf("Contrato renovado por 24 meses. Novo salário: R$ $revisedSalary/mês.") + state.managerInbox).take(30)
+        )
+        return updated to "Contrato renovado por 24 meses."
+    }
+
     fun boardReview(state: AlphaGameState): Pair<AlphaGameState, String> {
         val poorRun = state.played >= 5 && state.points.toDouble() / state.played < 0.75
         val dismissed = poorRun && state.boardConfidence < 25
