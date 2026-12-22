@@ -10,6 +10,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -45,28 +48,45 @@ fun FootballIntelligenceApp() {
     var offer by remember { mutableStateOf("3200000") }
     var selectedCompetition by remember(state.importedCompetitions) { mutableStateOf(state.importedCompetitions.firstOrNull().orEmpty()) }
     var competitionMenu by remember { mutableStateOf(false) }
+    val sound = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }
+    DisposableEffect(Unit) { onDispose { sound.release() } }
     MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = panel) {
-                listOf("Início","Elenco","Base","Mercado","Tática","Liga","IA","Rivais","Bastidores","Imprensa","Dados").forEach { item ->
-                    NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = {}, label = { Text(item) })
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("Início","Elenco","Base","Mercado","Técnico","Tática","Liga","IA","Rivais","Bastidores","Imprensa","Dados").forEach { item ->
+                        TextButton(onClick = { tab = item }) { Text(item, color = if (tab == item) green else muted, fontSize = 11.sp) }
+                    }
                 }
             }
         }) { padding ->
             LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    Text("FOOTBALL INTELLIGENCE", color = green, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                    Text("ALPHA ANDROID • CARREIRA OFFLINE", color = muted, fontSize = 10.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ClubCrest(state.clubName, 46)
+                        Column(Modifier.weight(1f)) {
+                            Text("FOOTBALL INTELLIGENCE", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("GESTÃO • CARREIRA OFFLINE", color = muted, fontSize = 10.sp)
+                        }
+                        TextButton(onClick = { state = state.copy(soundEnabled = !state.soundEnabled); if (!state.soundEnabled) sound.startTone(ToneGenerator.TONE_PROP_ACK, 100) }) {
+                            Text(if (state.soundEnabled) "SOM ON" else "SOM OFF", color = muted, fontSize = 10.sp)
+                        }
+                    }
                 }
                 when(tab) {
                     "Início" -> {
                         item { CardBlock {
-                            Text(state.clubName, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                ClubCrest(state.clubName, 54)
+                                Column { Text(state.clubName, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                    Text("Treinador: ${state.managerName}", color = muted, fontSize = 12.sp) }
+                            }
                             Text("${state.points} pontos • ${state.played} jogos • moral ${state.morale}%", color = muted)
                             Text("Caixa: ${money(state.cash)}", color = green)
                             Button(onClick = {
                                 val result = MatchEngine.play(state, MatchEngine.MatchContext(opponent = "Fortaleza EC"))
                                 state = result.first; notice = result.second
+                                if (state.soundEnabled) sound.startTone(if (state.points > result.first.points - 3) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP, 180)
                             }) { Text("SIMULAR PARTIDA") }
                             Text(state.lastMatchReport, color = Color.White)
                         } }
@@ -111,6 +131,38 @@ fun FootballIntelligenceApp() {
                         }
                         item { Text("Histórico", color = green, fontWeight = FontWeight.Bold) }
                         items(state.transferHistory) { Text("${it.playerName} • ${it.status} • ${money(it.offeredFee)}", color = muted) }
+                    }
+                    "Técnico" -> {
+                        item { CardBlock {
+                            Text("CARREIRA DO TREINADOR", color = green, fontWeight = FontWeight.Bold)
+                            Text("Técnico: ${state.managerName}", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Reputação: ${state.managerReputation}/100 • Salário: ${money(state.managerSalary)}/mês • Contrato: ${state.managerContractMonths} meses", color = muted)
+                            Text("Confiança da diretoria: ${state.boardConfidence}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.boardConfidence / 100f }, modifier = Modifier.fillMaxWidth())
+                            if (state.managerDismissed) {
+                                Text("Você está sem clube. Sua carreira continua.", color = Color.White)
+                                Button(onClick = { state = ManagerCareerEngine.approachJobMarket(state); notice = "Mercado de treinadores consultado." }) { Text("BUSCAR NOVO CLUBE") }
+                            } else {
+                                Button(onClick = { state = ManagerCareerEngine.generateOffers(state); notice = if (state.managerOffers.isEmpty()) "Nenhuma proposta chegou desta vez." else "Você recebeu proposta(s) de trabalho." }) { Text("CONSULTAR MERCADO DE TREINADORES") }
+                                OutlinedButton(onClick = { val r = ManagerCareerEngine.boardReview(state); state = r.first; notice = r.second }) { Text("REUNIÃO COM A DIRETORIA") }
+                            }
+                        } }
+                        items(state.managerOffers) { job ->
+                            CardBlock {
+                                Text(job.club, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Força do clube: ${job.clubStrength} • Salário: ${money(job.monthlySalary)}/mês • Contrato: ${job.contractMonths} meses", color = muted)
+                                Text("Objetivo: ${job.objective}", color = Color.White)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = { val index = state.managerOffers.indexOf(job); val r = ManagerCareerEngine.acceptOffer(state,index); state = r.first; notice = r.second }) { Text("ACEITAR") }
+                                    OutlinedButton(onClick = { val index = state.managerOffers.indexOf(job); val r = ManagerCareerEngine.rejectOffer(state,index); state = r.first; notice = r.second }) { Text("RECUSAR") }
+                                }
+                            }
+                        }
+                        item { CardBlock {
+                            Text("MENSAGENS DA CARREIRA", color = green, fontWeight = FontWeight.Bold)
+                            if (state.managerInbox.isEmpty()) Text("Nenhuma mensagem nova.", color = muted)
+                            state.managerInbox.forEach { Text("• $it", color = Color.White, fontSize = 12.sp) }
+                        } }
                     }
                     "Tática" -> {
                         item { CardBlock {
@@ -286,6 +338,17 @@ fun FootballIntelligenceApp() {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+@Composable
+private fun ClubCrest(name: String, size: Int) {
+    val initials = name.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull()?.toString() }.joinToString("").uppercase()
+    Surface(color = Color(0xFF243B30), shape = MaterialTheme.shapes.medium, modifier = Modifier.size(size.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(initials.ifBlank { "FI" }, color = green, fontWeight = FontWeight.Black, fontSize = (size / 2.8).sp)
         }
     }
 }
