@@ -44,12 +44,17 @@ object ReactiveMatchEngine {
         val roll = random.nextDouble()
         when {
             roll < goalChance -> {
-                homeGoals++
-                val scorer = attackPool[random.nextInt(attackPool.size)]
-                val assistPool = starters.filter { it.name != scorer.name && it.position in listOf("MC", "MEI", "VOL", "PE", "PD") }
-                val assist = if (assistPool.isNotEmpty() && random.nextDouble() < 0.72) assistPool[random.nextInt(assistPool.size)] else null
-                val detail = if (assist == null) "$minute' GOL! \${scorer.name}, \${team.clubName}." else "$minute' GOL! \${scorer.name}, \${team.clubName}. Assistência: \${assist.name}."
-                events += LiveMatchEvent(minute, "GOAL_HOME", detail, scorer.name, assist?.name)
+                if (attackPool.isNotEmpty()) {
+                    homeGoals++
+                    val scorer = attackPool[random.nextInt(attackPool.size)]
+                    val assistPool = starters.filter { it.name != scorer.name && it.position in listOf("MC", "MEI", "VOL", "PE", "PD") }
+                    val assist = if (assistPool.isNotEmpty() && random.nextDouble() < 0.72) assistPool[random.nextInt(assistPool.size)] else null
+                    val detail = if (assist == null) "$minute' GOL! ${scorer.name}, ${team.clubName}."
+                        else "$minute' GOL! ${scorer.name}, ${team.clubName}. Assistência: ${assist.name}."
+                    events += LiveMatchEvent(minute, "GOAL_HOME", detail, scorer.name, assist?.name)
+                } else {
+                    events += LiveMatchEvent(minute, "CHANCE_HOME", "$minute' Chance criada, mas sem atleta elegível para finalizar.")
+                }
             }
             roll < goalChance + opponentChance -> {
                 awayGoals++
