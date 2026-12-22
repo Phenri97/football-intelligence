@@ -137,7 +137,7 @@ object CareerSeasonEngine {
             }
         }
         val nextWeek = maxOf(state.seasonWeek, fixture.matchDay + 1)
-        val advancedCalendar = state.advanceCalendarWeeks(nextWeek - state.seasonWeek)
+        val advancedCalendar = CareerWeekEngine.advance(state, nextWeek - state.seasonWeek)
         return advancedCalendar.copy(careerFixtures = progressed, seasonWeek = nextWeek)
     }
 
