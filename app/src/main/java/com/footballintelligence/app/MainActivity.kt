@@ -784,6 +784,12 @@ fun FootballIntelligenceApp() {
                                     Column(Modifier.weight(1f)) {
                                         Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                         Text("Nível $level/5", color = muted, fontSize = 10.sp)
+                                        Text(when (id) {
+                                            "training" -> "Aumenta a evolução semanal dos jogadores."
+                                            "academy" -> "Melhora o desenvolvimento dos jovens."
+                                            "medical" -> "Reduz o risco de lesões nas partidas."
+                                            else -> "Melhora o desempenho em casa e reduz lesões."
+                                        }, color = muted, fontSize = 9.sp)
                                     }
                                     Button(enabled = level < 5, onClick = {
                                         val result = state.upgradeFacility(id); state = result.first; notice = result.second
