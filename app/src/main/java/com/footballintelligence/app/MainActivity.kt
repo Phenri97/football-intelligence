@@ -157,9 +157,10 @@ fun FootballIntelligenceApp() {
                                                 Text("ORÇAMENTO DISPONÍVEL", color = Color(0xFFB6C8BB), fontSize = 9.sp, letterSpacing = 1.sp)
                                                 Text(money(state.cash), color = gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
                                             }
+                                            val nextCareerFixture = CareerSeasonEngine.nextFixture(state)
                                             Button(onClick = {
-                                                val fixture = CareerSeasonEngine.nextFixture(state)
-                                                val opponent = fixture?.let { if (it.home == state.clubName) it.away else it.home } ?: "Fortaleza EC"
+                                                val fixture = nextCareerFixture ?: return@Button
+                                                val opponent = if (fixture.home == state.clubName) fixture.away else fixture.home
                                                 val home = fixture?.home == state.clubName
                                                 val result = MatchEngine.play(state, MatchEngine.MatchContext(opponent = opponent, opponentStrength = CareerSeasonEngine.opponentStrength(opponent), home = home))
                                                 val score = Regex(Regex.escape(state.clubName) + " (\\d+) x (\\d+) " + Regex.escape(opponent)).find(result.second)?.groupValues?.let { it[1].toInt() to it[2].toInt() }
