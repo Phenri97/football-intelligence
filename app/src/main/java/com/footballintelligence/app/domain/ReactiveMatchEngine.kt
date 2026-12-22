@@ -2,7 +2,7 @@ package com.footballintelligence.app.domain
 
 import kotlin.random.Random
 
-data class LiveMatchEvent(val minute: Int, val kind: String, val description: String)
+data class LiveMatchEvent(val minute: Int, val kind: String, val description: String, val playerName: String? = null, val assistName: String? = null)
 data class LiveMatchState(
     val opponent: String, val opponentStrength: Double, val home: Boolean,
     val minute: Int = 0, val homeGoals: Int = 0, val awayGoals: Int = 0,
@@ -22,6 +22,7 @@ object ReactiveMatchEngine {
         val random = Random(match.seed + minute * 7919)
         val available = team.players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 }
         val starters = available.filter { it.name in team.startingLineup }.ifEmpty { available.take(11) }
+        val attackPool = starters.filter { it.position in listOf("PE", "PD", "ATA", "MEI") }.ifEmpty { starters }
         val averageRating = starters.map { it.rating * (0.7 + it.fitness / 330.0) }.average().takeIf { it.isFinite() } ?: 55.0
         val homeAdvantage = if (match.home) 2.8 else 0.0
         val tacticalAttack = when (team.tacticalApproach) {
@@ -44,7 +45,11 @@ object ReactiveMatchEngine {
         when {
             roll < goalChance -> {
                 homeGoals++
-                events += LiveMatchEvent(minute, "GOAL_HOME", "$minute' GOL! ${team.clubName}.")
+                val scorer = attackPool[random.nextInt(attackPool.size)]
+                val assistPool = starters.filter { it.name != scorer.name && it.position in listOf("MC", "MEI", "VOL", "PE", "PD") }
+                val assist = if (assistPool.isNotEmpty() && random.nextDouble() < 0.72) assistPool[random.nextInt(assistPool.size)] else null
+                val detail = if (assist == null) "$minute' GOL! \${scorer.name}, \${team.clubName}." else "$minute' GOL! \${scorer.name}, \${team.clubName}. Assistência: \${assist.name}."
+                events += LiveMatchEvent(minute, "GOAL_HOME", detail, scorer.name, assist?.name)
             }
             roll < goalChance + opponentChance -> {
                 awayGoals++
