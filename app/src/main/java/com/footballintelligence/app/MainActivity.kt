@@ -533,11 +533,11 @@ fun FootballIntelligenceApp() {
                             Text("ESCALAÇÃO DO JOGO", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text("Escolha quem começa. Atletas lesionados, suspensos ou com condição abaixo de 40 não podem iniciar; vagas restantes são completadas automaticamente.", color = muted, fontSize = 12.sp)
                             Text("Titulares escolhidos: ${state.startingLineup.size.coerceAtMost(11)}/11", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("ADERÊNCIA ATUAL À FORMAÇÃO: ${ReactiveMatchEngine.formationFitScore(state)}%", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("A escalação automática respeita as linhas do esquema selecionado e prioriza atletas aptos em cada setor.", color = muted, fontSize = 10.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = {
-                                    val best = state.players.filter { it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0 }
-                                        .sortedByDescending { it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0) }
-                                        .take(11).map { it.name }
+                                    val best = LineupOptimizer.bestStartingEleven(state)
                                     val result = state.setStartingLineup(best); state = result.first; notice = "Escalação automática definida."
                                 }) { Text("ESCALAR MELHORES") }
                                 OutlinedButton(onClick = { state = state.copy(startingLineup = emptyList()); notice = "Seleção manual limpa; escalação automática será usada." }) { Text("AUTOMÁTICA") }
