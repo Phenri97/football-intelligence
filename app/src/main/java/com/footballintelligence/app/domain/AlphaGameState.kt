@@ -199,16 +199,25 @@ data class AlphaGameState(
     }
     fun startNewCareer(club: ClubOption, manager: String): AlphaGameState {
         val positions = listOf("GOL","GOL","LD","LD","ZAG","ZAG","ZAG","ZAG","LE","LE","VOL","VOL","MC","MC","MC","MEI","MEI","PE","PE","PD","ATA","ATA")
+        val firstNames = listOf("Adriano","Alan","André","Arthur","Bruno","Caio","Carlos","Daniel","Davi","Diego","Eduardo","Felipe","Gabriel","Gustavo","Henrique","Igor","João","Lucas","Marcos","Matheus","Murilo","Rafael","Renan","Thiago","Vinícius","Wesley")
+        val surnames = listOf("Almeida","Andrade","Barbosa","Barros","Carvalho","Costa","Dias","Fernandes","Ferreira","Gomes","Lima","Lopes","Melo","Mendes","Monteiro","Moreira","Nascimento","Oliveira","Pereira","Ramos","Ribeiro","Rocha","Santos","Silva","Souza","Teixeira")
+        val random = Random(club.name.hashCode())
+        val names = (firstNames.flatMap { first -> surnames.map { last -> "$first $last" } }).shuffled(random).iterator()
         val roster = positions.mapIndexed { index, position ->
-            val rating = (club.strength + (index % 5) - 2).coerceIn(45, 88)
-            Player("Atleta " + String.format("%02d", index + 1), position, rating, 19 + (index % 14),
-                potential = (rating + if (index % 4 == 0) 14 else 7).coerceAtMost(90),
-                fitness = 90 + (index % 10), morale = 68 + (index % 12), generated = true)
+            val rating = (club.strength + random.nextInt(-5, 6)).coerceIn(42, 86)
+            val age = when (index % 6) { 0 -> random.nextInt(27, 35); 1 -> random.nextInt(24, 32); 2 -> random.nextInt(20, 29); else -> random.nextInt(18, 31) }
+            Player(names.next(), position, rating, age,
+                potential = (rating + random.nextInt(4, 19)).coerceAtMost(90),
+                fitness = random.nextInt(82, 97), morale = random.nextInt(58, 81),
+                marketValue = (rating * rating * 1_500L).coerceAtLeast(90_000L),
+                generated = true)
         }
+        val youthName = names.next()
+        val youthPlayer = Player(youthName, "MEI", 48 + random.nextInt(0, 9), 17,
+            potential = 76 + random.nextInt(0, 13), generated = true)
         val fixtures = CareerSeasonEngine.createLeague(club.name) + CareerSeasonEngine.createCup(club.name)
         return AlphaGameState(club.name, club.budget, 0, 0, 0, 0, 0, 0, 0, 72, roster,
-            listOf(Player("Promessa da base", "MEI", 50, 17, 78, generated = true)),
-            stadiumCapacity = club.stadium, monthlyWageBill = roster.sumOf { it.monthlyWage },
+            listOf(youthPlayer), stadiumCapacity = club.stadium, monthlyWageBill = roster.sumOf { it.monthlyWage },
             managerName = manager.ifBlank { "Treinador da casa" }, careerStarted = true,
             careerFixtures = fixtures, activeCompetitionId = "league")
     }
