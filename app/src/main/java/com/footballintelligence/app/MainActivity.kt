@@ -977,11 +977,7 @@ fun FootballIntelligenceApp() {
                         item { CardBlock {
                             Text("INTELIGÊNCIA DOS CLUBES RIVAIS", color = green, fontWeight = FontWeight.Bold)
                             Text("Cada adversário possui orçamento, folha salarial, ambição, moral e perfil de gestão. As decisões são calculadas localmente.", color = muted, fontSize = 12.sp)
-                            Button(onClick = {
-                                val round = RivalClubAI.advanceWeek(state.rivalClubs, state.cash)
-                                state = state.copy(rivalClubs = round.clubs, rivalNews = round.news)
-                                notice = "A IA dos clubes processou uma semana de mercado."
-                            }) { Text("PROCESSAR SEMANA DOS RIVAIS") }
+                            Text("O mercado e as decisões dos clubes rivais avançam automaticamente junto com o calendário da sua carreira.", color = muted, fontSize = 12.sp)
                         } }
                         items(state.rivalClubs) { rival ->
                             CardBlock {
@@ -1009,7 +1005,7 @@ fun FootballIntelligenceApp() {
                             Text("Pressão externa: ${state.externalPressure}/100", color = Color.White)
                             LinearProgressIndicator(progress = { state.externalPressure / 100f }, modifier = Modifier.fillMaxWidth())
                             if (state.pendingIntegrityEvent.isBlank()) {
-                                Button(onClick = { state = IntegrityEventEngine.generate(state); notice = if (state.pendingIntegrityEvent.isBlank()) "Nenhuma ocorrência relevante nesta semana." else "Nova ocorrência nos bastidores." }) { Text("AVANÇAR SEMANA DOS BASTIDORES") }
+                                Text("Novas ocorrências são avaliadas automaticamente quando o calendário avança.", color = muted, fontSize = 12.sp)
                             } else {
                                 Text("OCORRÊNCIA PENDENTE", color = green, fontWeight = FontWeight.Bold)
                                 Text(state.pendingIntegrityEvent, color = Color.White)
@@ -1037,7 +1033,7 @@ fun FootballIntelligenceApp() {
                             Text("Atenção da imprensa: ${state.pressAttention}/100", color = Color.White)
                             LinearProgressIndicator(progress = { state.pressAttention / 100f }, modifier = Modifier.fillMaxWidth())
                             if (state.pendingMediaEvent.isBlank()) {
-                                Button(onClick = { state = MediaSupporterEngine.generate(state); notice = if (state.pendingMediaEvent.isBlank()) "Semana sem pauta crítica na imprensa." else "Nova pauta exige posicionamento do clube." }) { Text("AVANÇAR SEMANA DA IMPRENSA") }
+                                Text("A imprensa e a torcida reagem automaticamente aos acontecimentos da carreira.", color = muted, fontSize = 12.sp)
                             } else {
                                 Text("PAUTA EM ABERTO", color = green, fontWeight = FontWeight.Bold)
                                 Text(state.pendingMediaEvent, color = Color.White)
