@@ -214,8 +214,8 @@ data class AlphaGameState(
         val positions = listOf("GOL", "ZAG", "LE", "LD", "VOL", "MC", "MEI", "PE", "PD", "ATA")
         val random = Random(careerDay * 31 + youth.size * 997 + academyLevel * 101)
         val occupied = (players + youth).map { it.name }.toSet()
-        val name = (firstNames.flatMap { first -> surnames.map { surname -> "$first $surname" } })
-            .firstOrNull { it !in occupied } ?: "Promessa da Base ${youth.size + 1}"
+        val name = firstNames.flatMap { first -> surnames.map { surname -> "$first $surname" } }
+            .shuffled(random).firstOrNull { it !in occupied } ?: "Promessa da Base ${youth.size + 1}"
         val age = random.nextInt(15, 20)
         val rating = (40 + academyLevel * 2 + random.nextInt(0, 9)).coerceAtMost(65)
         val potential = (rating + random.nextInt(10, 27) + academyLevel).coerceAtMost(90)
