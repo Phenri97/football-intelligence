@@ -61,7 +61,16 @@ data class AlphaGameState(
         val available = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 }
         val starters = available.filter { it.name in lineup }.ifEmpty { available.take(11) }.take(11).map { it.name }.toSet()
         val revised = players.map { player ->
-            if (player.name !in starters) player else {
+            // One fixture has elapsed: clear prior week-long injuries and one-match suspensions.
+            val recoveredInjuryDays = (player.injuryDays - 7).coerceAtLeast(0)
+            val recoveredSuspensions = (player.suspensionMatches - 1).coerceAtLeast(0)
+            if (player.name !in starters) {
+                player.copy(
+                    injuryDays = recoveredInjuryDays,
+                    suspensionMatches = recoveredSuspensions,
+                    fitness = (player.fitness + 10).coerceAtMost(100)
+                )
+            } else {
                 val scored = events.count { it.kind == "GOAL_HOME" && it.playerName == player.name }
                 val assisted = events.count { it.kind == "GOAL_HOME" && it.assistName == player.name }
                 val yellows = events.count { it.kind == "YELLOW_HOME" && it.playerName == player.name }
@@ -74,10 +83,10 @@ data class AlphaGameState(
                     (player.rating - 60) / 100.0).coerceIn(4.0, 10.0)
                 player.copy(
                     fitness = (player.fitness - 8).coerceAtLeast(0),
-                    injuryDays = if (injuries > 0) maxOf(player.injuryDays, 7) else player.injuryDays,
+                    injuryDays = if (injuries > 0) maxOf(recoveredInjuryDays, 7) else recoveredInjuryDays,
                     yellowCardsSeason = nextYellowCards,
                     redCardsSeason = player.redCardsSeason + reds,
-                    suspensionMatches = player.suspensionMatches + reds + yellowSuspension,
+                    suspensionMatches = recoveredSuspensions + reds + yellowSuspension,
                     appearances = nextAppearances,
                     goals = player.goals + scored,
                     assists = player.assists + assisted,
