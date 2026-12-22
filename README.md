@@ -18,6 +18,17 @@ Abra o projeto no Android Studio com JDK 17 e Android SDK configurado. O workflo
 ## Estado
 Versão alpha em desenvolvimento; sem backend ou serviços pagos obrigatórios.
 
+## Sistemas conectados em desenvolvimento
+- Partidas incrementais com placar e eventos persistidos para retomada.
+- Classificação e estatísticas de carreira atualizadas a partir dos resultados.
+- Economia de dia de jogo, bilheteria, custos operacionais e folha semanal.
+- Mercado de transferências, agentes livres, empréstimos, contratos e efeitos na folha.
+- Calendário que avança contratos, empréstimos, rivais, imprensa, bastidores e mercado de treinadores.
+- Encerramento de temporada com acesso/rebaixamento e geração do calendário seguinte.
+- Backup do último estado salvo para recuperação de carreiras.
+
+Consulte [o estado do desenvolvimento e os critérios de release](docs/DEVELOPMENT_STATUS.md) e [a sequência de prompts de evolução do produto](docs/PRODUCT_EVOLUTION_PROMPT_STACK.md).
+
 ## Game design pillars
 Football Intelligence is designed around meaningful choices, readable uncertainty, visible progression, emergent career stories, strong feedback, low-friction mobile play, fairness, and replayability. New mechanics must create a meaningful decision or improve player understanding, work offline, persist correctly when needed, and never misrepresent generated data as official.
 
