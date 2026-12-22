@@ -1,5 +1,7 @@
 package com.footballintelligence.app.domain
 
+import kotlin.random.Random
+
 object CareerSeasonEngine {
     val clubs = listOf(
         ClubOption("Sport Club do Recife", 72, 12_500_000L, 26_418),
