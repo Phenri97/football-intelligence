@@ -69,7 +69,7 @@ data class AlphaGameState(
         val recoveredPlayers = players.map { player ->
             player.copy(
                 injuryDays = (player.injuryDays - weeks * 7).coerceAtLeast(0),
-                fitness = (player.fitness + weeks * 10).coerceAtMost(100)
+                fitness = (player.fitness + weeks * 8).coerceAtMost(100)
             )
         }
         if (monthsElapsed <= 0) return copy(careerDay = nextCareerDay, players = recoveredPlayers)
