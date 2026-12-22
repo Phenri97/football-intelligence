@@ -90,6 +90,15 @@ object CareerSeasonEngine {
         return (count - 1).coerceIn(0, 6)
     }
 
+    /** Converts the live engine's club-relative score into the fixture's home/away orientation. */
+    fun recordClubResult(state: AlphaGameState, fixture: CareerFixture, clubName: String, clubGoals: Int, opponentGoals: Int): AlphaGameState {
+        require(fixture.home == clubName || fixture.away == clubName) {
+            "The fixture does not belong to the managed club."
+        }
+        return if (fixture.home == clubName) recordResult(state, fixture, clubGoals, opponentGoals)
+        else recordResult(state, fixture, opponentGoals, clubGoals)
+    }
+
     fun recordResult(state: AlphaGameState, fixture: CareerFixture, homeGoals: Int, awayGoals: Int): AlphaGameState {
         val penaltyWinner = if (fixture.competitionId == "cup" && homeGoals == awayGoals) listOf(fixture.home, fixture.away).random() else null
         val revised = state.careerFixtures.map {
