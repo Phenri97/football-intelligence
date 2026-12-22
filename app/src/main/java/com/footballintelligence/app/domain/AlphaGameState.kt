@@ -134,16 +134,17 @@ data class AlphaGameState(
     }
 
     fun normalizeLineup(): AlphaGameState {
-        val eligible = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 }
+        val eligible = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
         val eligibleNames = eligible.map { it.name }.toSet()
-        val retained = startingLineup.filter { it in eligibleNames }.distinct()
-        val replacements = eligible.filterNot { it.name in retained }.sortedByDescending { it.rating }.map { it.name }
+        val retained = startingLineup.filter { it in eligibleNames }.distinct().take(11)
+        val optimized = LineupOptimizer.bestStartingEleven(this)
+        val replacements = optimized.filterNot { it in retained }
         return copy(startingLineup = (retained + replacements).take(11))
     }
 
     fun recordMatchPlayerStats(participants: List<String>, events: List<LiveMatchEvent>, matchId: String = ""): AlphaGameState {
         if (matchId.isNotBlank() && matchId == lastFinalizedMatchId) return this
-        val available = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 }
+        val available = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
         val starters = available.filter { it.name in participants }.ifEmpty { available.take(11) }.map { it.name }.toSet()
         val revised = players.map { player ->
             // The player was unavailable during this fixture; one completed match serves the suspension.
@@ -322,7 +323,9 @@ data class AlphaGameState(
             transferMarketInitialized = true) to "Empréstimo de $playerName concluído por 12 meses, com opção de compra."
     }
     fun setStartingLineup(names: List<String>): Pair<AlphaGameState, String> {
-        val validNames = players.map { it.name }.toSet()
+        val validNames = players.filter {
+            it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0
+        }.map { it.name }.toSet()
         val chosen = names.distinct().filter { it in validNames }.take(11)
         return copy(startingLineup = chosen) to "Escalação salva: ${chosen.size}/11 titulares selecionados."
     }
