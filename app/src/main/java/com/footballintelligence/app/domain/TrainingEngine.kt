@@ -43,7 +43,7 @@ object TrainingEngine {
                 val random = Random(state.careerDay * 31 + player.name.hashCode() + state.trainingFocus.hashCode())
                 val improves = player.rating < player.potential && random.nextDouble() < developmentChance
                 player.copy(
-                    rating = (player.rating + if (improves) 1 else 0).coerceAtMost(player.potential),
+                    rating = if (improves) (player.rating + 1).coerceAtMost(player.potential) else player.rating,
                     fitness = (player.fitness + intensityFitness + focusFitness).coerceIn(25, 100)
                 )
             }
