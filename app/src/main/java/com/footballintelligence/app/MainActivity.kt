@@ -809,6 +809,28 @@ fun FootballIntelligenceApp() {
                     }
                     "Técnico" -> {
                         item { CardBlock {
+                            Text("PLANO SEMANAL DE TREINO", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("Centro de treinamento nível ${state.trainingCenterLevel}. O foco orienta o desenvolvimento; a intensidade equilibra evolução e recuperação.", color = muted, fontSize = 12.sp)
+                            Text("FOCO", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("Equilibrado", "Técnico", "Físico").forEach { focus ->
+                                    FilterChip(selected = state.trainingFocus == focus, onClick = { state = state.copy(trainingFocus = focus) }, label = { Text(focus, fontSize = 10.sp) })
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("Juventude", "Recuperação").forEach { focus ->
+                                    FilterChip(selected = state.trainingFocus == focus, onClick = { state = state.copy(trainingFocus = focus) }, label = { Text(focus, fontSize = 10.sp) })
+                                }
+                            }
+                            Text("INTENSIDADE", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("Leve", "Normal", "Intenso").forEach { intensity ->
+                                    FilterChip(selected = state.trainingIntensity == intensity, onClick = { state = state.copy(trainingIntensity = intensity) }, label = { Text(intensity, fontSize = 10.sp) })
+                                }
+                            }
+                            Text("O treino é aplicado automaticamente ao avançar cada semana. Intensidade intensa aumenta a carga; recuperação prioriza condição física.", color = muted, fontSize = 11.sp)
+                        } }
+                        item { CardBlock {
                             Text("COMISSÃO TÉCNICA", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text("Você: ${state.managerName}", color = Color.White, fontWeight = FontWeight.Bold)
                             Text("Reputação: ${state.managerReputation}/100 • Salário: ${money(state.managerSalary)}/mês • Contrato: ${state.managerContractMonths} meses", color = muted)
