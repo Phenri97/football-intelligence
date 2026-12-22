@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -41,10 +43,12 @@ fun FootballIntelligenceApp() {
     var notice by remember { mutableStateOf("Carreira local carregada. Elenco demonstrativo.") }
     var syncing by remember { mutableStateOf(false) }
     var offer by remember { mutableStateOf("3200000") }
+    var selectedCompetition by remember(state.importedCompetitions) { mutableStateOf(state.importedCompetitions.firstOrNull().orEmpty()) }
+    var competitionMenu by remember { mutableStateOf(false) }
     MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = panel) {
-                listOf("Início","Elenco","Base","Mercado","Tática","Dados").forEach { item ->
+                listOf("Início","Elenco","Base","Mercado","Tática","Liga","IA","Dados").forEach { item ->
                     NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = {}, label = { Text(item) })
                 }
             }
@@ -113,7 +117,7 @@ fun FootballIntelligenceApp() {
                             Text("CENTRAL TÁTICA", color = green, fontWeight = FontWeight.Bold)
                             Text("As escolhas abaixo alteram a simulação: produção ofensiva, proteção defensiva, faltas e desgaste físico.", color = muted)
                             Text("Formação: ${state.formation}", color = Color.White, fontWeight = FontWeight.Bold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach { shape ->
                                     if (state.formation == shape) Button(onClick = { state = state.copy(formation = shape) }) { Text(shape) }
                                     else OutlinedButton(onClick = { state = state.copy(formation = shape) }) { Text(shape) }
@@ -127,6 +131,58 @@ fun FootballIntelligenceApp() {
                             Text("Intensidade de pressão: ${state.pressingIntensity}/100", color = Color.White, fontWeight = FontWeight.Bold)
                             Slider(value = state.pressingIntensity.toFloat(), onValueChange = { state = state.copy(pressingIntensity = it.toInt().coerceIn(0,100)) }, valueRange = 0f..100f)
                             Text("Pressão alta aumenta a intensidade defensiva, mas acelera o desgaste físico.", color = muted, fontSize = 12.sp)
+                        } }
+                    }
+                    "Liga" -> {
+                        item { CardBlock {
+                            Text("COMPETIÇÕES E CLASSIFICAÇÃO", color = green, fontWeight = FontWeight.Bold)
+                            Text("Calendários e resultados importados são dados públicos; partidas simuladas da carreira permanecem separadas.", color = muted, fontSize = 12.sp)
+                            if (state.importedCompetitions.isEmpty()) Text("Sincronize os dados na aba Dados para carregar as competições.", color = Color.White)
+                            else Box {
+                                OutlinedButton(onClick = { competitionMenu = true }) { Text(if (selectedCompetition.isBlank()) "Selecionar competição" else selectedCompetition) }
+                                DropdownMenu(expanded = competitionMenu, onDismissRequest = { competitionMenu = false }) {
+                                    state.importedCompetitions.forEach { comp -> DropdownMenuItem(text = { Text(comp) }, onClick = { selectedCompetition = comp; competitionMenu = false }) }
+                                }
+                            }
+                        } }
+                        if (selectedCompetition.isNotBlank()) {
+                            val table = StandingsCalculator.calculate(state.importedFixtures, selectedCompetition)
+                            item { Text("CLASSIFICAÇÃO • $selectedCompetition", color = green, fontWeight = FontWeight.Bold) }
+                            item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Clube", color = muted); Text("J  V  E  D  SG  P", color = muted)
+                            } }
+                            items(table) { row -> CardBlock {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(row.team, color = Color.White, modifier = Modifier.weight(1f))
+                                    Text("${row.played}  ${row.wins}  ${row.draws}  ${row.losses}  ${row.goalDifference}  ${row.points}", color = green)
+                                }
+                            } }
+                            val matches = state.importedFixtures.filter { it.competition == selectedCompetition }.take(40)
+                            item { Text("JOGOS E RESULTADOS", color = green, fontWeight = FontWeight.Bold) }
+                            items(matches) { match ->
+                                Text("${match.date} • ${match.home} ${match.homeGoals?.toString() ?: "—"} x ${match.awayGoals?.toString() ?: "—"} ${match.away}", color = Color.White, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                    "IA" -> {
+                        val advice = FootballManagerAI.recommend(state)
+                        item { CardBlock {
+                            Text("CENTRAL DE INTELIGÊNCIA OFFLINE", color = green, fontWeight = FontWeight.Bold)
+                            Text("Motor local de decisão: avalia força do elenco, setores, moral e condição física. Não usa internet, API ou assinatura.", color = muted)
+                            Text(advice.headline, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Pressão sugerida: ${advice.pressing}/100", color = green)
+                            advice.reasons.forEach { reason -> Text("• $reason", color = muted, fontSize = 12.sp) }
+                            Button(onClick = {
+                                state = state.copy(formation = advice.formation, tacticalApproach = advice.approach, pressingIntensity = advice.pressing)
+                                notice = "Plano da IA aplicado: ${advice.formation}, ${advice.approach}."
+                            }) { Text("APLICAR PLANO DA IA") }
+                        } }
+                        item { CardBlock {
+                            Text("AVALIAÇÃO DE MERCADO", color = green, fontWeight = FontWeight.Bold)
+                            state.availableListings().forEach { listing ->
+                                val score = FootballManagerAI.evaluateTransfer(state, listing.player, listing.askingPrice)
+                                Text("${listing.player.name}: ${score}/70 • ${if (score >= 48) "Prioridade alta" else if (score >= 30) "Monitorar" else "Baixa prioridade"}", color = Color.White, fontSize = 12.sp)
+                            }
                         } }
                     }
                     "Dados" -> {
