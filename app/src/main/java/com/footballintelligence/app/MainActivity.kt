@@ -165,7 +165,10 @@ fun FootballIntelligenceApp() {
                         } }
                         items(state.managerOffers) { job ->
                             CardBlock {
-                                Text(job.club, color = Color.White, fontWeight = FontWeight.Bold)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ClubCrest(job.club, 42)
+                                    Text(job.club, color = Color.White, fontWeight = FontWeight.Bold)
+                                }
                                 Text("Força do clube: ${job.clubStrength} • Salário: ${money(job.monthlySalary)}/mês • Contrato: ${job.contractMonths} meses", color = muted)
                                 Text("Objetivo: ${job.objective}", color = Color.White)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -265,9 +268,9 @@ fun FootballIntelligenceApp() {
                         } }
                         items(state.rivalClubs) { rival ->
                             CardBlock {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(rival.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                    Text("OVR ${rival.strength}", color = green)
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ClubCrest(rival.name, 38)
+                                    Column(Modifier.weight(1f)) { Text(rival.name, color = Color.White, fontWeight = FontWeight.Bold); Text("OVR ${rival.strength}", color = green) }
                                 }
                                 Text("Caixa: ${money(rival.cash)} • Folha/mês: ${money(rival.monthlyWages)}", color = muted, fontSize = 12.sp)
                                 Text("Ambição ${rival.ambition}% • Moral ${rival.morale}% • Perfil: ${rival.style}", color = muted, fontSize = 12.sp)
