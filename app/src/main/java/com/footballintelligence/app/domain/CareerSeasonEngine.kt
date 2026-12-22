@@ -14,8 +14,8 @@ object CareerSeasonEngine {
         ClubOption("ABC FC", 61, 4_500_000L, 18_000)
     )
     val rules = mapOf(
-        "league" to CompetitionRules("Liga Nacional", "Pontos corridos • turno e returno", promotionPlaces = 0, relegationPlaces = 2,
-            rulesSummary = "Cada clube enfrenta todos os outros em casa e fora. Vitória vale 3 pontos, empate 1 e derrota 0. Desempates: pontos, vitórias, saldo de gols e gols pró. Os dois últimos são rebaixados."),
+        "league" to CompetitionRules("Liga Nacional", "Pontos corridos • turno e returno", promotionPlaces = 0, relegationPlaces = 0,
+            rulesSummary = "Cada clube enfrenta todos os outros em casa e fora. Vitória vale 3 pontos, empate 1 e derrota 0. Desempates: pontos, vitórias, saldo de gols e gols pró. Esta edição demonstrativa tem divisão única, sem acesso ou rebaixamento."),
         "cup" to CompetitionRules("Copa Nacional", "Eliminatória • jogo único", promotionPlaces = 0, relegationPlaces = 0,
             rulesSummary = "Quartas de final, semifinal e final em jogo único. Empate no tempo normal leva à disputa de pênaltis. Chaveamento demonstrativo offline.")
     )
@@ -46,15 +46,28 @@ object CareerSeasonEngine {
         }
     }
     fun nextFixture(state: AlphaGameState): CareerFixture? = state.careerFixtures
-        .filter { it.competitionId == state.activeCompetitionId && !it.played }
-        .minByOrNull { it.matchDay }
-    fun opponentStrength(name: String): Double = clubs.firstOrNull { it.name == name }?.strength?.toDouble() ?: 65.0
+        .filter { it.competitionId == state.activeCompetitionId && !it.played && (it.home == state.clubName || it.away == state.clubName) }
+        .minWithOrNull(compareBy<CareerFixture> { it.matchDay }.thenBy { it.round })
+    fun opponentStrength(name: String): Double = clubs.firstOrNull { it.name == name }?.strength?.toDouble() ?: 65.0\n    private fun poisson(lambda: Double): Int {\n        val limit = kotlin.math.exp(-lambda); var product = 1.0; var count = 0\n        do { count++; product *= Random.nextDouble() } while (product > limit && count < 10)\n        return (count - 1).coerceIn(0, 6)\n    }
     fun recordResult(state: AlphaGameState, fixture: CareerFixture, homeGoals: Int, awayGoals: Int): AlphaGameState {
         val penaltyWinner = if (fixture.competitionId == "cup" && homeGoals == awayGoals) listOf(fixture.home, fixture.away).random() else null
         val revised = state.careerFixtures.map {
             if (it == fixture) it.copy(homeGoals = homeGoals, awayGoals = awayGoals, winnerOnPenalties = penaltyWinner) else it
         }
         var progressed = revised.toMutableList()
+        if (fixture.competitionId == "league") {
+            // Resolve the remaining matches of this league matchday so the table
+            // reflects a complete round rather than only the user's fixture.
+            progressed = progressed.map { match ->
+                if (match.competitionId == "league" && match.matchDay == fixture.matchDay && !match.played) {
+                    val homeStrength = opponentStrength(match.home)
+                    val awayStrength = opponentStrength(match.away)
+                    val homeLambda = (1.25 * kotlin.math.exp((homeStrength + 3.0 - awayStrength) / 24.0)).coerceIn(0.25, 3.0)
+                    val awayLambda = (1.05 * kotlin.math.exp((awayStrength - homeStrength) / 25.0)).coerceIn(0.20, 2.8)
+                    match.copy(homeGoals = poisson(homeLambda), awayGoals = poisson(awayLambda))
+                } else match
+            }.toMutableList()
+        }
         if (fixture.competitionId == "cup") {
             progressed = progressed.map { tie ->
                 if (tie.competitionId == "cup" && tie.round == fixture.round && !tie.played) {
