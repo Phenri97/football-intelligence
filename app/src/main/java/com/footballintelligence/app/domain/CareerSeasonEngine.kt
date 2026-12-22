@@ -158,8 +158,17 @@ object CareerSeasonEngine {
             goalsAgainst = state.goalsAgainst + opponentGoals,
             morale = (state.morale + if (pointsEarned == 3) 3 else if (pointsEarned == 1) 1 else -3).coerceIn(20, 99)
         ) else state
-        val advancedCalendar = CareerWeekEngine.advance(matchUpdated, weeksElapsed)
-        return advancedCalendar.copy(careerFixtures = progressed, seasonWeek = nextWeek)
+        val settled = MatchdayFinanceEngine.settle(
+            matchUpdated,
+            isHome = fixture.home == state.clubName,
+            opponentStrength = opponentStrength(if (fixture.home == state.clubName) fixture.away else fixture.home)
+        )
+        val advancedCalendar = CareerWeekEngine.advance(settled.first, weeksElapsed)
+        return advancedCalendar.copy(
+            careerFixtures = progressed,
+            seasonWeek = nextWeek,
+            lastMatchReport = advancedCalendar.lastMatchReport + "\\n" + settled.second
+        )
     }
 
     fun table(state: AlphaGameState, competitionId: String): List<LeagueStanding> {
