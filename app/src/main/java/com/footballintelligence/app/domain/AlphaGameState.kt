@@ -81,7 +81,7 @@ data class AlphaGameState(
                 val injuries = events.count { it.kind == "INJURY" && it.playerName == player.name }
                 val nextAppearances = player.appearances + 1
                 val nextYellowCards = player.yellowCardsSeason + yellows
-                val yellowSuspension = if (player.yellowCardsSeason < 3 && nextYellowCards >= 3) 1 else 0
+                val yellowSuspension = if (player.yellowCardsSeason < 5 && nextYellowCards >= 5) 1 else 0
                 val matchRating = (6.2 + scored * 1.25 + assisted * 0.75 - yellows * 0.15 - reds * 1.0 +
                     (player.rating - 60) / 100.0).coerceIn(4.0, 10.0)
                 player.copy(
