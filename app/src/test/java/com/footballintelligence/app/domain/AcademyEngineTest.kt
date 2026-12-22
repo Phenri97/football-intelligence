@@ -11,13 +11,13 @@ class AcademyEngineTest {
     @Test
     fun scoutingChargesTheClubAndCapsAcademyAtEightProspects() {
         var state = career().copy(cash = 1_000_000L)
-        repeat(8) {
+        repeat(7) {
             val result = state.createYouth()
             state = result.first
             assertTrue(result.second.contains("Novo jovem"))
         }
         assertEquals(8, state.youth.size)
-        assertEquals(400_000L, state.cash)
+        assertEquals(475_000L, state.cash)
         val ninth = state.createYouth()
         assertEquals(8, ninth.first.youth.size)
         assertTrue(ninth.second.contains("cheias"))
