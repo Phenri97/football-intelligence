@@ -172,7 +172,8 @@ fun FootballIntelligenceApp() {
                     "${state.seasonYear}:${it.competitionId}:${it.round}:${it.matchDay}:${it.home}:${it.away}"
                 } ?: "friendly:${state.seasonYear}:${state.careerDay}:${advanced.opponent}:${advanced.seed}"
                 var finishedState = state.recordMatchPlayerStats(
-                    advanced.participants.ifEmpty { tacticalState.startingLineup }, advanced.events, matchId
+                    advanced.participants.ifEmpty { tacticalState.startingLineup },
+                    advanced.events, matchId, advanced.playerMinutes
                 ).copy(activeMatch = null, lastMatchReport = buildString {
                     append("APITO FINAL • ${state.clubName} $clubGoals x $opponentGoals ${advanced.opponent}\n")
                     append("Formação: ${tacticalState.formation} • ${tacticalState.tacticalApproach} • Pressão ${tacticalState.pressingIntensity}/100\n")
