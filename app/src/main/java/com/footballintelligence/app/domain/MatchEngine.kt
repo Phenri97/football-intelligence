@@ -52,7 +52,7 @@ object MatchEngine {
         val redCards = if (context.refereeStrictness > 0.72 && Random.nextDouble() < 0.12) 1 else 0
         val grossGate = attendance.toLong() * state.averageTicketPrice.coerceAtLeast(0)
         val matchdayCosts = (grossGate * 0.18).toLong() + 85_000L
-        val weeklyPayroll = state.monthlyWageBill / 4
+        val weeklyPayroll = (state.monthlyWageBill + state.managerSalary) / 4
         val netMatchday = grossGate - matchdayCosts - weeklyPayroll
         val pressingFatigue = if (state.pressingIntensity >= 75) 4 else if (state.pressingIntensity <= 30) 1 else 0
         val eventNotes = mutableListOf<String>()
@@ -89,6 +89,7 @@ object MatchEngine {
         val updated = state.copy(cash = state.cash + netMatchday, points = state.points + pointsEarned, played = state.played + 1, wins = state.wins + if (pointsEarned == 3) 1 else 0, draws = state.draws + if (pointsEarned == 1) 1 else 0, losses = state.losses + if (pointsEarned == 0) 1 else 0, goalsFor = state.goalsFor + homeGoals, goalsAgainst = state.goalsAgainst + awayGoals, morale = (state.morale + if (pointsEarned == 3) 3 else if (pointsEarned == 1) 1 else -3).coerceIn(20, 99), players = updatedPlayers, totalRevenue = state.totalRevenue + grossGate, totalExpenses = state.totalExpenses + matchdayCosts + weeklyPayroll, lastMatchReport = report, careerDay = state.careerDay + 7,
             supporterMood = (state.supporterMood + if (pointsEarned == 3) 4 else if (pointsEarned == 1) 1 else -5).coerceIn(0,100),
             boardConfidence = (state.boardConfidence + if (pointsEarned == 3) 3 else if (pointsEarned == 1) 0 else -4).coerceIn(0,100),
+            managerReputation = (state.managerReputation + if (pointsEarned == 3) 2 else if (pointsEarned == 1) 0 else -2).coerceIn(0,100),
             pressAttention = (state.pressAttention + if (pointsEarned == 3) 2 else if (pointsEarned == 0) 7 else 4).coerceIn(0,100))
         return updated to report
     }
