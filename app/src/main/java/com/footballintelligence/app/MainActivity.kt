@@ -438,12 +438,12 @@ fun FootballIntelligenceApp() {
                         } else {
                             item { Text("CHAVEAMENTO DA COPA", color = green, fontWeight = FontWeight.Bold) }
                             items(state.careerFixtures.filter { it.competitionId == "cup" }) { fixture ->
-                                Text("${fixture.round}ª fase • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}", color = Color.White, fontSize = 12.sp)
+                                Text("${fixture.round}ª fase • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}" + (fixture.winnerOnPenalties?.let { " • Pênaltis: $it" } ?: ""), color = Color.White, fontSize = 12.sp)
                             }
                         }
                         item { Text("CALENDÁRIO E RESULTADOS DA CARREIRA", color = green, fontWeight = FontWeight.Bold) }
                         items(state.careerFixtures.filter { it.competitionId == state.activeCompetitionId }.sortedBy { it.matchDay }) { fixture ->
-                            Text("Rodada ${fixture.matchDay} • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}", color = Color.White, fontSize = 11.sp)
+                            Text("Rodada ${fixture.matchDay} • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}" + (fixture.winnerOnPenalties?.let { " • Pênaltis: $it" } ?: ""), color = Color.White, fontSize = 11.sp)
                         }
                         item { CardBlock {
                             Text("COMPETIÇÕES DA SUA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
