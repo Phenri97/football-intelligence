@@ -86,4 +86,29 @@ class CareerSeasonEngineTest {
         assertEquals(1, state.careerFixtures.count { it.competitionId == "cup" && it.round == 3 })
         assertNotNull(CareerSeasonEngine.nextFixture(state))
     }
+    @Test
+    fun missingSquadIsGeneratedWithPlausibleNamesAndExplicitProvenance() {
+        val club = CareerSeasonEngine.clubs.first()
+        val state = AlphaGameState.initial().startNewCareer(club, "Treinador")
+        assertEquals(22, state.players.size)
+        assertTrue(state.players.all { it.generated })
+        assertTrue(state.players.all { it.sourceLabel.contains("SIMULADO") })
+        assertTrue(state.players.none { it.name.startsWith("Atleta ") })
+        assertEquals(state.players.size, state.players.map { it.name }.distinct().size)
+    }
+
+    @Test
+    fun importedCommunitySquadKeepsNamesAndIsNotMarkedAsOfficial() {
+        val club = CareerSeasonEngine.clubs.first()
+        val imported = (1..20).map { index ->
+            Player("Jogador Base $index", "MC", 60, 24, generated = false,
+                sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO")
+        }
+        val state = AlphaGameState.initial().startNewCareer(club, "Treinador", imported)
+        assertEquals(20, state.players.size)
+        assertTrue(state.players.all { !it.generated })
+        assertTrue(state.players.all { it.sourceLabel.contains("BASE COMUNITÁRIA") })
+        assertEquals("Jogador Base 1", state.players.first().name)
+    }
+
 }
