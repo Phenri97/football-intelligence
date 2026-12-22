@@ -21,7 +21,8 @@ data class LiveMatchState(
     val clubCorners: Int = 0,
     val opponentCorners: Int = 0,
     val clubFouls: Int = 0,
-    val opponentFouls: Int = 0
+    val opponentFouls: Int = 0,
+    val playerMinutes: Map<String, Int> = emptyMap()
 )
 
 /** Incremental offline simulation: kickoff starts at 0-0; each advance resolves one minute. */
@@ -155,9 +156,15 @@ object ReactiveMatchEngine {
         if (random.nextDouble() < 0.035) opponentCorners++
         if (random.nextDouble() < 0.105) clubFouls++
         if (random.nextDouble() < 0.11) opponentFouls++
+        val sentOffNames = events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
+        val activeNames = starters.map { it.name }.filterNot { it in sentOffNames }
+        val updatedMinutes = match.playerMinutes.toMutableMap()
+        activeNames.forEach { name -> updatedMinutes[name] = ((updatedMinutes[name] ?: 0) + 1).coerceAtMost(90) }
+        val participants = (match.participants + activeNames).distinct()
         return match.copy(
             minute = minute, homeGoals = homeGoals, awayGoals = awayGoals,
             homeRedCards = homeReds, awayRedCards = awayReds, events = events,
+            participants = participants, playerMinutes = updatedMinutes,
             clubShots = clubShots, opponentShots = opponentShots,
             clubShotsOnTarget = clubShotsOnTarget, opponentShotsOnTarget = opponentShotsOnTarget,
             clubPossessionMinutes = clubPossessionMinutes, opponentPossessionMinutes = opponentPossessionMinutes,
