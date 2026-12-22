@@ -50,16 +50,29 @@ object CareerSeasonEngine {
         .minByOrNull { it.matchDay }
     fun opponentStrength(name: String): Double = clubs.firstOrNull { it.name == name }?.strength?.toDouble() ?: 65.0
     fun recordResult(state: AlphaGameState, fixture: CareerFixture, homeGoals: Int, awayGoals: Int): AlphaGameState {
-        val revised = state.careerFixtures.map { if (it == fixture) it.copy(homeGoals = homeGoals, awayGoals = awayGoals) else it }
+        val penaltyWinner = if (fixture.competitionId == "cup" && homeGoals == awayGoals) listOf(fixture.home, fixture.away).random() else null
+        val revised = state.careerFixtures.map {
+            if (it == fixture) it.copy(homeGoals = homeGoals, awayGoals = awayGoals, winnerOnPenalties = penaltyWinner) else it
+        }
         var progressed = revised.toMutableList()
         if (fixture.competitionId == "cup") {
+            progressed = progressed.map { tie ->
+                if (tie.competitionId == "cup" && tie.round == fixture.round && !tie.played) {
+                    val h = Random.nextInt(0, 4)
+                    val a = Random.nextInt(0, 4)
+                    val draw = h == a
+                    tie.copy(homeGoals = h, awayGoals = a, winnerOnPenalties = if (draw) listOf(tie.home, tie.away).random() else null)
+                } else tie
+            }.toMutableList()
             val sameRound = progressed.filter { it.competitionId == "cup" && it.round == fixture.round }
             if (sameRound.all { it.played }) {
-                val winners = sameRound.map { if ((it.homeGoals ?: 0) > (it.awayGoals ?: 0)) it.home else it.away }
+                val winners = sameRound.map { tie ->
+                    tie.winnerOnPenalties ?: if ((tie.homeGoals ?: 0) > (tie.awayGoals ?: 0)) tie.home else tie.away
+                }
                 if (winners.size > 1) {
                     val nextRound = fixture.round + 1
                     if (progressed.none { it.competitionId == "cup" && it.round == nextRound }) {
-                        winners.chunked(2).filter { it.size == 2 }.forEachIndexed { index, pair ->
+                        winners.chunked(2).filter { it.size == 2 }.forEach { pair ->
                             progressed += CareerFixture("cup", nextRound, fixture.matchDay + 2, pair[0], pair[1])
                         }
                     }
