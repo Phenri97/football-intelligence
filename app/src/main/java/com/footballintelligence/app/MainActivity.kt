@@ -63,7 +63,7 @@ private fun canonicalClubKey(value: String): String {
         "sportclubdorecife", "sportrecife" -> "sport"
         "athleticoparanaense", "clubathleticoparanaense", "athleticopr" -> "athleticopr"
         "atleticogoianiense", "atleticogo" -> "atleticogo"
-        "americaminerio", "americamg" -> "americamg"
+        "americamineiro", "americamg" -> "americamg"
         "bragantino", "redbullbragantino" -> "redbullbragantino"
         "barra", "barrasc" -> "barrasc"
         "nacional", "nacionalam" -> "nacionalam"
