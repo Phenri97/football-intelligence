@@ -85,6 +85,7 @@ fun FootballIntelligenceApp() {
     var countryMenu by remember { mutableStateOf(false) }
     var levelMenu by remember { mutableStateOf(false) }
     var selectedDatabaseTeam by remember { mutableStateOf<DatabaseTeam?>(null) }
+    val allDatabasePlayers = remember(footballDatabase) { footballDatabase?.teams?.flatMap { team -> team.players.map { player -> team to player } } ?: emptyList() }
     var importingDatabase by remember { mutableStateOf(false) }
     val databasePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
@@ -1044,7 +1045,7 @@ fun FootballIntelligenceApp() {
                                 label = { Text("Buscar clube ou país") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
                             val countries = footballDatabase!!.teams.map { it.country }.filter { it.isNotBlank() }.distinct().sorted()
                             val levels = footballDatabase!!.teams.map { it.level }.distinct().sorted()
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box {
                                     OutlinedButton(onClick = { countryMenu = true }) { Text("PAÍS: $databaseCountry", fontSize = 9.sp) }
                                     DropdownMenu(expanded = countryMenu, onDismissRequest = { countryMenu = false }) {
@@ -1059,7 +1060,7 @@ fun FootballIntelligenceApp() {
                                         levels.forEach { level -> DropdownMenuItem(text = { Text("Nível $level") }, onClick = { databaseLevel = level.toString(); levelMenu = false }) }
                                     }
                                 }
-                            }
+                            } }
                             val filtered = footballDatabase!!.teams.filter {
                                 (databaseSearch.isBlank() || it.name.contains(databaseSearch, true) || it.country.contains(databaseSearch, true)) &&
                                     (databaseCountry == "TODOS" || it.country == databaseCountry) &&
@@ -1088,12 +1089,10 @@ fun FootballIntelligenceApp() {
                             item { OutlinedTextField(value = databaseSearch, onValueChange = { databaseSearch = it },
                                 label = { Text("Buscar jogador ou clube") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
                             item { Text("A base contém nomes, posição, idade e potencial. Não possui overall atual individual.", color = gold, fontSize = 10.sp) }
-                            val playerResults = remember(footballDatabase, databaseSearch) {
-                                footballDatabase!!.teams.flatMap { team -> team.players.map { player -> team to player } }
-                                    .filter { (team, player) -> databaseSearch.isBlank() ||
-                                        player.name.contains(databaseSearch, true) || team.name.contains(databaseSearch, true) }
-                                    .take(500)
-                            }
+                            val playerResults = allDatabasePlayers.filter { (team, player) ->
+                                databaseSearch.isBlank() || player.name.contains(databaseSearch, true) ||
+                                    team.name.contains(databaseSearch, true)
+                            }.take(500)
                             item { Text("${playerResults.size} resultados (limite visual de 500)", color = muted, fontSize = 10.sp) }
                             items(playerResults) { (team, player) ->
                                 CardBlock {
