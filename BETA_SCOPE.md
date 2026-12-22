@@ -85,3 +85,15 @@ A ordem abaixo preserva o escopo aprovado e evita abrir sistemas paralelos antes
 - Partida deve deixar claro quando o resultado é provisório, quando o jogo está pausado e quais mudanças serão aplicadas.
 - Dados simulados e dados públicos importados precisam permanecer visualmente distintos.
 - Evitar listas extensas sem filtro, ordenação ou resumo de contexto.
+
+
+## Reformulação Fantasy Manager (Beta UX)
+
+- Direção visual: jogo de futebol/manager, com painel de temporada, identidade do clube, navegação curta, cards de atletas e linguagem natural. Remover nomenclatura de "central de comando" e aparência de dashboard corporativo/IA.
+- Navegação principal: Painel, Time, Escalar, Mercado e Mais; áreas secundárias agrupadas em Meu clube, Competições, Calendário, Comissão técnica, Finanças, Base, Análise e Caixa de entrada.
+- Atletas: card com OVR de gameplay, posição, idade, potencial, valor estimado, condição, moral e contrato. Marcar explicitamente dados simulados; dados importados devem carregar proveniência.
+- Meu clube: estádio e capacidade, preço de ingresso, centro de treinamento, categorias de base, departamento médico e gramado. Melhorias têm custo, nível, persistência e efeito no gameplay.
+- Melhorias implementadas nesta etapa: infraestrutura persistente (níveis 1–5), custo no caixa e despesas; centro de treinamento/base melhora desenvolvimento juvenil; departamento médico reduz risco de contusão no motor reativo.
+- Linguagem: usar "Mercado da bola", "Meu time", "Plano de jogo", "Comissão técnica" e "Torcida e diretoria", sem rótulos técnicos desnecessários.
+- Dados: separar oficial verificado, fornecedor/comunitário e simulado/estimado. Não apresentar ratings, potencial, força de clube, salários, treinador, árbitro ou estádio como fatos sem fonte e data. Ver `DATA_INTEGRITY_AND_SOURCES.md`.
+- Dados reais completos exigem selecionar fornecedor e confirmar licença, cache e redistribuição. A Beta ainda não contém elencos oficiais completos; não declarar que contém.
