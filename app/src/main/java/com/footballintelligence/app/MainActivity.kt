@@ -1117,6 +1117,18 @@ fun FootballIntelligenceApp() {
                     }
                     "Dados" -> {
                         item { CardBlock {
+                            Text("HISTÓRICO DA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            if (state.seasonHistory.isEmpty()) {
+                                Text("Sua história será registrada ao concluir a primeira temporada.", color = muted, fontSize = 12.sp)
+                            } else {
+                                state.seasonHistory.asReversed().forEach { record ->
+                                    Text("${record.seasonYear} • ${record.clubName} • Série ${record.division}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("${record.position}º lugar • ${record.points} pts • V ${record.wins} / E ${record.draws} / D ${record.losses} • Copa: ${record.cupOutcome}", color = muted, fontSize = 11.sp)
+                                    Text(record.movement, color = green, fontSize = 11.sp)
+                                }
+                            }
+                        } }
+                        item { CardBlock {
                             Text("CALENDÁRIO E RESULTADOS", color = green, fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Text("OpenFootball fornece calendário e resultados comunitários. Esta sincronização é separada da base local de clubes e atletas.", color = muted, fontSize = 11.sp)
                             Text(if(state.dataUpdatedAt.isBlank()) "Ainda não sincronizado" else "Última sincronização: ${state.dataUpdatedAt}", color = Color.White)
