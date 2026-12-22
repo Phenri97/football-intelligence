@@ -14,7 +14,7 @@ object CareerSeasonEngine {
 
     val rules = mapOf(
         "league" to CompetitionRules("Campeonato Brasileiro 2027", "Formato conforme divisão selecionada", promotionPlaces = 0, relegationPlaces = 2,
-            rulesSummary = "A carreira usa a divisão brasileira de 2027 do clube escolhido. Série A e B: turno e returno. Série C: primeira fase em turno único; fases seguintes aguardam conexão integral ao regulamento. Série D: grupos simulados regionalmente enquanto o REC 2027 não é publicado. Ratings e orçamento são estimativas do motor."),
+            rulesSummary = "Modo carreira: Série A e B em turno e returno; Série C em turno único; Série D em grupo regional simulado de seis clubes. Ao fim da temporada: A rebaixa dois; B promove quatro e rebaixa quatro; C promove quatro e rebaixa quatro; D promove quatro. Formatos simplificados de carreira, não substituem os regulamentos oficiais. Ratings e orçamento são estimativas do motor."),
         "cup" to CompetitionRules("Copa da Divisão (simulada)", "Eliminatória • jogo único", promotionPlaces = 0, relegationPlaces = 0,
             rulesSummary = "Copa paralela simulada com clubes da mesma divisão. Não representa a Copa do Brasil oficial, que possui 128 classificados e fases de entrada distintas.")
     )
@@ -175,7 +175,7 @@ object CareerSeasonEngine {
     fun isSeasonComplete(state: AlphaGameState): Boolean {
         val league = state.careerFixtures.filter { it.competitionId == "league" }
         val cup = state.careerFixtures.filter { it.competitionId == "cup" }
-        return league.isNotEmpty() && cup.isNotEmpty() && league.all { it.played } && cup.all { it.played } && state.activeMatch == null
+        return league.isNotEmpty() && cup.any { it.home == state.clubName || it.away == state.clubName } && league.all { it.played } && cup.filter { it.home == state.clubName || it.away == state.clubName }.all { it.played } && state.activeMatch == null
     }
 
     fun finishSeason(state: AlphaGameState): Pair<AlphaGameState, String> {
