@@ -197,6 +197,7 @@ fun FootballIntelligenceApp() {
                             Text("NOVA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
                             Text("Escolha seu clube e comece uma temporada offline. Elencos, força inicial e caixa são demonstrativos nesta versão; não representam escalações ou avaliações oficiais.", color = muted, fontSize = 12.sp)
                             OutlinedTextField(value = managerDraft, onValueChange = { managerDraft = it }, label = { Text("Nome do treinador") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedButton(onClick = { tab = "Base de dados" }, modifier = Modifier.fillMaxWidth()) { Text("IMPORTAR / CONSULTAR BASE DE CLUBES E JOGADORES") }
                         } }
                         items(CareerSeasonEngine.clubs) { club ->
                             CardBlock {
@@ -1014,6 +1015,7 @@ fun FootballIntelligenceApp() {
                         item { CardBlock {
                             Text("BASE GLOBAL BRASFOOT 2027 • V26", color = green, fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Text("Corte da base: 08/12/2026 • dados sujeitos a atualização", color = muted, fontSize = 9.sp)
+                            if (!state.careerStarted) OutlinedButton(onClick = { tab = "Novo Jogo" }, modifier = Modifier.fillMaxWidth()) { Text("VOLTAR À NOVA CARREIRA") }
                             Text("Importe o arquivo Base_Global_Brasfoot_2027_v26_recalibrada.zip. A leitura é offline e carrega clubes, jogadores, escudos e formatos de ligas para consulta no jogo.", color = muted, fontSize = 11.sp)
                             Button(enabled = !importingDatabase, onClick = {
                                 databasePicker.launch(arrayOf("application/zip", "application/octet-stream"))
