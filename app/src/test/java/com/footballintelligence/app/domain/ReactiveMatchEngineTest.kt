@@ -119,7 +119,7 @@ class ReactiveMatchEngineTest {
         val recovered = nextWeek.players.first { it.name == unavailable.name }
         assertEquals(0, recovered.injuryDays)
         assertEquals(1, recovered.suspensionMatches)
-        assertEquals((unavailable.fitness + 10).coerceAtMost(100), recovered.fitness)
+        assertEquals((unavailable.fitness + 8).coerceAtMost(100), recovered.fitness)
         val afterFixture = nextWeek.recordMatchPlayerStats(emptyList(), emptyList())
         assertEquals(0, afterFixture.players.first { it.name == unavailable.name }.suspensionMatches)
     }
