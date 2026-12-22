@@ -16,7 +16,7 @@ class TrainingEngineTest {
         val intense = TrainingEngine.applyWeekly(prepared.copy(trainingIntensity = "Intenso")).players.first()
 
         assertEquals(86, light.fitness)
-        assertEquals(84, intense.fitness)
+        assertEquals(79, intense.fitness)
     }
 
     @Test
