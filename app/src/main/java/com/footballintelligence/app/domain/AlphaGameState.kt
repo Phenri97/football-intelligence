@@ -78,7 +78,8 @@ data class AlphaGameState(
     val seasonHistory: List<SeasonRecord> = emptyList(),
     val trainingFocus: String = "Equilibrado",
     val trainingIntensity: String = "Normal",
-    val lastFinalizedMatchId: String = ""
+    val lastFinalizedMatchId: String = "",
+    val academyScoutingSequence: Int = 0
 ) {
     /** Advances contract and loan clocks only when the career calendar advances. */
     fun advanceCalendarWeeks(weeks: Int): AlphaGameState {
@@ -214,7 +215,8 @@ data class AlphaGameState(
         val firstNames = listOf("Caio", "Davi", "Miguel", "João", "Arthur", "Ryan", "Enzo", "Breno", "Samuel", "Luan", "Vitor", "Heitor", "Pedro", "Gabriel", "Matheus")
         val surnames = listOf("Oliveira", "Santos", "Costa", "Lima", "Carvalho", "Almeida", "Ferreira", "Barbosa", "Nascimento", "Mendes", "Ribeiro", "Gomes")
         val positions = listOf("GOL", "ZAG", "LE", "LD", "VOL", "MC", "MEI", "PE", "PD", "ATA")
-        val random = Random(careerDay * 31 + youth.size * 997 + academyLevel * 101)
+        val nextScoutingSequence = academyScoutingSequence + 1
+        val random = Random(careerDay * 31 + nextScoutingSequence * 997 + academyLevel * 101)
         val occupied = (players + youth).map { it.name }.toSet()
         val name = firstNames.flatMap { first -> surnames.map { surname -> "$first $surname" } }
             .shuffled(random).firstOrNull { it !in occupied } ?: "Promessa da Base ${youth.size + 1}"
@@ -232,6 +234,7 @@ data class AlphaGameState(
             cash = cash - scoutingFee,
             totalExpenses = totalExpenses + scoutingFee,
             youth = youth + newPlayer,
+            academyScoutingSequence = nextScoutingSequence,
             managerInbox = (listOf(message) + managerInbox).take(30)
         ) to "Novo jovem integrado à base por R$ ${scoutingFee / 1000} mil."
     }
