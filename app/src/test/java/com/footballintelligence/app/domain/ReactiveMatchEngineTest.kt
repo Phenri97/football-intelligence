@@ -30,6 +30,32 @@ class ReactiveMatchEngineTest {
         assertTrue(match.finished)
     }
 
+    @Test fun goalsIncludeScorerAndOptionalAssist() {
+        var match = ReactiveMatchEngine.start("Rival", 10.0, true, seed = 99)
+        val team = team()
+        repeat(90) { match = ReactiveMatchEngine.advance(match, team) }
+        val goals = match.events.filter { it.kind == "GOAL_HOME" }
+        assertTrue(goals.all { !it.playerName.isNullOrBlank() })
+        assertTrue(goals.all { it.description.contains(it.playerName.orEmpty()) })
+    }
+
+    @Test fun completedMatchUpdatesPlayerCareerStatistics() {
+        val team = team()
+        val lineup = team.players.take(11).map { it.name }
+        val scorer = lineup.first()
+        val assist = lineup[1]
+        val updated = team.recordMatchPlayerStats(lineup, listOf(
+            LiveMatchEvent(12, "GOAL_HOME", "Gol", scorer, assist)
+        ))
+        val scorerStats = updated.players.first { it.name == scorer }
+        val assistStats = updated.players.first { it.name == assist }
+        assertEquals(1, scorerStats.appearances)
+        assertEquals(1, scorerStats.goals)
+        assertEquals(1, scorerStats.careerGoals)
+        assertEquals(1, assistStats.assists)
+        assertEquals(1, assistStats.careerAppearances)
+    }
+
     @Test fun tacticalStateIsReadDuringEveryMinute() {
         var match = ReactiveMatchEngine.start("Rival", 65.0, true)
         val defensive = team().copy(tacticalApproach = "Defensiva")
