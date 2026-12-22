@@ -206,4 +206,13 @@ class CareerSeasonEngineTest {
         val updated = state.copy(rivalClubs = listOf(rival) + state.rivalClubs.drop(1))
         assertEquals(91.0, CareerSeasonEngine.opponentStrength(updated, rival.name), 0.0)
     }
+
+    @Test
+    fun managedClubIsNotListedAsItsOwnRival() {
+        val clubName = RivalClubAI.initialClubs().first().name
+        val state = AlphaGameState.initial().startNewCareer(
+            ClubOption(clubName, 70, 5_000_000L, 12_000), "Treinador"
+        )
+        assertTrue(state.rivalClubs.none { it.name == clubName })
+    }
 }
