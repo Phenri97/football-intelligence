@@ -96,7 +96,7 @@ data class AlphaGameState(
     fun takePlayerOnLoan(playerName: String): Pair<AlphaGameState, String> {
         val player = availableListings().firstOrNull { it.player.name == playerName }?.player ?: return this to "Jogador indisponível para empréstimo."
         if (players.size >= 30) return this to "Elenco cheio. Libere uma vaga antes de contratar."
-        val monthlyFee = (player.monthlyWage * 0.35).coerceAtLeast(5_000L)
+        val monthlyFee = (player.monthlyWage * 0.35).toLong().coerceAtLeast(5_000L)
         if (cash < monthlyFee * 2L) return this to "Caixa insuficiente para os custos iniciais do empréstimo."
         val loan = PlayerLoan(player, availableListings().first { it.player.name == playerName }.sellingClub, monthlyFee, 12, (player.marketValue * 1.2).toLong())
         return copy(players = players + player.copy(morale = 70), loanedPlayers = loanedPlayers + loan,
