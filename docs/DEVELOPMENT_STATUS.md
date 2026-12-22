@@ -1,0 +1,70 @@
+# Football Intelligence — Development Status
+
+Last reviewed: 2026-12-22
+Active work branch: beta-reactive-match-engine
+Pull request: #13 (open; not merged into main)
+
+## Implemented in the current development cycle
+
+- Corrected club-relative match score mapping into home/away fixture scores.
+- Persisted active match minute, score, red cards, random seed and event feed in the career save.
+- Restored interrupted matches with an explicit resume action.
+- Added home/away score regression tests.
+- Made transfer listings and free-agent market exhaustion persistent instead of respawning demo listings after the last item is used.
+- Updated cash, transfer expenses and monthly wage commitments when signing players; updated payroll and lineup when selling players.
+- Prevented selling players who are currently on loan.
+- Connected player contracts and loan durations to calendar progression; expired players leave the squad, expired loans return to parent clubs, and wage commitments are adjusted.
+- Connected matchday finances to completed fixtures: home gate revenue, away travel/operating costs and weekly payroll.
+- Connected league results to career W-D-L, points and goals aggregates, with duplicate-result protection.
+- Connected rival, press, integrity and manager systems to calendar progression rather than independent manual week buttons.
+- Made manager job acceptance create a new club context, squad and schedule instead of retaining the previous club's squad and fixtures.
+- Added manager contract renewal near expiry, subject to board confidence.
+- Added career division tracking, season completion, promotion/relegation and next-season fixture generation.
+- Added a persistent prompt stack for product and game-design iteration.
+- Added a backup career-save snapshot and fallback recovery when the primary save cannot be decoded.
+
+## Validation
+
+The GitHub Actions workflow runs:
+1. `:app:testDebugUnitTest`
+2. `:app:assembleDebug`
+3. Uploads the debug APK artifact.
+
+Do not treat an in-progress run as passed. Do not treat unit tests and APK compilation as proof of full device QA. Record the exact latest run status before a release claim.
+
+## Known scope and limitations
+
+- Promotion/relegation rules are intentionally simplified career-mode rules, not a claim to reproduce every official competition regulation.
+- Serie D grouping and generated club/player strengths remain explicitly simulated where verified competition data is unavailable.
+- Stadium capacities are gameplay estimates, not verified real-world capacities.
+- The current save format is JSON in SharedPreferences with a one-version backup fallback; a formal versioned migration framework and multi-slot save manager remain future work.
+- The match engine is incremental and offline; match simulation balance still needs longer season playtests.
+- The main Compose activity remains large and should be decomposed into screen-level composables and view models without changing behavior.
+- The UI and core flows still need hands-on device testing for lifecycle, navigation, accessibility, small screens and performance.
+- The current competition model does not yet preserve a full historical season archive or detailed continental qualification path.
+
+## Next development priorities
+
+1. Complete CI validation for the latest commits and fix all test/build regressions.
+2. Playtest a full season from new career through cup elimination/final, season finish, promotion/relegation and next season.
+3. Add tests for save decoding, backup recovery and active-match restoration.
+4. Refactor MainActivity into screen-level UI modules and isolate state orchestration from composables.
+5. Add a proper career history/season archive and manager career timeline.
+6. Improve player roles, tactical match impact, substitutions and post-match analytics.
+7. Complete contract, loan and manager-contract edge cases.
+8. Improve market AI with squad needs, budget constraints, competing bids and transfer windows.
+9. Add accessibility, UI automation and Android lifecycle tests.
+10. Produce a release candidate only after the above critical journeys pass on a real Android device.
+
+## Release gate
+
+The project is not considered finished until:
+- A new career can be created and saved.
+- The player can complete a full league and cup journey.
+- Interrupted matches resume without losing state or applying consequences twice.
+- Home and away results update standings correctly.
+- Finances, wages, transfers, loans, injuries, suspensions and contracts stay consistent.
+- A season can finish and the next season reflects promotion/relegation correctly.
+- A career can be closed/reopened without losing its state.
+- Critical tests and the Android build pass.
+- Manual device QA finds no release-blocking navigation, lifecycle or gameplay defects.
