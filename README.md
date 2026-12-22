@@ -27,6 +27,8 @@ Versão alpha em desenvolvimento; sem backend ou serviços pagos obrigatórios.
 - Encerramento de temporada com acesso/rebaixamento, histórico da carreira e geração do calendário seguinte.
 - Plano semanal de treinamento com foco, intensidade, evolução de jogadores e impacto na condição física.
 - Estatísticas ao vivo e relatório pós-jogo com finalizações, posse, escanteios e faltas.
+- Aderência entre formação e posições dos titulares influencia o motor de partida e é exibida durante o jogo.
+- Categorias de base com observação paga, evolução semanal, promoção profissional e liberação de vagas.
 - Backup do último estado salvo para recuperação de carreiras.
 
 Consulte [o estado do desenvolvimento e os critérios de release](docs/DEVELOPMENT_STATUS.md) e [a sequência de prompts de evolução do produto](docs/PRODUCT_EVOLUTION_PROMPT_STACK.md).
