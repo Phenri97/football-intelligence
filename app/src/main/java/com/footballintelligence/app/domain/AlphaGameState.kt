@@ -62,11 +62,22 @@ data class AlphaGameState(
         val starters = available.filter { it.name in lineup }.ifEmpty { available.take(11) }.take(11).map { it.name }.toSet()
         val revised = players.map { player ->
             if (player.name !in starters) player else {
-                val scored = events.count { it.playerName == player.name }
-                val assisted = events.count { it.assistName == player.name }
-                val matchRating = (6.2 + scored * 1.25 + assisted * 0.75 + (player.rating - 60) / 100.0).coerceIn(5.5, 10.0)
+                val scored = events.count { it.kind == "GOAL_HOME" && it.playerName == player.name }
+                val assisted = events.count { it.kind == "GOAL_HOME" && it.assistName == player.name }
+                val yellows = events.count { it.kind == "YELLOW_HOME" && it.playerName == player.name }
+                val reds = events.count { it.kind == "RED_HOME" && it.playerName == player.name }
+                val injuries = events.count { it.kind == "INJURY" && it.playerName == player.name }
                 val nextAppearances = player.appearances + 1
+                val nextYellowCards = player.yellowCardsSeason + yellows
+                val yellowSuspension = if (player.yellowCardsSeason < 3 && nextYellowCards >= 3) 1 else 0
+                val matchRating = (6.2 + scored * 1.25 + assisted * 0.75 - yellows * 0.15 - reds * 1.0 +
+                    (player.rating - 60) / 100.0).coerceIn(4.0, 10.0)
                 player.copy(
+                    fitness = (player.fitness - 8).coerceAtLeast(0),
+                    injuryDays = if (injuries > 0) maxOf(player.injuryDays, 7) else player.injuryDays,
+                    yellowCardsSeason = nextYellowCards,
+                    redCardsSeason = player.redCardsSeason + reds,
+                    suspensionMatches = player.suspensionMatches + reds + yellowSuspension,
                     appearances = nextAppearances,
                     goals = player.goals + scored,
                     assists = player.assists + assisted,
