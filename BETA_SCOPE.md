@@ -97,3 +97,15 @@ A ordem abaixo preserva o escopo aprovado e evita abrir sistemas paralelos antes
 - Linguagem: usar "Mercado da bola", "Meu time", "Plano de jogo", "Comissão técnica" e "Torcida e diretoria", sem rótulos técnicos desnecessários.
 - Dados: separar oficial verificado, fornecedor/comunitário e simulado/estimado. Não apresentar ratings, potencial, força de clube, salários, treinador, árbitro ou estádio como fatos sem fonte e data. Ver `DATA_INTEGRITY_AND_SOURCES.md`.
 - Dados reais completos exigem selecionar fornecedor e confirmar licença, cache e redistribuição. A Beta ainda não contém elencos oficiais completos; não declarar que contém.
+
+
+## Base de dados Brasfoot Next v26 — importação local
+
+- O app possui uma tela "Base de dados" com importador de ZIP via seletor de arquivos Android.
+- Compatível com a estrutura do pacote comunitário v26: `clubs/**/club.toml`, `squad.csv`, `crest.png`, `leagues/*.toml` e `state-leagues/*.toml`.
+- A importação é feita localmente, sem API/chave, e persiste metadados, elenco e escudos no armazenamento privado do app.
+- A tela permite navegar por clubes, buscar por nome/país, abrir elenco e consultar estádio/capacidade/treinador informados no pacote; outra aba lista ligas nacionais e estaduais, divisões, quantidade de clubes, turno/returno e rebaixamento.
+- Não interpretar potencial 0–10 como overall atual. O CSV da fonte não contém rating atual independente. Também não há cadastro de árbitros no pacote; não inventar designações.
+- 446 nomes vazios permanecem sem nome; 16 clubes sem escudo continuam sem imagem.
+- Fonte: pacote comunitário Brasfoot Next v26, CC BY-SA 4.0. Preservar atribuição e compartilhar adaptações sob a mesma licença; marcas e escudos de terceiros podem ter direitos adicionais.
+- Importação não significa que o banco tenha sido validado no Brasfoot Mobile. Não copiar código, telas, ícones proprietários ou recursos do APK comercial; usar o jogo apenas como referência funcional/UX.
