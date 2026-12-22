@@ -1133,6 +1133,24 @@ fun FootballIntelligenceApp() {
 }
 
 @Composable
+private fun DatabaseCrest(path: String, name: String) {
+    val bitmap = remember(path) {
+        if (path.isBlank()) null else runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+    }
+    Surface(color = surfaceAlt, shape = MaterialTheme.shapes.medium, modifier = Modifier.size(48.dp)) {
+        if (bitmap != null) {
+            Image(bitmap = bitmap, contentDescription = "Escudo de $name",
+                modifier = Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
+        } else {
+            Box(contentAlignment = Alignment.Center) {
+                Text(name.split(" ").take(2).mapNotNull { it.firstOrNull()?.toString() }.joinToString("").uppercase(),
+                    color = green, fontWeight = FontWeight.Black, fontSize = 15.sp)
+            }
+        }
+    }
+}
+
+@Composable
 private fun PlayerAttribute(label: String, value: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
