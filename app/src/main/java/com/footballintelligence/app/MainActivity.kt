@@ -220,8 +220,9 @@ fun FootballIntelligenceApp() {
                             Text("TEMPO DE JOGO", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             Text("${matchMinute}’", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Black)
                             LinearProgressIndicator(progress = { matchMinute / 90f }, modifier = Modifier.fillMaxWidth(), color = green, trackColor = line)
-                            Text(if (matchMinute < 45) "PRIMEIRO TEMPO" else if (matchMinute < 90) "SEGUNDO TEMPO" else "APITO FINAL", color = green, fontWeight = FontWeight.Bold)
+                            Text(if (matchMinute < 45) "PRIMEIRO TEMPO" else if (matchMinute == 45) "INTERVALO" else if (matchMinute < 90) "SEGUNDO TEMPO" else "APITO FINAL", color = green, fontWeight = FontWeight.Bold)
                             Text(state.clubName, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(if (matchMinute == 0) "Bola rolando em instantes..." else if (matchMinute < 15) "As equipes estudam os espaços e ajustam a marcação." else if (matchMinute < 30) "O jogo ganha ritmo; a disputa pelo meio-campo aumenta." else if (matchMinute < 45) "Reta final do primeiro tempo. A comissão prepara ajustes." else if (matchMinute < 60) "Intervalo encerrado. As equipes voltam para o segundo tempo." else if (matchMinute < 75) "Último quarto de jogo. Condição física e banco ganham importância." else if (matchMinute < 90) "Minutos decisivos. A equipe administra o resultado." else "Partida encerrada.", color = muted, fontSize = 12.sp)
                             Text("Placar calculado pelo motor; os acontecimentos são revelados durante o relógio da partida.", color = muted, fontSize = 11.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { fastMatch = !fastMatch }, enabled = matchRunning) { Text(if (fastMatch) "RITMO NORMAL" else "ACELERAR") }
