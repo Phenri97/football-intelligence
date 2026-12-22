@@ -57,19 +57,22 @@ data class AlphaGameState(
     val trainingCenterLevel: Int = 1, val academyLevel: Int = 1,
     val medicalCenterLevel: Int = 1, val pitchQualityLevel: Int = 1
 ) {
+    /** Applies the seven-day recovery window before the next scheduled fixture. Suspensions remain active until that fixture is completed. */
+    fun prepareForFixture(): AlphaGameState = copy(players = players.map { player ->
+        player.copy(
+            injuryDays = (player.injuryDays - 7).coerceAtLeast(0),
+            fitness = (player.fitness + 10).coerceAtMost(100)
+        )
+    })
+
     fun recordMatchPlayerStats(lineup: List<String>, events: List<LiveMatchEvent>): AlphaGameState {
         val available = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 }
         val starters = available.filter { it.name in lineup }.ifEmpty { available.take(11) }.take(11).map { it.name }.toSet()
         val revised = players.map { player ->
-            // One fixture has elapsed: clear prior week-long injuries and one-match suspensions.
-            val recoveredInjuryDays = (player.injuryDays - 7).coerceAtLeast(0)
+            // The player was unavailable during this fixture; one completed match serves the suspension.
             val recoveredSuspensions = (player.suspensionMatches - 1).coerceAtLeast(0)
             if (player.name !in starters) {
-                player.copy(
-                    injuryDays = recoveredInjuryDays,
-                    suspensionMatches = recoveredSuspensions,
-                    fitness = (player.fitness + 10).coerceAtMost(100)
-                )
+                player.copy(suspensionMatches = recoveredSuspensions)
             } else {
                 val scored = events.count { it.kind == "GOAL_HOME" && it.playerName == player.name }
                 val assisted = events.count { it.kind == "GOAL_HOME" && it.assistName == player.name }
@@ -83,7 +86,7 @@ data class AlphaGameState(
                     (player.rating - 60) / 100.0).coerceIn(4.0, 10.0)
                 player.copy(
                     fitness = (player.fitness - 8).coerceAtLeast(0),
-                    injuryDays = if (injuries > 0) maxOf(recoveredInjuryDays, 7) else recoveredInjuryDays,
+                    injuryDays = if (injuries > 0) maxOf(player.injuryDays, 7) else player.injuryDays,
                     yellowCardsSeason = nextYellowCards,
                     redCardsSeason = player.redCardsSeason + reds,
                     suspensionMatches = recoveredSuspensions + reds + yellowSuspension,
