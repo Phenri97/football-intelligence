@@ -1,0 +1,73 @@
+package com.footballintelligence.app.domain
+
+import kotlin.random.Random
+
+data class LiveMatchEvent(val minute: Int, val kind: String, val description: String)
+data class LiveMatchState(
+    val opponent: String, val opponentStrength: Double, val home: Boolean,
+    val minute: Int = 0, val homeGoals: Int = 0, val awayGoals: Int = 0,
+    val homeRedCards: Int = 0, val awayRedCards: Int = 0,
+    val events: List<LiveMatchEvent> = emptyList(), val seed: Int = 73421,
+    val finished: Boolean = false
+)
+
+/** Incremental offline simulation: kickoff starts at 0-0; each advance resolves one minute. */
+object ReactiveMatchEngine {
+    fun start(opponent: String, opponentStrength: Double, home: Boolean, seed: Int = 73421) =
+        LiveMatchState(opponent, opponentStrength, home, seed = seed)
+
+    fun advance(match: LiveMatchState, team: AlphaGameState): LiveMatchState {
+        if (match.finished || match.minute >= 90) return match.copy(finished = true)
+        val minute = match.minute + 1
+        val random = Random(match.seed + minute * 7919)
+        val available = team.players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 }
+        val starters = available.filter { it.name in team.startingLineup }.ifEmpty { available.take(11) }
+        val averageRating = starters.map { it.rating * (0.7 + it.fitness / 330.0) }.average().takeIf { it.isFinite() } ?: 55.0
+        val homeAdvantage = if (match.home) 2.8 else 0.0
+        val tacticalAttack = when (team.tacticalApproach) {
+            "Ofensiva" -> 5.0
+            "Defensiva" -> -4.0
+            "Contra-ataque" -> 1.5
+            else -> 0.0
+        }
+        val pressingRisk = (team.pressingIntensity - 50) / 100.0
+        val attackEdge = averageRating + homeAdvantage + tacticalAttack - match.opponentStrength - match.homeRedCards * 9.0
+        val goalChance = (0.018 + attackEdge / 1800.0 + pressingRisk * 0.012).coerceIn(0.006, 0.075)
+        val opponentChance = (0.021 - attackEdge / 2200.0 + pressingRisk * 0.009 +
+            match.awayRedCards * 0.012).coerceIn(0.006, 0.075)
+        val events = match.events.toMutableList()
+        var homeGoals = match.homeGoals
+        var awayGoals = match.awayGoals
+        var homeReds = match.homeRedCards
+        var awayReds = match.awayRedCards
+        val roll = random.nextDouble()
+        when {
+            roll < goalChance -> {
+                homeGoals++
+                events += LiveMatchEvent(minute, "GOAL_HOME", "$minute' GOL! ${team.clubName}.")
+            }
+            roll < goalChance + opponentChance -> {
+                awayGoals++
+                events += LiveMatchEvent(minute, "GOAL_AWAY", "$minute' GOL! ${match.opponent}.")
+            }
+            random.nextDouble() < 0.0018 -> {
+                homeReds++
+                events += LiveMatchEvent(minute, "RED_HOME", "$minute' Expulsão para ${team.clubName}.")
+            }
+            random.nextDouble() < 0.0018 -> {
+                awayReds++
+                events += LiveMatchEvent(minute, "RED_AWAY", "$minute' Expulsão para ${match.opponent}.")
+            }
+            random.nextDouble() < 0.018 -> events += LiveMatchEvent(minute, "YELLOW", "$minute' Cartão amarelo.")
+            random.nextDouble() < (0.004 + team.pressingIntensity / 10000.0) ->
+                events += LiveMatchEvent(minute, "INJURY", "$minute' Atendimento médico para ${team.clubName}.")
+        }
+        return match.copy(minute = minute, homeGoals = homeGoals, awayGoals = awayGoals,
+            homeRedCards = homeReds, awayRedCards = awayReds, events = events,
+            seed = match.seed + 1, finished = minute >= 90)
+    }
+
+    fun scoreLabel(match: LiveMatchState, clubName: String): String =
+        if (match.home) "$clubName ${match.homeGoals} x ${match.awayGoals} ${match.opponent}"
+        else "$clubName ${match.awayGoals} x ${match.homeGoals} ${match.opponent}"
+}
