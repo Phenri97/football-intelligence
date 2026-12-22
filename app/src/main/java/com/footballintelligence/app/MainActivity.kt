@@ -127,7 +127,7 @@ fun FootballIntelligenceApp() {
     var fastMatch by remember { mutableStateOf(false) }
     var tacticalPause by remember { mutableStateOf(false) }
     var pauseReason by remember { mutableStateOf("") }
-    var substitutionCount by remember { mutableIntStateOf(0) }
+    var substitutionCount by remember { mutableIntStateOf(state.activeMatch?.substitutionsUsed ?: 0) }
     var selectedCompetition by remember(state.importedCompetitions) { mutableStateOf(state.importedCompetitions.firstOrNull().orEmpty()) }
     var competitionMenu by remember { mutableStateOf(false) }
     val sound = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }
@@ -422,6 +422,8 @@ fun FootballIntelligenceApp() {
                                         state = state.copy(startingLineup = revised)
                                         pendingMatchState = pendingMatchState?.copy(startingLineup = revised)
                                         substitutionCount++
+                                        liveMatch = liveMatch?.copy(substitutionsUsed = substitutionCount)
+                                        state = state.copy(activeMatch = liveMatch)
                                         notice = "Substituição: ${outgoing.name} por ${incoming.name}."
                                     }) { Text("SUBSTITUIR ${outgoing.name} POR ${incoming.name}") }
                                 }
