@@ -74,7 +74,7 @@ fun FootballIntelligenceApp() {
                     Box {
                         Icon(Icons.Default.Apps, null)
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                            listOf("Liga","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base").forEach { destination ->
+                            listOf("Escalação","Liga","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base").forEach { destination ->
                                 DropdownMenuItem(text = { Text(destination) }, onClick = { tab = destination; moreMenu = false })
                             }
                         }
@@ -172,10 +172,56 @@ fun FootballIntelligenceApp() {
                             }
                         }
                     }
+                    "Escalação" -> {
+                        item { CardBlock {
+                            Text("CENTRAL DE ESCALAÇÃO", color = green, fontWeight = FontWeight.Bold)
+                            Text("Escolha quem começa. Atletas lesionados, suspensos ou com condição abaixo de 40 não podem iniciar; vagas restantes são completadas automaticamente.", color = muted, fontSize = 12.sp)
+                            Text("Titulares escolhidos: ${state.startingLineup.size.coerceAtMost(11)}/11", color = Color.White, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = {
+                                    val best = state.players.filter { it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0 }
+                                        .sortedByDescending { it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0) }
+                                        .take(11).map { it.name }
+                                    val result = state.setStartingLineup(best); state = result.first; notice = "Escalação automática definida."
+                                }) { Text("ESCALAR MELHORES") }
+                                OutlinedButton(onClick = { state = state.copy(startingLineup = emptyList()); notice = "Seleção manual limpa; escalação automática será usada." }) { Text("AUTOMÁTICA") }
+                            }
+                        } }
+                        items(state.players) { player ->
+                            val chosen = player.name in state.startingLineup
+                            val unavailable = player.fitness < 40 || player.injuryDays > 0 || player.suspensionMatches > 0
+                            CardBlock {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(player.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                        Text("${player.position} • OVR ${player.rating} • Condição ${player.fitness}%", color = muted, fontSize = 11.sp)
+                                        if (player.injuryDays > 0) Text("Lesionado: ${player.injuryDays} dias", color = Color(0xFFFFA58D), fontSize = 10.sp)
+                                        else if (player.suspensionMatches > 0) Text("Suspenso: ${player.suspensionMatches} partida(s)", color = Color(0xFFFFA58D), fontSize = 10.sp)
+                                        else if (player.fitness < 40) Text("Condição física insuficiente", color = gold, fontSize = 10.sp)
+                                    }
+                                    OutlinedButton(enabled = !unavailable && (chosen || state.startingLineup.size < 11), onClick = {
+                                        val next = if (chosen) state.startingLineup - player.name else state.startingLineup + player.name
+                                        val result = state.setStartingLineup(next); state = result.first; notice = result.second
+                                    }) { Text(if (chosen) "TITULAR" else "ESCALAR") }
+                                }
+                            }
+                        }
+                    }
                     "Elenco" -> {
                         item { Text("ELENCO PROFISSIONAL", color = green, fontWeight = FontWeight.Bold) }
                         item { Text("Jogadores demonstrativos, não elencos reais licenciados.", color = muted, fontSize = 12.sp) }
                         items(state.players) { PlayerCard(it) { selectedPlayer = it } }
+                        item { SectionHeading("CONTRATOS E SALÁRIOS", "Renove atletas e acompanhe o compromisso mensal") }
+                        items(state.players) { player ->
+                            CardBlock {
+                                Text(player.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Salário: ${money(player.monthlyWage)}/mês • Contrato: ${player.contractMonths} meses", color = muted, fontSize = 12.sp)
+                                Button(onClick = {
+                                    val result = state.renewPlayerContract(player.name, (player.monthlyWage * 1.10).toLong(), 24)
+                                    state = result.first; notice = result.second
+                                }) { Text("OFERECER RENOVAÇÃO (+10%)") }
+                            }
+                        }
                     }
                     "Base" -> {
                         item { CardBlock {
