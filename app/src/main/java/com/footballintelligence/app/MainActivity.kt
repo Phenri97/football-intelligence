@@ -845,6 +845,12 @@ fun FootballIntelligenceApp() {
                                     Button(onClick = { state = state.copy(activeCompetitionId = id) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.activeCompetitionId == id) green else surfaceAlt, contentColor = if (state.activeCompetitionId == id) bg else Color.White)) { Text(label) }
                                 }
                             }
+                            val nextClubFixture = state.careerFixtures.filter {
+                                !it.played && (it.home == state.clubName || it.away == state.clubName)
+                            }.minByOrNull { it.matchDay }
+                            if (nextClubFixture != null && nextClubFixture.competitionId != state.activeCompetitionId) {
+                                Text("Sua próxima partida é da ${CareerSeasonEngine.rules[nextClubFixture.competitionId]?.name ?: nextClubFixture.competitionId}. Selecione essa competição para continuar.", color = gold, fontSize = 11.sp)
+                            }
                             val rules = CareerSeasonEngine.rules[state.activeCompetitionId]
                             Text(rules?.name ?: "Competição", color = Color.White, fontWeight = FontWeight.Bold)
                             Text(rules?.format ?: "", color = green, fontSize = 11.sp)
