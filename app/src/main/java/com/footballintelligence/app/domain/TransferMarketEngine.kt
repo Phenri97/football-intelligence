@@ -21,9 +21,15 @@ object TransferMarketEngine {
             transferHistory = state.transferHistory + TransferOffer("BID-$index", bid.playerName, bid.buyingClub, bid.fee, "RECUSADA")) to "Você recusou a proposta por ${bid.playerName}."
         val player = state.players.firstOrNull { it.name == bid.playerName } ?: return state to "O jogador não está mais no elenco."
         if (state.players.size <= 1) return state to "O elenco precisa manter pelo menos um jogador."
-        val updated = state.copy(players = state.players - player, cash = state.cash + bid.fee, totalRevenue = state.totalRevenue + bid.fee,
+        val updated = state.copy(
+            players = state.players - player,
+            startingLineup = state.startingLineup - player.name,
+            monthlyWageBill = (state.monthlyWageBill - player.monthlyWage).coerceAtLeast(0),
+            cash = state.cash + bid.fee,
+            totalRevenue = state.totalRevenue + bid.fee,
             incomingBids = state.incomingBids.filterIndexed { i, _ -> i != index },
-            transferHistory = state.transferHistory + TransferOffer("BID-$index", player.name, bid.buyingClub, bid.fee, "VENDIDO"))
+            transferHistory = state.transferHistory + TransferOffer("BID-$index", player.name, bid.buyingClub, bid.fee, "VENDIDO")
+        )
         return updated to "${player.name} vendido ao ${bid.buyingClub} por R$ ${bid.fee}."
     }
 }
