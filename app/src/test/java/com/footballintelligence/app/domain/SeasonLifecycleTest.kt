@@ -89,4 +89,16 @@ class SeasonLifecycleTest {
         )
         assertTrue(CareerSeasonEngine.isSeasonComplete(state))
     }
+
+    @Test
+    fun legacyCareerWithoutCupCanStillFinishLeagueSeason() {
+        val club = "Legacy FC"
+        val state = AlphaGameState.initial().copy(
+            clubName = club,
+            careerStarted = true,
+            careerDivision = "B",
+            careerFixtures = completedLeague(club, "B", true)
+        )
+        assertTrue(CareerSeasonEngine.isSeasonComplete(state))
+    }
 }
