@@ -55,6 +55,7 @@ fun FootballIntelligenceApp() {
     LaunchedEffect(state) { GameStateStore.save(context, state) }
     var tab by remember { mutableStateOf("Início") }
     var moreMenu by remember { mutableStateOf(false) }
+    var selectedPlayer by remember { mutableStateOf<Player?>(null) }
     var notice by remember { mutableStateOf("Carreira local carregada. Elenco demonstrativo.") }
     var syncing by remember { mutableStateOf(false) }
     var offer by remember { mutableStateOf("3200000") }
@@ -174,7 +175,7 @@ fun FootballIntelligenceApp() {
                     "Elenco" -> {
                         item { Text("ELENCO PROFISSIONAL", color = green, fontWeight = FontWeight.Bold) }
                         item { Text("Jogadores demonstrativos, não elencos reais licenciados.", color = muted, fontSize = 12.sp) }
-                        items(state.players) { PlayerCard(it) }
+                        items(state.players) { PlayerCard(it) { selectedPlayer = it } }
                     }
                     "Base" -> {
                         item { CardBlock {
@@ -185,7 +186,7 @@ fun FootballIntelligenceApp() {
                                 OutlinedButton(onClick = { state = state.trainAcademy(); notice = "Treino concluído." }) { Text("TREINAR") }
                             }
                         } }
-                        items(state.youth) { PlayerCard(it) }
+                        items(state.youth) { PlayerCard(it) { selectedPlayer = it } }
                     }
                     "Mercado" -> {
                         item { CardBlock {
@@ -456,6 +457,40 @@ fun FootballIntelligenceApp() {
             }
         }
     }
+    selectedPlayer?.let { player ->
+        AlertDialog(
+            onDismissRequest = { selectedPlayer = null },
+            containerColor = panel,
+            title = { Text(player.name, color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("${player.position} • ${player.age} anos", color = muted)
+                        Text("OVR ${player.rating}", color = green, fontWeight = FontWeight.Black)
+                    }
+                    PlayerAttribute("Técnica geral", player.rating)
+                    PlayerAttribute("Potencial", player.potential)
+                    PlayerAttribute("Condição física", player.fitness)
+                    PlayerAttribute("Moral", player.morale)
+                    Text("Valor estimado: ${money(player.marketValue)}", color = gold, fontSize = 12.sp)
+                    if (player.injuryDays > 0) Text("Departamento médico: ${player.injuryDays} dias", color = Color(0xFFFFA58D))
+                    else Text("Status médico: apto", color = green, fontSize = 12.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { selectedPlayer = null }) { Text("FECHAR") } }
+        )
+    }
+}
+
+@Composable
+private fun PlayerAttribute(label: String, value: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = muted, fontSize = 11.sp)
+            Text("$value/100", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        }
+        LinearProgressIndicator(progress = { value.coerceIn(0,100) / 100f }, modifier = Modifier.fillMaxWidth(), color = if (value < 50) gold else green, trackColor = line)
+    }
 }
 
 @Composable
@@ -475,11 +510,25 @@ private fun CardBlock(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 @Composable
-private fun PlayerCard(player: Player) {
-    CardBlock {
-        Text(player.name, color=Color.White, fontWeight=FontWeight.Bold)
-        Text("${player.position} • ${player.age} anos • condição ${player.fitness}%", color=muted, fontSize=12.sp)
-        Text("OVR ${player.rating} • Potencial ${player.potential}", color=green)
+private fun PlayerCard(player: Player, onClick: () -> Unit) {
+    Surface(color = panel, shape = MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, line), onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(color = surfaceAlt, shape = MaterialTheme.shapes.medium, modifier = Modifier.size(54.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(player.rating.toString(), color = if (player.rating >= 70) gold else green, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                        Text(player.position, color = muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(player.name, color=Color.White, fontWeight=FontWeight.Bold)
+                Text("${player.age} anos • Potencial ${player.potential}", color=muted, fontSize=11.sp)
+                LinearProgressIndicator(progress = { player.fitness.coerceIn(0,100) / 100f }, modifier = Modifier.fillMaxWidth(), color = green, trackColor = line)
+                Text("Condição física ${player.fitness}%  •  Moral ${player.morale}%", color=muted, fontSize=9.sp)
+            }
+            Icon(Icons.Default.Groups, contentDescription = "Detalhes do atleta", tint = muted)
+        }
     }
 }
 @Composable
