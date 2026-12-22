@@ -129,6 +129,21 @@ fun FootballIntelligenceApp() {
                                 Button(onClick={ val result=state.makeOffer(listing.id,value.toLongOrNull()?:0L); state=result.first; notice=result.second }) { Text("ENVIAR PROPOSTA") }
                             }
                         }
+                        item { CardBlock {
+                            Text("PROPOSTAS RECEBIDAS PELO ELENCO", color = green, fontWeight = FontWeight.Bold)
+                            Text("Outros clubes podem tentar contratar seus jogadores. Avalie o valor esportivo e financeiro antes de aceitar.", color = muted, fontSize = 12.sp)
+                            Button(onClick = { state = TransferMarketEngine.generateBids(state); notice = if (state.incomingBids.isEmpty()) "Nenhuma proposta recebida nesta janela." else "Novas propostas chegaram ao clube." }) { Text("CONSULTAR PROPOSTAS") }
+                        } }
+                        items(state.incomingBids) { bid ->
+                            CardBlock {
+                                Text(bid.playerName, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Interessado: ${bid.buyingClub} • Oferta: ${money(bid.fee)}", color = muted)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = { val index = state.incomingBids.indexOf(bid); val r = TransferMarketEngine.resolveBid(state,index,true); state = r.first; notice = r.second }) { Text("ACEITAR") }
+                                    OutlinedButton(onClick = { val index = state.incomingBids.indexOf(bid); val r = TransferMarketEngine.resolveBid(state,index,false); state = r.first; notice = r.second }) { Text("RECUSAR") }
+                                }
+                            }
+                        }
                         item { Text("Histórico", color = green, fontWeight = FontWeight.Bold) }
                         items(state.transferHistory) { Text("${it.playerName} • ${it.status} • ${money(it.offeredFee)}", color = muted) }
                     }
