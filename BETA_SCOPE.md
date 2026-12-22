@@ -109,3 +109,13 @@ A ordem abaixo preserva o escopo aprovado e evita abrir sistemas paralelos antes
 - 446 nomes vazios permanecem sem nome; 16 clubes sem escudo continuam sem imagem. A base não contém retratos individuais de jogadores nem árbitros.
 - Fonte: pacote comunitário Brasfoot Next v26, CC BY-SA 4.0. Preservar atribuição e compartilhar adaptações sob a mesma licença; marcas e escudos de terceiros podem ter direitos adicionais.
 - Importação não significa que o banco tenha sido validado no Brasfoot Mobile. Não copiar código, telas, ícones proprietários ou recursos do APK comercial; usar o jogo apenas como referência funcional/UX.
+
+
+## Referência funcional do Brasfoot 26/27 — revisão do APK anexado
+
+- Revisão estática registrada em `BRASFOOT_APK_REVIEW.md`.
+- O APK revela módulos próprios de calendário, resultados, classificação, campeões, histórico, convocação, perfil/edição de atleta, ranking de técnicos, táticas salvas, estádio, finanças, juniores, fim de temporada e saves.
+- O APK também contém extensos recursos de nomes por país e arquivos binários de clubes; não foram copiados para evitar reutilização de conteúdo proprietário sem licença verificada.
+- O Football Intelligence adotou nesta etapa: estatísticas de carreira dos atletas, marcadores/assistentes nas partidas, perfis estatísticos e rankings de artilheiros/assistências/média.
+- Os números passam a ser calculados pelo motor do Football Intelligence; não são estatísticas oficiais nem importadas do Brasfoot.
+- Próximas oportunidades: histórico e palmarés de clube/treinador, encerramento anual, presets táticos, convocações, competições continentais, gestão detalhada de estádio e slots de save.
