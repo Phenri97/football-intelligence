@@ -49,7 +49,22 @@ object CareerSeasonEngine {
     fun opponentStrength(name: String): Double = clubs.firstOrNull { it.name == name }?.strength?.toDouble() ?: 65.0
     fun recordResult(state: AlphaGameState, fixture: CareerFixture, homeGoals: Int, awayGoals: Int): AlphaGameState {
         val revised = state.careerFixtures.map { if (it == fixture) it.copy(homeGoals = homeGoals, awayGoals = awayGoals) else it }
-        return state.copy(careerFixtures = revised, seasonWeek = maxOf(state.seasonWeek, fixture.matchDay + 1))
+        var progressed = revised.toMutableList()
+        if (fixture.competitionId == "cup") {
+            val sameRound = progressed.filter { it.competitionId == "cup" && it.round == fixture.round }
+            if (sameRound.all { it.played }) {
+                val winners = sameRound.map { if ((it.homeGoals ?: 0) > (it.awayGoals ?: 0)) it.home else it.away }
+                if (winners.size > 1) {
+                    val nextRound = fixture.round + 1
+                    if (progressed.none { it.competitionId == "cup" && it.round == nextRound }) {
+                        winners.chunked(2).filter { it.size == 2 }.forEachIndexed { index, pair ->
+                            progressed += CareerFixture("cup", nextRound, fixture.matchDay + 2, pair[0], pair[1])
+                        }
+                    }
+                }
+            }
+        }
+        return state.copy(careerFixtures = progressed, seasonWeek = maxOf(state.seasonWeek, fixture.matchDay + 1))
     }
     fun table(state: AlphaGameState, competitionId: String): List<LeagueStanding> {
         val rows = state.careerFixtures.filter { it.competitionId == competitionId && it.played }
