@@ -454,80 +454,124 @@ fun FootballIntelligenceApp() {
                         items(state.youth) { PlayerCard(it) { selectedPlayer = it } }
                     }
                     "Mercado" -> {
-                        item { CardBlock {
-                            Text("MERCADO DE TRANSFERÊNCIAS", color = green, fontWeight = FontWeight.Bold)
-                            Text("Compare custo inicial, salário e compromisso mensal antes de fechar negócio.", color = muted, fontSize = 12.sp)
-                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                listOf("COMPRAR", "LIVRES", "EMPRÉSTIMOS", "VENDAS").forEach { section ->
-                                    FilterChip(selected = marketSection == section, onClick = { marketSection = section }, label = { Text(section, fontSize = 10.sp) })
+                        item {
+                            CardBlock {
+                                Text("MERCADO DE TRANSFERÊNCIAS", color = green, fontWeight = FontWeight.Bold)
+                                Text("Compare custo inicial, salário e compromisso mensal antes de fechar negócio.", color = muted, fontSize = 12.sp)
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("COMPRAR", "LIVRES", "EMPRÉSTIMOS", "VENDAS").forEach { section ->
+                                        FilterChip(
+                                            selected = marketSection == section,
+                                            onClick = { marketSection = section },
+                                            label = { Text(section, fontSize = 10.sp) }
+                                        )
+                                    }
                                 }
                             }
-                        } }
-                        if (marketSection == "COMPRAR") {
-items(state.availableListings()) { listing ->
-                            CardBlock {
-                                Text(listing.player.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("${listing.player.position} • ${listing.player.age} anos • OVR ${listing.player.rating} • potencial ${listing.player.potential}", color = muted)
-                                Text("Clube: ${listing.sellingClub} • Pedido: ${money(listing.askingPrice)}", color = muted)
-                                var value by remember(listing.id) { mutableStateOf(listing.askingPrice.toString()) }
-                                OutlinedTextField(value=value,onValueChange={v->if(v.all{it.isDigit()})value=v},label={Text("Proposta em R$")})
-                                Button(onClick={ val result=state.makeOffer(listing.id,value.toLongOrNull()?:0L); state=result.first; notice=result.second }) { Text("ENVIAR PROPOSTA") }
-                            }
                         }
-                        item { Text("Histórico de negociações", color = green, fontWeight = FontWeight.Bold) }
-                        items(state.transferHistory) { Text("${it.playerName} • ${it.status} • ${money(it.offeredFee)}", color = muted) }
-                    }
+                        if (marketSection == "COMPRAR") {
+                            items(state.availableListings()) { listing ->
+                                CardBlock {
+                                    Text(listing.player.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("${listing.player.position} • ${listing.player.age} anos • OVR ${listing.player.rating} • potencial ${listing.player.potential}", color = muted)
+                                    Text("Clube: ${listing.sellingClub} • Pedido: ${money(listing.askingPrice)}", color = muted)
+                                    var value by remember(listing.id) { mutableStateOf(listing.askingPrice.toString()) }
+                                    OutlinedTextField(
+                                        value = value,
+                                        onValueChange = { newValue -> if (newValue.all { it.isDigit() }) value = newValue },
+                                        label = { Text("Proposta em R$") }
+                                    )
+                                    Button(onClick = {
+                                        val result = state.makeOffer(listing.id, value.toLongOrNull() ?: 0L)
+                                        state = result.first
+                                        notice = result.second
+                                    }) { Text("ENVIAR PROPOSTA") }
+                                }
+                            }
+                            item { Text("Histórico de negociações", color = green, fontWeight = FontWeight.Bold) }
+                            items(state.transferHistory) { transfer ->
+                                Text("${transfer.playerName} • ${transfer.status} • ${money(transfer.offeredFee)}", color = muted)
+                            }
                         }
                         if (marketSection == "LIVRES") {
-                        item { CardBlock {
-                            Text("AGENTES LIVRES", color = green, fontWeight = FontWeight.Bold)
-                            Text("Contratações sem taxa de transferência. O clube assume salário, luvas e compromisso contratual.", color = muted, fontSize = 12.sp)
-                        } }
-                        items(state.availableFreeAgents()) { freeAgent ->
-                            CardBlock {
-                                Text(freeAgent.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("${freeAgent.position} • ${freeAgent.age} anos • OVR ${freeAgent.rating} • ${money(freeAgent.monthlyWage)}/mês", color = muted)
-                                Button(onClick = { val result = state.signFreeAgent(freeAgent.name); state = result.first; notice = result.second }) { Text("CONTRATAR") }
+                            item {
+                                CardBlock {
+                                    Text("AGENTES LIVRES", color = green, fontWeight = FontWeight.Bold)
+                                    Text("Contratações sem taxa de transferência. O clube assume salário, luvas e compromisso contratual.", color = muted, fontSize = 12.sp)
+                                }
                             }
-                        }
+                            items(state.availableFreeAgents()) { freeAgent ->
+                                CardBlock {
+                                    Text(freeAgent.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("${freeAgent.position} • ${freeAgent.age} anos • OVR ${freeAgent.rating} • ${money(freeAgent.monthlyWage)}/mês", color = muted)
+                                    Button(onClick = {
+                                        val result = state.signFreeAgent(freeAgent.name)
+                                        state = result.first
+                                        notice = result.second
+                                    }) { Text("CONTRATAR") }
+                                }
+                            }
                         }
                         if (marketSection == "EMPRÉSTIMOS") {
-                        item { CardBlock {
-                            Text("EMPRÉSTIMOS", color = green, fontWeight = FontWeight.Bold)
-                            Text("Taxa mensal estimada em 35% do salário, prazo de 12 meses e opção de compra.", color = muted, fontSize = 12.sp)
-                        } }
-                        items(state.availableListings()) { loanListing ->
-                            CardBlock {
-                                Text(loanListing.player.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("Origem: ${loanListing.sellingClub} • Taxa mensal: ${money((loanListing.player.monthlyWage * 0.35).toLong().coerceAtLeast(5_000L))}", color = muted)
-                                Button(onClick = { val result = state.takePlayerOnLoan(loanListing.player.name); state = result.first; notice = result.second }) { Text("SOLICITAR EMPRÉSTIMO") }
-                            }
-                        }
-                        if (state.loanedPlayers.isNotEmpty()) {
-                            item { CardBlock {
-                                Text("ATLETAS EMPRESTADOS", color = green, fontWeight = FontWeight.Bold)
-                                state.loanedPlayers.forEach { loan ->
-                                    Text("${loan.player.name} • ${loan.parentClub} • ${loan.monthsRemaining} meses • opção ${loan.purchaseOption?.let { money(it) } ?: "não disponível"}", color = Color.White, fontSize = 12.sp)
+                            item {
+                                CardBlock {
+                                    Text("EMPRÉSTIMOS", color = green, fontWeight = FontWeight.Bold)
+                                    Text("Taxa mensal estimada em 35% do salário, prazo de 12 meses e opção de compra.", color = muted, fontSize = 12.sp)
                                 }
-                            } }
-                        }
+                            }
+                            items(state.availableListings()) { loanListing ->
+                                CardBlock {
+                                    Text(loanListing.player.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("Origem: ${loanListing.sellingClub} • Taxa mensal: ${money((loanListing.player.monthlyWage * 0.35).toLong().coerceAtLeast(5_000L))}", color = muted)
+                                    Button(onClick = {
+                                        val result = state.takePlayerOnLoan(loanListing.player.name)
+                                        state = result.first
+                                        notice = result.second
+                                    }) { Text("SOLICITAR EMPRÉSTIMO") }
+                                }
+                            }
+                            if (state.loanedPlayers.isNotEmpty()) {
+                                item {
+                                    CardBlock {
+                                        Text("ATLETAS EMPRESTADOS", color = green, fontWeight = FontWeight.Bold)
+                                        state.loanedPlayers.forEach { loan ->
+                                            Text("${loan.player.name} • ${loan.parentClub} • ${loan.monthsRemaining} meses • opção ${loan.purchaseOption?.let { money(it) } ?: "não disponível"}", color = Color.White, fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                            }
                         }
                         if (marketSection == "VENDAS") {
-                        item { CardBlock {
-                            Text("PROPOSTAS RECEBIDAS PELO ELENCO", color = green, fontWeight = FontWeight.Bold)
-                            Text("Outros clubes podem tentar contratar seus jogadores. Avalie o valor esportivo e financeiro antes de aceitar.", color = muted, fontSize = 12.sp)
-                            Button(onClick = { state = TransferMarketEngine.generateBids(state); notice = if (state.incomingBids.isEmpty()) "Nenhuma proposta recebida nesta janela." else "Novas propostas chegaram ao clube." }) { Text("CONSULTAR PROPOSTAS") }
-                        } }
-                        items(state.incomingBids) { bid ->
-                            CardBlock {
-                                Text(bid.playerName, color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("Interessado: ${bid.buyingClub} • Oferta: ${money(bid.fee)}", color = muted)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { val index = state.incomingBids.indexOf(bid); val r = TransferMarketEngine.resolveBid(state,index,true); state = r.first; notice = r.second }) { Text("ACEITAR") }
-                                    OutlinedButton(onClick = { val index = state.incomingBids.indexOf(bid); val r = TransferMarketEngine.resolveBid(state,index,false); state = r.first; notice = r.second }) { Text("RECUSAR") }
+                            item {
+                                CardBlock {
+                                    Text("PROPOSTAS RECEBIDAS PELO ELENCO", color = green, fontWeight = FontWeight.Bold)
+                                    Text("Outros clubes podem tentar contratar seus jogadores. Avalie o valor esportivo e financeiro antes de aceitar.", color = muted, fontSize = 12.sp)
+                                    Button(onClick = {
+                                        state = TransferMarketEngine.generateBids(state)
+                                        notice = if (state.incomingBids.isEmpty()) "Nenhuma proposta recebida nesta janela." else "Novas propostas chegaram ao clube."
+                                    }) { Text("CONSULTAR PROPOSTAS") }
                                 }
                             }
-                        }
+                            items(state.incomingBids) { bid ->
+                                CardBlock {
+                                    Text(bid.playerName, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("Interessado: ${bid.buyingClub} • Oferta: ${money(bid.fee)}", color = muted)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = {
+                                            val index = state.incomingBids.indexOf(bid)
+                                            val result = TransferMarketEngine.resolveBid(state, index, true)
+                                            state = result.first
+                                            notice = result.second
+                                        }) { Text("ACEITAR") }
+                                        OutlinedButton(onClick = {
+                                            val index = state.incomingBids.indexOf(bid)
+                                            val result = TransferMarketEngine.resolveBid(state, index, false)
+                                            state = result.first
+                                            notice = result.second
+                                        }) { Text("RECUSAR") }
+                                    }
+                                }
+                            }
                         }
                     }
                     "Clube" -> {
