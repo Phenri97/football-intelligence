@@ -1,0 +1,92 @@
+package com.footballintelligence.app.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SeasonLifecycleTest {
+    private fun completedLeague(club: String, division: String, winForClub: Boolean): List<CareerFixture> =
+        CareerSeasonEngine.createLeague(club, division).map { fixture ->
+            when {
+                fixture.home == club && winForClub -> fixture.copy(homeGoals = 2, awayGoals = 0)
+                fixture.away == club && winForClub -> fixture.copy(homeGoals = 0, awayGoals = 2)
+                fixture.home == club -> fixture.copy(homeGoals = 0, awayGoals = 2)
+                fixture.away == club -> fixture.copy(homeGoals = 2, awayGoals = 0)
+                else -> fixture.copy(homeGoals = 0, awayGoals = 0)
+            }
+        }
+
+    private fun completedUserCup(club: String, division: String): List<CareerFixture> =
+        CareerSeasonEngine.createCup(club, division).map { fixture ->
+            if (fixture.home == club) fixture.copy(homeGoals = 2, awayGoals = 0)
+            else if (fixture.away == club) fixture.copy(homeGoals = 0, awayGoals = 2)
+            else fixture
+        }
+
+    @Test
+    fun incompleteSeasonCannotBeClosed() {
+        val state = AlphaGameState.initial().copy(
+            clubName = "Promoted FC",
+            careerStarted = true,
+            careerDivision = "B",
+            careerFixtures = CareerSeasonEngine.createLeague("Promoted FC", "B") +
+                CareerSeasonEngine.createCup("Promoted FC", "B")
+        )
+        assertFalse(CareerSeasonEngine.isSeasonComplete(state))
+        assertEquals(state, CareerSeasonEngine.finishSeason(state).first)
+    }
+
+    @Test
+    fun topFourInSerieBPromotesAndStartsNewSeason() {
+        val club = "Promoted FC"
+        val player = Player("Jogador Histórico", "ATA", 70, 25, appearances = 10, goals = 4, careerAppearances = 40, careerGoals = 20)
+        val state = AlphaGameState.initial().copy(
+            clubName = club, careerStarted = true, careerDivision = "B", seasonYear = 2027,
+            players = listOf(player),
+            careerFixtures = completedLeague(club, "B", true) + completedUserCup(club, "B")
+        )
+
+        assertTrue(CareerSeasonEngine.isSeasonComplete(state))
+        val updated = CareerSeasonEngine.finishSeason(state).first
+
+        assertEquals("A", updated.careerDivision)
+        assertEquals(2028, updated.seasonYear)
+        assertEquals(0, updated.played)
+        assertEquals(0, updated.points)
+        assertEquals(380, updated.careerFixtures.count { it.competitionId == "league" })
+        assertEquals(4, updated.careerFixtures.count { it.competitionId == "cup" })
+        assertEquals(0, updated.players.first().appearances)
+        assertEquals(0, updated.players.first().goals)
+        assertEquals(40, updated.players.first().careerAppearances)
+        assertEquals(20, updated.players.first().careerGoals)
+    }
+
+    @Test
+    fun bottomTwoInSerieAAreRelegatedToSerieB() {
+        val club = "Relegated FC"
+        val state = AlphaGameState.initial().copy(
+            clubName = club, careerStarted = true, careerDivision = "A",
+            careerFixtures = completedLeague(club, "A", false) + completedUserCup(club, "A")
+        )
+        val updated = CareerSeasonEngine.finishSeason(state).first
+        assertEquals("B", updated.careerDivision)
+        assertEquals(380, updated.careerFixtures.count { it.competitionId == "league" })
+    }
+
+    @Test
+    fun cupIsCompleteForCareerWhenManagedClubIsEliminated() {
+        val club = "Eliminated FC"
+        val league = completedLeague(club, "D", true)
+        val cup = CareerSeasonEngine.createCup(club, "D").map { fixture ->
+            if (fixture.home == club) fixture.copy(homeGoals = 0, awayGoals = 1)
+            else if (fixture.away == club) fixture.copy(homeGoals = 1, awayGoals = 0)
+            else fixture
+        }
+        val state = AlphaGameState.initial().copy(
+            clubName = club, careerStarted = true, careerDivision = "D",
+            careerFixtures = league + cup
+        )
+        assertTrue(CareerSeasonEngine.isSeasonComplete(state))
+    }
+}
