@@ -59,6 +59,7 @@ fun FootballIntelligenceApp() {
     var selectedPlayer by remember { mutableStateOf<Player?>(null) }
     var squadPositionFilter by remember { mutableStateOf("TODOS") }
     var squadSort by remember { mutableStateOf("OVR") }
+    var marketSection by remember { mutableStateOf("COMPRAR") }
     var notice by remember { mutableStateOf("Carreira local carregada. Elenco demonstrativo.") }
     var syncing by remember { mutableStateOf(false) }
     var managerDraft by remember { mutableStateOf("Treinador da casa") }
@@ -455,9 +456,15 @@ fun FootballIntelligenceApp() {
                     "Mercado" -> {
                         item { CardBlock {
                             Text("MERCADO DE TRANSFERÊNCIAS", color = green, fontWeight = FontWeight.Bold)
-                            Text("Jogadores de demonstração gerados pelo jogo.", color = muted)
+                            Text("Compare custo inicial, salário e compromisso mensal antes de fechar negócio.", color = muted, fontSize = 12.sp)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("COMPRAR", "LIVRES", "EMPRÉSTIMOS", "VENDAS").forEach { section ->
+                                    FilterChip(selected = marketSection == section, onClick = { marketSection = section }, label = { Text(section, fontSize = 10.sp) })
+                                }
+                            }
                         } }
-                        items(state.availableListings()) { listing ->
+                        if (marketSection == "COMPRAR") {
+items(state.availableListings()) { listing ->
                             CardBlock {
                                 Text(listing.player.name, color = Color.White, fontWeight = FontWeight.Bold)
                                 Text("${listing.player.position} • ${listing.player.age} anos • OVR ${listing.player.rating} • potencial ${listing.player.potential}", color = muted)
@@ -467,6 +474,11 @@ fun FootballIntelligenceApp() {
                                 Button(onClick={ val result=state.makeOffer(listing.id,value.toLongOrNull()?:0L); state=result.first; notice=result.second }) { Text("ENVIAR PROPOSTA") }
                             }
                         }
+                        item { Text("Histórico de negociações", color = green, fontWeight = FontWeight.Bold) }
+                        items(state.transferHistory) { Text("${it.playerName} • ${it.status} • ${money(it.offeredFee)}", color = muted) }
+                    }
+                        }
+                        if (marketSection == "LIVRES") {
                         item { CardBlock {
                             Text("AGENTES LIVRES", color = green, fontWeight = FontWeight.Bold)
                             Text("Contratações sem taxa de transferência. O clube assume salário, luvas e compromisso contratual.", color = muted, fontSize = 12.sp)
@@ -478,6 +490,8 @@ fun FootballIntelligenceApp() {
                                 Button(onClick = { val result = state.signFreeAgent(freeAgent.name); state = result.first; notice = result.second }) { Text("CONTRATAR") }
                             }
                         }
+                        }
+                        if (marketSection == "EMPRÉSTIMOS") {
                         item { CardBlock {
                             Text("EMPRÉSTIMOS", color = green, fontWeight = FontWeight.Bold)
                             Text("Taxa mensal estimada em 35% do salário, prazo de 12 meses e opção de compra.", color = muted, fontSize = 12.sp)
@@ -497,6 +511,8 @@ fun FootballIntelligenceApp() {
                                 }
                             } }
                         }
+                        }
+                        if (marketSection == "VENDAS") {
                         item { CardBlock {
                             Text("PROPOSTAS RECEBIDAS PELO ELENCO", color = green, fontWeight = FontWeight.Bold)
                             Text("Outros clubes podem tentar contratar seus jogadores. Avalie o valor esportivo e financeiro antes de aceitar.", color = muted, fontSize = 12.sp)
@@ -512,8 +528,7 @@ fun FootballIntelligenceApp() {
                                 }
                             }
                         }
-                        item { Text("Histórico", color = green, fontWeight = FontWeight.Bold) }
-                        items(state.transferHistory) { Text("${it.playerName} • ${it.status} • ${money(it.offeredFee)}", color = muted) }
+                        }
                     }
                     "Clube" -> {
                         item { CardBlock {
