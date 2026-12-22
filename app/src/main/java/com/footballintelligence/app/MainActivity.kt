@@ -74,7 +74,9 @@ fun FootballIntelligenceApp() {
     var marketSection by remember { mutableStateOf("COMPRAR") }
     var notice by remember { mutableStateOf("Carreira local carregada. Elenco demonstrativo.") }
     var syncing by remember { mutableStateOf(false) }
-    var footballDatabase by remember { mutableStateOf<FootballDatabaseSnapshot?>(null) }\n    var databaseLoading by remember { mutableStateOf(true) }\n    LaunchedEffect(Unit) { footballDatabase = withContext(Dispatchers.IO) { FootballDatabaseRepository.load(context) }; databaseLoading = false }
+    var footballDatabase by remember { mutableStateOf<FootballDatabaseSnapshot?>(null) }
+    var databaseLoading by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { footballDatabase = withContext(Dispatchers.IO) { FootballDatabaseRepository.load(context) }; databaseLoading = false }
     var databaseSection by remember { mutableStateOf("CLUBES") }
     var databaseSearch by remember { mutableStateOf("") }
     var selectedDatabaseTeam by remember { mutableStateOf<DatabaseTeam?>(null) }
