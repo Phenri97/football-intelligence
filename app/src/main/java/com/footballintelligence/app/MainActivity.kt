@@ -146,7 +146,9 @@ fun FootballIntelligenceApp() {
             val tacticalState = pendingMatchState ?: state
             val advanced = ReactiveMatchEngine.advance(before, tacticalState)
             liveMatch = advanced
-            state = state.copy(activeMatch = advanced)
+            // Never persist a finished live match as an intermediate state. The final
+            // career result, player stats and activeMatch=null are committed together below.
+            if (!advanced.finished) state = state.copy(activeMatch = advanced)
             matchMinute = advanced.minute
             val latestEvent = advanced.events.lastOrNull()?.takeIf { it.minute == advanced.minute }
             val reason = when {
@@ -166,7 +168,12 @@ fun FootballIntelligenceApp() {
                 val fixture = CareerSeasonEngine.nextFixture(state)
                 val clubGoals = advanced.homeGoals
                 val opponentGoals = advanced.awayGoals
-                var finishedState = state.recordMatchPlayerStats(advanced.participants.ifEmpty { tacticalState.startingLineup }, advanced.events).copy(activeMatch = null, lastMatchReport = buildString {
+                val matchId = fixture?.let {
+                    "${state.seasonYear}:${it.competitionId}:${it.round}:${it.matchDay}:${it.home}:${it.away}"
+                } ?: "friendly:${state.seasonYear}:${state.careerDay}:${advanced.opponent}:${advanced.seed}"
+                var finishedState = state.recordMatchPlayerStats(
+                    advanced.participants.ifEmpty { tacticalState.startingLineup }, advanced.events, matchId
+                ).copy(activeMatch = null, lastMatchReport = buildString {
                     append("APITO FINAL • ${state.clubName} $clubGoals x $opponentGoals ${advanced.opponent}\n")
                     append("Formação: ${tacticalState.formation} • ${tacticalState.tacticalApproach} • Pressão ${tacticalState.pressingIntensity}/100\n")
                     append("ESTATÍSTICAS\n")
