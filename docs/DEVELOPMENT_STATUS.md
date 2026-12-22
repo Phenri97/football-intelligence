@@ -26,6 +26,10 @@ Pull request: #13 (open; not merged into main)
 - Connected training-center level, player age and potential to deterministic weekly development, with injured players protected from training load.
 - Added live and post-match statistics for shots, shots on target, possession, corners and fouls; these statistics survive interrupted-match recovery.
 - Added substitution participant tracking so both outgoing and incoming players receive correct appearance and event credit.
+- Added a paid youth scouting flow with an eight-player academy cap, professional promotion from age 16, contract/payroll creation, and release actions to free academy capacity.
+- Connected senior and youth aging to the career-year calendar; academy and senior prospects develop through the weekly plan and facility levels.
+- Added formation-fit scoring to the live match engine: goalkeeper, defensive, midfield and forward balance now affect attacking efficiency and opponent chance quality.
+- Added idempotent player-stat settlement keyed to fixture identity and avoided persisting a finished live match as an intermediate state.
 
 ## Validation
 
@@ -42,7 +46,7 @@ Do not treat an in-progress run as passed. Do not treat unit tests and APK compi
 - Serie D grouping and generated club/player strengths remain explicitly simulated where verified competition data is unavailable.
 - Stadium capacities are gameplay estimates, not verified real-world capacities.
 - The current save format is JSON in SharedPreferences with a one-version backup fallback; a formal versioned migration framework and multi-slot save manager remain future work.
-- The match engine is incremental and offline; match simulation balance still needs longer season playtests.
+- The match engine is incremental and offline; formation fit is currently line-balance based, while detailed role familiarity, player attributes and match-balance tuning still need longer season playtests.
 - The main Compose activity remains large and should be decomposed into screen-level composables and view models without changing behavior.
 - The UI and core flows still need hands-on device testing for lifecycle, navigation, accessibility, small screens and performance.
 - The season archive currently retains the last 30 season summaries; detailed player biographies and continental qualification paths remain future work.
@@ -54,7 +58,7 @@ Do not treat an in-progress run as passed. Do not treat unit tests and APK compi
 3. Add tests for save decoding, backup recovery and active-match restoration.
 4. Refactor MainActivity into screen-level UI modules and isolate state orchestration from composables.
 5. Expand the career archive with player biographies, club records and manager milestones.
-6. Improve tactical role fit, player-specific training attributes and deeper post-match analytics.
+6. Expand tactical fit into role familiarity, player-specific attributes and deeper post-match analytics.
 7. Complete contract, loan and manager-contract edge cases.
 8. Improve market AI with squad needs, budget constraints, competing bids and transfer windows.
 9. Add accessibility, UI automation and Android lifecycle tests.
