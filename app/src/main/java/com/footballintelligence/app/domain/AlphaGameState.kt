@@ -107,9 +107,9 @@ data class AlphaGameState(
         )
     }
 
-    fun recordMatchPlayerStats(lineup: List<String>, events: List<LiveMatchEvent>): AlphaGameState {
+    fun recordMatchPlayerStats(participants: List<String>, events: List<LiveMatchEvent>): AlphaGameState {
         val available = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 }
-        val starters = available.filter { it.name in lineup }.ifEmpty { available.take(11) }.take(11).map { it.name }.toSet()
+        val starters = available.filter { it.name in participants }.ifEmpty { available.take(11) }.map { it.name }.toSet()
         val revised = players.map { player ->
             // The player was unavailable during this fixture; one completed match serves the suspension.
             val recoveredSuspensions = (player.suspensionMatches - 1).coerceAtLeast(0)
