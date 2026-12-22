@@ -122,8 +122,8 @@ fun FootballIntelligenceApp() {
     var selectedClub by remember { mutableStateOf(CareerSeasonEngine.clubs.first()) }
     var pendingMatchState by remember { mutableStateOf<AlphaGameState?>(state.takeIf { it.activeMatch != null }) }
     var liveMatch by remember { mutableStateOf<LiveMatchState?>(state.activeMatch) }
-    var matchMinute by remember { mutableIntStateOf(state.activeMatch?.minute ?: 0) }
-    var matchRunning by remember { mutableStateOf(false) }
+    var matchMinute by remember { mutableIntStateOf(if (state.activeMatch?.finished == true) 89 else state.activeMatch?.minute ?: 0) }
+    var matchRunning by remember { mutableStateOf(state.activeMatch?.finished == true) }
     var fastMatch by remember { mutableStateOf(false) }
     var tacticalPause by remember { mutableStateOf(false) }
     var pauseReason by remember { mutableStateOf("") }
