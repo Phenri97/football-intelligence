@@ -174,4 +174,30 @@ class ReactiveMatchEngineTest {
         assertEquals(first.clubPossessionMinutes, second.clubPossessionMinutes)
         assertEquals(first.events, second.events)
     }
+
+    @Test
+    fun formationFitRewardsAStartingElevenThatMatchesTheSelectedShape() {
+        val base = team()
+        val positions = listOf("GOL", "ZAG", "ZAG", "LE", "LD", "VOL", "MC", "MEI", "PE", "PD", "ATA")
+        val eleven = base.players.take(11).mapIndexed { index, player -> player.copy(position = positions[index]) }
+        val aligned = base.copy(
+            players = eleven + base.players.drop(11),
+            startingLineup = eleven.map { it.name },
+            formation = "4-3-3"
+        )
+        val mismatched = aligned.copy(formation = "5-4-1")
+
+        assertEquals(100, ReactiveMatchEngine.formationFitScore(aligned))
+        assertTrue(ReactiveMatchEngine.formationFitScore(mismatched) < 100)
+    }
+
+    @Test
+    fun formationFitPenalizesMissingGoalkeeperAndIncompleteLineup() {
+        val base = team()
+        val eleven = base.players.take(11).mapIndexed { index, player ->
+            player.copy(position = if (index == 0) "ATA" else "ZAG")
+        }
+        val malformed = base.copy(players = eleven, startingLineup = eleven.take(10).map { it.name })
+        assertTrue(ReactiveMatchEngine.formationFitScore(malformed) < 70)
+    }
 }
