@@ -136,4 +136,16 @@ class TransferMarketEngineTest {
         assertTrue(expanded.availableListings().none { it.player.name == listingPlayer.name })
         assertTrue(expanded.availableFreeAgents().none { it.name == freeAgent.name })
     }
+
+    @Test
+    fun lineupAutomaticallyRefillsAfterPlayerSale() {
+        val state = career()
+        val sold = state.players.first()
+        val prepared = state.copy(startingLineup = state.players.take(11).map { it.name })
+        val updated = prepared.sellPlayer(sold.name, 500_000L).first
+
+        assertEquals(11, updated.startingLineup.size)
+        assertFalse(updated.startingLineup.contains(sold.name))
+        assertTrue(updated.startingLineup.all { name -> updated.players.any { it.name == name && it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 } })
+    }
 }
