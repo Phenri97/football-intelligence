@@ -48,7 +48,7 @@ fun FootballIntelligenceApp() {
     MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = panel) {
-                listOf("Início","Elenco","Base","Mercado","Tática","Liga","IA","Rivais","Bastidores","Dados").forEach { item ->
+                listOf("Início","Elenco","Base","Mercado","Tática","Liga","IA","Rivais","Bastidores","Imprensa","Dados").forEach { item ->
                     NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = {}, label = { Text(item) })
                 }
             }
@@ -234,6 +234,34 @@ fun FootballIntelligenceApp() {
                             Text("HISTÓRICO DE INTEGRIDADE", color = green, fontWeight = FontWeight.Bold)
                             if (state.integrityLog.isEmpty()) Text("Nenhuma ocorrência registrada.", color = muted)
                             state.integrityLog.forEach { Text("• $it", color = Color.White, fontSize = 12.sp) }
+                        } }
+                    }
+                    "Imprensa" -> {
+                        item { CardBlock {
+                            Text("IMPRENSA, TORCIDA E DIRETORIA", color = green, fontWeight = FontWeight.Bold)
+                            Text("A repercussão depende da fase esportiva e da pressão externa. As respostas alteram relações institucionais, sem garantir resultados em campo.", color = muted, fontSize = 12.sp)
+                            Text("Reputação na imprensa: ${state.mediaReputation}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.mediaReputation / 100f }, modifier = Modifier.fillMaxWidth())
+                            Text("Humor da torcida: ${state.supporterMood}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.supporterMood / 100f }, modifier = Modifier.fillMaxWidth())
+                            Text("Confiança da diretoria: ${state.boardConfidence}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.boardConfidence / 100f }, modifier = Modifier.fillMaxWidth())
+                            Text("Atenção da imprensa: ${state.pressAttention}/100", color = Color.White)
+                            LinearProgressIndicator(progress = { state.pressAttention / 100f }, modifier = Modifier.fillMaxWidth())
+                            if (state.pendingMediaEvent.isBlank()) {
+                                Button(onClick = { state = MediaSupporterEngine.generate(state); notice = if (state.pendingMediaEvent.isBlank()) "Semana sem pauta crítica na imprensa." else "Nova pauta exige posicionamento do clube." }) { Text("AVANÇAR SEMANA DA IMPRENSA") }
+                            } else {
+                                Text("PAUTA EM ABERTO", color = green, fontWeight = FontWeight.Bold)
+                                Text(state.pendingMediaEvent, color = Color.White)
+                                Button(onClick = { val r = MediaSupporterEngine.respond(state, "TRANSPARÊNCIA"); state = r.first; notice = r.second }, modifier = Modifier.fillMaxWidth()) { Text("RESPONDER COM TRANSPARÊNCIA") }
+                                OutlinedButton(onClick = { val r = MediaSupporterEngine.respond(state, "COBRAR ELENCO"); state = r.first; notice = r.second }, modifier = Modifier.fillMaxWidth()) { Text("COBRAR O ELENCO") }
+                                OutlinedButton(onClick = { val r = MediaSupporterEngine.respond(state, "EVASIVA"); state = r.first; notice = r.second }, modifier = Modifier.fillMaxWidth()) { Text("EVITAR COMENTÁRIOS") }
+                            }
+                        } }
+                        item { CardBlock {
+                            Text("HISTÓRICO DE REPERCUSSÃO", color = green, fontWeight = FontWeight.Bold)
+                            if (state.mediaLog.isEmpty()) Text("Nenhuma repercussão registrada.", color = muted)
+                            state.mediaLog.forEach { Text("• $it", color = Color.White, fontSize = 12.sp) }
                         } }
                     }
                     "Dados" -> {

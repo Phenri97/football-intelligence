@@ -15,7 +15,9 @@ object MatchEngine {
         val selected = lineup.ifEmpty { state.players.filter { it.injuryDays <= 0 }.take(11) }
         val squadRating = (selected.ifEmpty { state.players }).map { it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0) }.average()
         val homeAdvantage = if (context.home) 3.2 else 0.0
-        val moraleFactor = (state.morale - 65) / 100.0
+        val moraleFactor = (state.morale - 65) / 100.0 +
+            (state.supporterMood - 60) / 300.0 + (state.boardConfidence - 60) / 500.0 -
+            (state.externalPressure / 100.0) * 0.12
         val pitchFactor = (context.pitchQuality - 0.75) * 2.0
         val fatigueFactor = ((selected.map { it.fitness }.average() - 80) / 45.0).coerceIn(-1.0, 0.35)
         val tacticalAttack = when (state.tacticalApproach) {
@@ -40,7 +42,9 @@ object MatchEngine {
         val pointsEarned = when { homeGoals > awayGoals -> 3; homeGoals == awayGoals -> 1; else -> 0 }
         val capacity = state.stadiumCapacity.coerceAtLeast(1)
         val priceSensitivity = kotlin.math.sqrt(55.0 / state.averageTicketPrice.coerceAtLeast(1)).coerceIn(0.82, 1.16)
-        val formDemand = (0.62 + (state.morale - 60) / 180.0 + (opponent - 60) / 240.0).coerceIn(0.32, 0.96)
+        val formDemand = (0.62 + (state.morale - 60) / 180.0 +
+            (state.supporterMood - 60) / 220.0 + (state.mediaReputation - 50) / 500.0 +
+            (opponent - 60) / 240.0).coerceIn(0.25, 0.98)
         val attendanceRate = if (context.attendanceFactor > 0.0) context.attendanceFactor.coerceIn(0.20, 1.0) else (formDemand * priceSensitivity).coerceIn(0.25, 0.98)
         val attendance = (capacity * attendanceRate).toInt()
         val fouls = (18 + context.refereeStrictness * 12 + (state.pressingIntensity - 50) * 0.06 + Random.nextInt(-4, 5)).toInt().coerceIn(8, 38)
@@ -82,7 +86,10 @@ object MatchEngine {
         eventNotes += substitutionNotes
         val nf = NumberFormat.getIntegerInstance(Locale.forLanguageTag("pt-BR"))
         val report = "${if (pointsEarned == 3) "Vitória" else if (pointsEarned == 1) "Empate" else "Derrota"}: ${state.clubName} $homeGoals x $awayGoals ${context.opponent}. Sistema: ${state.formation} • ${state.tacticalApproach}. Escalação: ${selected.size} atletas. Público: ${nf.format(attendance)}. Bilheteria bruta: R$ ${nf.format(grossGate)}. Faltas: $fouls • amarelos: $yellowCards • vermelhos: $redCards.\nEventos: ${(eventNotes + listOf("Substituições simuladas: ${substitutionNotes.size}.")).joinToString(" • ")}."
-        val updated = state.copy(cash = state.cash + netMatchday, points = state.points + pointsEarned, played = state.played + 1, wins = state.wins + if (pointsEarned == 3) 1 else 0, draws = state.draws + if (pointsEarned == 1) 1 else 0, losses = state.losses + if (pointsEarned == 0) 1 else 0, goalsFor = state.goalsFor + homeGoals, goalsAgainst = state.goalsAgainst + awayGoals, morale = (state.morale + if (pointsEarned == 3) 3 else if (pointsEarned == 1) 1 else -3).coerceIn(20, 99), players = updatedPlayers, totalRevenue = state.totalRevenue + grossGate, totalExpenses = state.totalExpenses + matchdayCosts + weeklyPayroll, lastMatchReport = report, careerDay = state.careerDay + 7)
+        val updated = state.copy(cash = state.cash + netMatchday, points = state.points + pointsEarned, played = state.played + 1, wins = state.wins + if (pointsEarned == 3) 1 else 0, draws = state.draws + if (pointsEarned == 1) 1 else 0, losses = state.losses + if (pointsEarned == 0) 1 else 0, goalsFor = state.goalsFor + homeGoals, goalsAgainst = state.goalsAgainst + awayGoals, morale = (state.morale + if (pointsEarned == 3) 3 else if (pointsEarned == 1) 1 else -3).coerceIn(20, 99), players = updatedPlayers, totalRevenue = state.totalRevenue + grossGate, totalExpenses = state.totalExpenses + matchdayCosts + weeklyPayroll, lastMatchReport = report, careerDay = state.careerDay + 7,
+            supporterMood = (state.supporterMood + if (pointsEarned == 3) 4 else if (pointsEarned == 1) 1 else -5).coerceIn(0,100),
+            boardConfidence = (state.boardConfidence + if (pointsEarned == 3) 3 else if (pointsEarned == 1) 0 else -4).coerceIn(0,100),
+            pressAttention = (state.pressAttention + if (pointsEarned == 3) 2 else if (pointsEarned == 0) 7 else 4).coerceIn(0,100))
         return updated to report
     }
     private fun poisson(lambda: Double): Int {

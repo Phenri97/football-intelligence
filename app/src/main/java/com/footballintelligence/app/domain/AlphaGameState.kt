@@ -23,7 +23,9 @@ data class AlphaGameState(
     val transferListings: List<TransferListing> = emptyList(), val transferHistory: List<TransferOffer> = emptyList(),
     val formation: String = "4-3-3", val tacticalApproach: String = "Equilibrada", val pressingIntensity: Int = 55,
     val rivalClubs: List<RivalClub> = RivalClubAI.initialClubs(), val rivalNews: List<String> = listOf("A diretoria rival iniciou o planejamento da temporada."),
-    val integrityScore: Int = 82, val externalPressure: Int = 20, val pendingIntegrityEvent: String = "", val integrityLog: List<String> = emptyList()
+    val integrityScore: Int = 82, val externalPressure: Int = 20, val pendingIntegrityEvent: String = "", val integrityLog: List<String> = emptyList(),
+    val mediaReputation: Int = 55, val supporterMood: Int = 65, val boardConfidence: Int = 70,
+    val pressAttention: Int = 35, val pendingMediaEvent: String = "", val mediaLog: List<String> = emptyList()
 ) {
     val goalDifference get() = goalsFor - goalsAgainst
     val position get() = (20 - points / 3).coerceIn(1, 20)
