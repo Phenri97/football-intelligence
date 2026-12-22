@@ -23,6 +23,7 @@ data class ClubOption(val name: String, val strength: Int, val budget: Long, val
 data class TransferListing(val id: String, val player: Player, val askingPrice: Long, val sellingClub: String, val contractYears: Int = 2)
 data class TransferOffer(val listingId: String, val playerName: String, val buyingClub: String, val offeredFee: Long, val status: String)
 data class TransferBid(val playerName: String, val buyingClub: String, val fee: Long)
+data class PlayerLoan(val player: Player, val parentClub: String, val monthlyLoanFee: Long, val monthsRemaining: Int, val purchaseOption: Long? = null)
 data class ManagerJobOffer(val club: String, val monthlySalary: Long, val clubStrength: Int, val contractMonths: Int, val objective: String)
 data class ImportedFixture(val competition: String, val round: String, val date: String, val home: String, val away: String, val homeGoals: Int? = null, val awayGoals: Int? = null) {
     val isPlayed: Boolean get() = homeGoals != null && awayGoals != null
@@ -74,6 +75,33 @@ data class AlphaGameState(
             transferListings = availableListings().filterNot { it.id == listingId }, transferHistory = history) to
             "Proposta aceita: ${listing.player.name} contratado por ${money(offer)}."
         else copy(transferHistory = history) to "Proposta recusada pelo ${listing.sellingClub}. Tente novamente com valor maior."
+    }
+    fun availableFreeAgents(): List<Player> = freeAgents.ifEmpty {
+        listOf(
+            Player("Agente livre • atacante", "ATA", 62, 26, 65, marketValue = 1_100_000, monthlyWage = 58_000),
+            Player("Agente livre • volante", "VOL", 59, 24, 68, marketValue = 850_000, monthlyWage = 42_000),
+            Player("Agente livre • goleiro", "GOL", 64, 29, 65, marketValue = 900_000, monthlyWage = 49_000)
+        )
+    }
+    fun signFreeAgent(playerName: String): Pair<AlphaGameState, String> {
+        val player = availableFreeAgents().firstOrNull { it.name == playerName } ?: return this to "Agente livre não encontrado."
+        if (cash < player.monthlyWage * 2L) return this to "Caixa insuficiente para luvas e custos iniciais."
+        if (players.size >= 30) return this to "Elenco cheio. Libere uma vaga antes de contratar."
+        return copy(players = players + player.copy(morale = 72), freeAgents = availableFreeAgents().filterNot { it.name == playerName },
+            cash = cash - player.monthlyWage * 2L, totalExpenses = totalExpenses + player.monthlyWage * 2L,
+            monthlyWageBill = monthlyWageBill + player.monthlyWage,
+            managerInbox = (managerInbox + "Agente livre contratado: $playerName.").takeLast(30)) to "$playerName assinou sem taxa de transferência."
+    }
+    fun takePlayerOnLoan(playerName: String): Pair<AlphaGameState, String> {
+        val player = availableListings().firstOrNull { it.player.name == playerName }?.player ?: return this to "Jogador indisponível para empréstimo."
+        if (players.size >= 30) return this to "Elenco cheio. Libere uma vaga antes de contratar."
+        val monthlyFee = (player.monthlyWage * 0.35).coerceAtLeast(5_000L)
+        if (cash < monthlyFee * 2L) return this to "Caixa insuficiente para os custos iniciais do empréstimo."
+        val loan = PlayerLoan(player, availableListings().first { it.player.name == playerName }.sellingClub, monthlyFee, 12, (player.marketValue * 1.2).toLong())
+        return copy(players = players + player.copy(morale = 70), loanedPlayers = loanedPlayers + loan,
+            cash = cash - monthlyFee * 2L, totalExpenses = totalExpenses + monthlyFee * 2L,
+            monthlyWageBill = monthlyWageBill + monthlyFee,
+            transferListings = availableListings().filterNot { it.player.name == playerName }) to "Empréstimo de $playerName concluído por 12 meses, com opção de compra."
     }
     fun setStartingLineup(names: List<String>): Pair<AlphaGameState, String> {
         val validNames = players.map { it.name }.toSet()
