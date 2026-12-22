@@ -44,7 +44,7 @@ fun FootballIntelligenceApp() {
     MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = panel) {
-                listOf("Início","Elenco","Base","Mercado","Dados").forEach { item ->
+                listOf("Início","Elenco","Base","Mercado","Tática","Dados").forEach { item ->
                     NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = {}, label = { Text(item) })
                 }
             }
@@ -107,6 +107,27 @@ fun FootballIntelligenceApp() {
                         }
                         item { Text("Histórico", color = green, fontWeight = FontWeight.Bold) }
                         items(state.transferHistory) { Text("${it.playerName} • ${it.status} • ${money(it.offeredFee)}", color = muted) }
+                    }
+                    "Tática" -> {
+                        item { CardBlock {
+                            Text("CENTRAL TÁTICA", color = green, fontWeight = FontWeight.Bold)
+                            Text("As escolhas abaixo alteram a simulação: produção ofensiva, proteção defensiva, faltas e desgaste físico.", color = muted)
+                            Text("Formação: ${state.formation}", color = Color.White, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach { shape ->
+                                    if (state.formation == shape) Button(onClick = { state = state.copy(formation = shape) }) { Text(shape) }
+                                    else OutlinedButton(onClick = { state = state.copy(formation = shape) }) { Text(shape) }
+                                }
+                            }
+                            Text("Abordagem: ${state.tacticalApproach}", color = Color.White, fontWeight = FontWeight.Bold)
+                            listOf("Equilibrada","Ofensiva","Defensiva","Contra-ataque").forEach { style ->
+                                if (state.tacticalApproach == style) Button(onClick = { state = state.copy(tacticalApproach = style) }, modifier = Modifier.fillMaxWidth()) { Text("$style • selecionada") }
+                                else OutlinedButton(onClick = { state = state.copy(tacticalApproach = style) }, modifier = Modifier.fillMaxWidth()) { Text(style) }
+                            }
+                            Text("Intensidade de pressão: ${state.pressingIntensity}/100", color = Color.White, fontWeight = FontWeight.Bold)
+                            Slider(value = state.pressingIntensity.toFloat(), onValueChange = { state = state.copy(pressingIntensity = it.toInt().coerceIn(0,100)) }, valueRange = 0f..100f)
+                            Text("Pressão alta aumenta a intensidade defensiva, mas acelera o desgaste físico.", color = muted, fontSize = 12.sp)
+                        } }
                     }
                     "Dados" -> {
                         item { CardBlock {
