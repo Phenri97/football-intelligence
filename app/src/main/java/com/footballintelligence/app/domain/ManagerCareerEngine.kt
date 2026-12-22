@@ -18,11 +18,21 @@ object ManagerCareerEngine {
     }
     fun acceptOffer(state: AlphaGameState, index: Int): Pair<AlphaGameState, String> {
         val offer = state.managerOffers.getOrNull(index) ?: return state to "Proposta não encontrada."
-        val updated = state.copy(clubName = offer.club, managerSalary = offer.monthlySalary, managerContractMonths = offer.contractMonths,
-            managerOffers = emptyList(), managerDismissed = false, points = 0, played = 0, wins = 0, draws = 0, losses = 0,
-            goalsFor = 0, goalsAgainst = 0, morale = 65, boardConfidence = 72,
-            managerInbox = (listOf("Você assumiu o comando do ${offer.club}. Objetivo: ${offer.objective}.") + state.managerInbox).take(12))
-        return updated to "Você aceitou o desafio no ${offer.club}."
+        // A new job means a new club context: never carry the previous club's squad,
+        // fixtures, transfer negotiations or club finances into the new save state.
+        val newClub = ClubOption(offer.club, offer.clubStrength, (offer.clubStrength * 180_000L).coerceAtLeast(4_000_000L), 12_000)
+        val freshClubState = AlphaGameState.initial().startNewCareer(newClub, state.managerName)
+        val updated = freshClubState.copy(
+            managerSalary = offer.monthlySalary,
+            managerContractMonths = offer.contractMonths,
+            managerReputation = state.managerReputation,
+            managerOffers = emptyList(),
+            managerDismissed = false,
+            managerInbox = (listOf("Você assumiu o comando do ${offer.club}. Objetivo: ${offer.objective}.") + state.managerInbox).take(12),
+            soundEnabled = state.soundEnabled,
+            seasonYear = state.seasonYear
+        )
+        return updated to "Você aceitou o desafio no ${offer.club}. Novo elenco e calendário preparados."
     }
     fun rejectOffer(state: AlphaGameState, index: Int): Pair<AlphaGameState, String> {
         val offer = state.managerOffers.getOrNull(index) ?: return state to "Proposta não encontrada."
