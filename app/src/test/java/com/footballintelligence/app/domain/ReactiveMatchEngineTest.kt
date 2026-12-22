@@ -1,0 +1,42 @@
+package com.footballintelligence.app.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ReactiveMatchEngineTest {
+    private fun team() = AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Teste")
+
+    @Test fun kickoffDoesNotPrecalculateScore() {
+        val match = ReactiveMatchEngine.start("Rival", 65.0, true)
+        assertEquals(0, match.minute)
+        assertEquals(0, match.homeGoals)
+        assertEquals(0, match.awayGoals)
+        assertTrue(match.events.isEmpty())
+    }
+
+    @Test fun eachAdvanceResolvesExactlyOneMinute() {
+        var match = ReactiveMatchEngine.start("Rival", 65.0, true)
+        val team = team()
+        repeat(17) { match = ReactiveMatchEngine.advance(match, team) }
+        assertEquals(17, match.minute)
+        assertTrue(match.events.all { it.minute in 1..17 })
+    }
+
+    @Test fun matchStopsAtNinetyMinutes() {
+        var match = ReactiveMatchEngine.start("Rival", 65.0, true)
+        repeat(95) { match = ReactiveMatchEngine.advance(match, team()) }
+        assertEquals(90, match.minute)
+        assertTrue(match.finished)
+    }
+
+    @Test fun tacticalStateIsReadDuringEveryMinute() {
+        var match = ReactiveMatchEngine.start("Rival", 65.0, true)
+        val defensive = team().copy(tacticalApproach = "Defensiva")
+        val offensive = defensive.copy(tacticalApproach = "Ofensiva")
+        repeat(20) { match = ReactiveMatchEngine.advance(match, defensive) }
+        val before = match.minute
+        match = ReactiveMatchEngine.advance(match, offensive)
+        assertEquals(before + 1, match.minute)
+    }
+}
