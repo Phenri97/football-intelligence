@@ -303,7 +303,7 @@ data class AlphaGameState(
         return AlphaGameState(club.name, club.budget, 0, 0, 0, 0, 0, 0, 0, 72, roster,
             listOf(youthPlayer), stadiumCapacity = club.stadium, monthlyWageBill = roster.sumOf { it.monthlyWage },
             managerName = manager.ifBlank { "Treinador da casa" }, careerStarted = true,
-            careerFixtures = fixtures, activeCompetitionId = "league", careerDivision = divisionOf(club.name))
+            careerFixtures = fixtures, activeCompetitionId = "league", careerDivision = (Brazil2027Data.club(club.name)?.division ?: "D"))
     }
     companion object {
         fun initial() = AlphaGameState("Sport Club do Recife", 12_500_000, 0, 0, 0, 0, 0, 0, 0, 72,
