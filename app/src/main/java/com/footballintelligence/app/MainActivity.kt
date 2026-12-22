@@ -160,7 +160,7 @@ fun FootballIntelligenceApp() {
                     "Novo Jogo", "Nova carreira" -> {
                         item { CardBlock {
                             Text("NOVA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                            Text("Escolha seu clube e comece uma temporada offline. Clubes e atletas desta carreira inicial são demonstrativos; não representam elencos oficiais licenciados.", color = muted, fontSize = 12.sp)
+                            Text("Escolha seu clube e comece uma temporada offline. Elencos, força inicial e caixa são demonstrativos nesta versão; não representam escalações ou avaliações oficiais.", color = muted, fontSize = 12.sp)
                             OutlinedTextField(value = managerDraft, onValueChange = { managerDraft = it }, label = { Text("Nome do treinador") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         } }
                         items(CareerSeasonEngine.clubs) { club ->
@@ -169,7 +169,7 @@ fun FootballIntelligenceApp() {
                                     ClubCrest(club.name, 46)
                                     Column(Modifier.weight(1f)) {
                                         Text(club.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                        Text("Força ${club.strength} • Orçamento ${money(club.budget)}", color = muted, fontSize = 11.sp)
+                                        Text("Força inicial estimada ${club.strength} • Caixa inicial ${money(club.budget)}", color = muted, fontSize = 11.sp)
                                     }
                                     if (selectedClub.name == club.name) Text("SELECIONADO", color = green, fontSize = 9.sp, fontWeight = FontWeight.Black)
                                 }
