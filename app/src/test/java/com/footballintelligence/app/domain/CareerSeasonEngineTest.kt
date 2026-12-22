@@ -198,4 +198,12 @@ class CareerSeasonEngineTest {
         assertTrue(cupFixture != null)
         assertEquals(2, cupFixture!!.matchDay)
     }
+
+    @Test
+    fun liveMatchUsesUpdatedRivalStrengthWhenAvailable() {
+        val state = newCareer()
+        val rival = state.rivalClubs.first().copy(strength = 91)
+        val updated = state.copy(rivalClubs = listOf(rival) + state.rivalClubs.drop(1))
+        assertEquals(91.0, CareerSeasonEngine.opponentStrength(updated, rival.name), 0.0)
+    }
 }
