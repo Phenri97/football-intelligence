@@ -177,7 +177,7 @@ fun FootballIntelligenceApp() {
     }
     MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
-            if (state.careerStarted) NavigationBar(containerColor = panel, contentColor = Color.White) {
+            if (state.careerStarted && state.activeMatch == null) NavigationBar(containerColor = panel, contentColor = Color.White) {
                 NavigationBarItem(selected = tab == "Início", onClick = { tab = "Início" }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Painel", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Elenco", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Time", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Escalação", onClick = { tab = "Escalação" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Escalar", fontSize = 10.sp) })
