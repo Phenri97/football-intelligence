@@ -59,4 +59,21 @@ class TrainingEngineTest {
         assertEquals(84, updated.players.first().fitness)
         assertEquals(8, updated.careerDay)
     }
+
+    @Test
+    fun academyLevelAndYouthFocusDevelopProspectsWithoutExceedingPotential() {
+        var current = state().copy(
+            academyLevel = 10, trainingCenterLevel = 10,
+            trainingFocus = "Juventude", trainingIntensity = "Intenso"
+        )
+        val prospect = Player("Prospecto Treino", "ATA", 70, 17, 71, generated = true, monthlyWage = 0L, contractMonths = 0)
+        current = current.copy(youth = listOf(prospect))
+        repeat(100) { week ->
+            current = TrainingEngine.applyWeekly(current.copy(careerDay = (week + 1) * 7))
+        }
+        val revised = current.youth.single()
+        assertTrue(revised.rating >= 70)
+        assertTrue(revised.rating <= 71)
+        assertTrue(current.managerInbox.any { it.contains("Treino semanal") })
+    }
 }
