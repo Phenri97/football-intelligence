@@ -231,6 +231,7 @@ data class AlphaGameState(
             cash = cash - monthlyFee * 2L, totalExpenses = totalExpenses + monthlyFee * 2L,
             monthlyWageBill = monthlyWageBill + monthlyFee,
             transferListings = availableListings().filterNot { it.player.name == playerName },
+            incomingBids = incomingBids.filterNot { it.playerName == playerName },
             transferMarketInitialized = true) to "Empréstimo de $playerName concluído por 12 meses, com opção de compra."
     }
     fun setStartingLineup(names: List<String>): Pair<AlphaGameState, String> {
@@ -259,6 +260,7 @@ data class AlphaGameState(
         return copy(players = players - player, startingLineup = startingLineup - player.name,
             monthlyWageBill = (monthlyWageBill - player.monthlyWage).coerceAtLeast(0),
             cash = cash + price, totalRevenue = totalRevenue + price,
+            incomingBids = incomingBids.filterNot { it.playerName == player.name },
             transferHistory = transferHistory + TransferOffer("SALE-${transferHistory.size + 1}", player.name, "Outro clube", price, "VENDIDO")) to
             "${player.name} vendido por ${money(price)}."
     }
