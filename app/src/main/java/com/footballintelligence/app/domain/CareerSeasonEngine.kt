@@ -1,0 +1,62 @@
+package com.footballintelligence.app.domain
+
+object CareerSeasonEngine {
+    val clubs = listOf(
+        ClubOption("Sport Club do Recife", 72, 12_500_000L, 26_418),
+        ClubOption("Náutico", 66, 7_500_000L, 19_800),
+        ClubOption("Santa Cruz", 64, 5_800_000L, 60_044),
+        ClubOption("Fortaleza EC", 76, 18_000_000L, 63_903),
+        ClubOption("Ceará SC", 73, 15_000_000L, 63_903),
+        ClubOption("Bahia", 78, 22_000_000L, 48_902),
+        ClubOption("Vitória", 70, 10_000_000L, 30_793),
+        ClubOption("ABC FC", 61, 4_500_000L, 18_000)
+    )
+    val rules = mapOf(
+        "league" to CompetitionRules("Liga Nacional", "Pontos corridos • turno e returno", promotionPlaces = 0, relegationPlaces = 2,
+            rulesSummary = "Cada clube enfrenta todos os outros em casa e fora. Vitória vale 3 pontos, empate 1 e derrota 0. Desempates: pontos, vitórias, saldo de gols e gols pró. Os dois últimos são rebaixados."),
+        "cup" to CompetitionRules("Copa Nacional", "Eliminatória • jogo único", promotionPlaces = 0, relegationPlaces = 0,
+            rulesSummary = "Oitavas, quartas, semifinal e final em jogo único. Empate no tempo normal leva à disputa de pênaltis. Chaveamento demonstrativo offline.")
+    )
+    fun createLeague(userClub: String): List<CareerFixture> {
+        val teams = (listOf(userClub) + clubs.map { it.name }.filterNot { it == userClub }).distinct().take(8).toMutableList()
+        if (teams.size % 2 != 0) teams.add("BYE")
+        val n = teams.size
+        val fixtures = mutableListOf<CareerFixture>()
+        var round = 1
+        var rotation = teams.toList()
+        repeat(n - 1) {
+            for (i in 0 until n / 2) {
+                val a = rotation[i]; val b = rotation[n - 1 - i]
+                if (a != "BYE" && b != "BYE") {
+                    fixtures += CareerFixture("league", round, round, if (round % 2 == 0) b else a, if (round % 2 == 0) a else b)
+                    fixtures += CareerFixture("league", round + n - 1, round + n - 1, if (round % 2 == 0) a else b, if (round % 2 == 0) b else a)
+                }
+            }
+            rotation = listOf(rotation.first()) + listOf(rotation.last()) + rotation.subList(1, n - 1)
+            round++
+        }
+        return fixtures.sortedBy { it.matchDay }
+    }
+    fun createCup(userClub: String): List<CareerFixture> {
+        val teams = (listOf(userClub) + clubs.map { it.name }.filterNot { it == userClub }).distinct().take(8)
+        return teams.chunked(2).mapIndexed { index, pair ->
+            CareerFixture("cup", 1, 2, pair[0], pair[1])
+        }
+    }
+    fun nextFixture(state: AlphaGameState): CareerFixture? = state.careerFixtures
+        .filter { it.competitionId == state.activeCompetitionId && !it.played }
+        .minByOrNull { it.matchDay }
+    fun opponentStrength(name: String): Double = clubs.firstOrNull { it.name == name }?.strength?.toDouble() ?: 65.0
+    fun recordResult(state: AlphaGameState, fixture: CareerFixture, homeGoals: Int, awayGoals: Int): AlphaGameState {
+        val revised = state.careerFixtures.map { if (it == fixture) it.copy(homeGoals = homeGoals, awayGoals = awayGoals) else it }
+        return state.copy(careerFixtures = revised, seasonWeek = maxOf(state.seasonWeek, fixture.matchDay + 1))
+    }
+    fun table(state: AlphaGameState, competitionId: String): List<LeagueStanding> {
+        val rows = state.careerFixtures.filter { it.competitionId == competitionId && it.played }
+        val imported = rows.map { ImportedFixture(competitionId, it.round.toString(), it.matchDay.toString(), it.home, it.away, it.homeGoals, it.awayGoals) }
+        val calculated = StandingsCalculator.calculate(imported, competitionId)
+        val teams = state.careerFixtures.filter { it.competitionId == competitionId }.flatMap { listOf(it.home, it.away) }.distinct()
+        return teams.map { team -> calculated.firstOrNull { it.team == team } ?: LeagueStanding(team, 0, 0, 0, 0, 0, 0, 0) }
+            .sortedWith(compareByDescending<LeagueStanding> { it.points }.thenByDescending { it.goalDifference }.thenByDescending { it.goalsFor }.thenBy { it.team })
+    }
+}
