@@ -175,7 +175,8 @@ object FootballDatabaseRepository {
 
     private fun parseLeague(code: String, raw: String, state: Boolean): DatabaseLeague {
         val root = parseToml(raw)
-        val name = root["name"] ?: root["country"] ?: if (state) "Campeonato Estadual" else code.uppercase()
+        val firstName = raw.lineSequence().firstOrNull { it.trim().startsWith("name =") }?.substringAfter("=")?.trim()?.trim('"')
+        val name = if (state) root["state"] ?: "Campeonato Estadual" else firstName ?: code.uppercase()
         val blocks = raw.split(Regex("(?=\\[\\[divisions\\]\\])")).filter { it.contains("[[divisions]]") }
         val divisions = blocks.mapIndexed { index, block ->
             val fields = parseToml(block).mapKeys { it.key.substringAfterLast(".") }
