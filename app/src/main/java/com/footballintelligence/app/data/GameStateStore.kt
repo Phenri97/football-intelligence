@@ -21,7 +21,7 @@ object GameStateStore {
                 dataUpdatedAt=j.optString("updatedAt",""), totalRevenue=j.optLong("revenue"), totalExpenses=j.optLong("expenses"),
                 stadiumCapacity=j.optInt("capacity",26418), averageTicketPrice=j.optLong("ticket",45),
                 monthlyWageBill=j.optLong("wages",3200000), lastMatchReport=j.optString("report","Ainda não houve partidas."),
-                careerDay=j.optInt("day",1), transferHistory=readOffers(j.optJSONArray("offers")), formation=j.optString("formation","4-3-3"), tacticalApproach=j.optString("tactics","Equilibrada"), pressingIntensity=j.optInt("pressing",55), rivalClubs=readRivals(j.optJSONArray("rivals")), rivalNews=readStrings(j.optJSONArray("rivalNews")), integrityScore=j.optInt("integrityScore",82), externalPressure=j.optInt("externalPressure",20), pendingIntegrityEvent=j.optString("pendingIntegrityEvent",""), integrityLog=readStrings(j.optJSONArray("integrityLog")), mediaReputation=j.optInt("mediaReputation",55), supporterMood=j.optInt("supporterMood",65), boardConfidence=j.optInt("boardConfidence",70), pressAttention=j.optInt("pressAttention",35), pendingMediaEvent=j.optString("pendingMediaEvent",""), mediaLog=readStrings(j.optJSONArray("mediaLog")), managerName=j.optString("managerName","Treinador da casa"), managerReputation=j.optInt("managerReputation",50), managerSalary=j.optLong("managerSalary",180000), managerContractMonths=j.optInt("managerContractMonths",12), managerOffers=readManagerOffers(j.optJSONArray("managerOffers")), managerInbox=readStrings(j.optJSONArray("managerInbox")), managerDismissed=j.optBoolean("managerDismissed",false), soundEnabled=j.optBoolean("soundEnabled",true), incomingBids=readBids(j.optJSONArray("incomingBids")), startingLineup=readStrings(j.optJSONArray("startingLineup")), careerStarted=j.optBoolean("careerStarted",true), seasonYear=j.optInt("seasonYear",2027), careerFixtures=readCareerFixtures(j.optJSONArray("careerFixtures")), activeCompetitionId=j.optString("activeCompetitionId","league"), seasonWeek=j.optInt("seasonWeek",1), freeAgents=readPlayers(j.optJSONArray("freeAgents")), loanedPlayers=readLoans(j.optJSONArray("loanedPlayers")), trainingCenterLevel=j.optInt("trainingCenterLevel",1), academyLevel=j.optInt("academyLevel",1), medicalCenterLevel=j.optInt("medicalCenterLevel",1), pitchQualityLevel=j.optInt("pitchQualityLevel",1)
+                careerDay=j.optInt("day",1), transferHistory=readOffers(j.optJSONArray("offers")), formation=j.optString("formation","4-3-3"), tacticalApproach=j.optString("tactics","Equilibrada"), pressingIntensity=j.optInt("pressing",55), rivalClubs=readRivals(j.optJSONArray("rivals")), rivalNews=readStrings(j.optJSONArray("rivalNews")), integrityScore=j.optInt("integrityScore",82), externalPressure=j.optInt("externalPressure",20), pendingIntegrityEvent=j.optString("pendingIntegrityEvent",""), integrityLog=readStrings(j.optJSONArray("integrityLog")), mediaReputation=j.optInt("mediaReputation",55), supporterMood=j.optInt("supporterMood",65), boardConfidence=j.optInt("boardConfidence",70), pressAttention=j.optInt("pressAttention",35), pendingMediaEvent=j.optString("pendingMediaEvent",""), mediaLog=readStrings(j.optJSONArray("mediaLog")), managerName=j.optString("managerName","Treinador da casa"), managerReputation=j.optInt("managerReputation",50), managerSalary=j.optLong("managerSalary",180000), managerContractMonths=j.optInt("managerContractMonths",12), managerOffers=readManagerOffers(j.optJSONArray("managerOffers")), managerInbox=readStrings(j.optJSONArray("managerInbox")), managerDismissed=j.optBoolean("managerDismissed",false), soundEnabled=j.optBoolean("soundEnabled",true), incomingBids=readBids(j.optJSONArray("incomingBids")), startingLineup=readStrings(j.optJSONArray("startingLineup")), careerStarted=j.optBoolean("careerStarted",true), seasonYear=j.optInt("seasonYear",2027), careerFixtures=readCareerFixtures(j.optJSONArray("careerFixtures")), activeCompetitionId=j.optString("activeCompetitionId","league"), seasonWeek=j.optInt("seasonWeek",1), freeAgents=readPlayers(j.optJSONArray("freeAgents")), loanedPlayers=readLoans(j.optJSONArray("loanedPlayers")), trainingCenterLevel=j.optInt("trainingCenterLevel",1), academyLevel=j.optInt("academyLevel",1), medicalCenterLevel=j.optInt("medicalCenterLevel",1), pitchQualityLevel=j.optInt("pitchQualityLevel",1), activeMatch=readLiveMatch(j.optJSONObject("activeMatch"))
             )
         }.getOrElse { AlphaGameState.initial() }
     }
@@ -32,9 +32,52 @@ object GameStateStore {
             put("goalsAgainst",s.goalsAgainst); put("morale",s.morale); put("players",writePlayers(s.players)); put("youth",writePlayers(s.youth))
             put("fixtures",writeFixtures(s.importedFixtures)); put("competitions",JSONArray(s.importedCompetitions)); put("updatedAt",s.dataUpdatedAt)
             put("revenue",s.totalRevenue); put("expenses",s.totalExpenses); put("capacity",s.stadiumCapacity); put("ticket",s.averageTicketPrice)
-            put("wages",s.monthlyWageBill); put("report",s.lastMatchReport); put("day",s.careerDay); put("offers",writeOffers(s.transferHistory)); put("formation",s.formation); put("tactics",s.tacticalApproach); put("pressing",s.pressingIntensity); put("rivals",writeRivals(s.rivalClubs)); put("rivalNews",JSONArray(s.rivalNews)); put("integrityScore",s.integrityScore); put("externalPressure",s.externalPressure); put("pendingIntegrityEvent",s.pendingIntegrityEvent); put("integrityLog",JSONArray(s.integrityLog)); put("mediaReputation",s.mediaReputation); put("supporterMood",s.supporterMood); put("boardConfidence",s.boardConfidence); put("pressAttention",s.pressAttention); put("pendingMediaEvent",s.pendingMediaEvent); put("mediaLog",JSONArray(s.mediaLog)); put("managerName",s.managerName); put("managerReputation",s.managerReputation); put("managerSalary",s.managerSalary); put("managerContractMonths",s.managerContractMonths); put("managerOffers",writeManagerOffers(s.managerOffers)); put("managerInbox",JSONArray(s.managerInbox)); put("managerDismissed",s.managerDismissed); put("soundEnabled",s.soundEnabled); put("incomingBids",writeBids(s.incomingBids)); put("startingLineup",JSONArray(s.startingLineup)); put("careerStarted",s.careerStarted); put("seasonYear",s.seasonYear); put("careerFixtures",writeCareerFixtures(s.careerFixtures)); put("activeCompetitionId",s.activeCompetitionId); put("seasonWeek",s.seasonWeek); put("freeAgents",writePlayers(s.freeAgents)); put("loanedPlayers",writeLoans(s.loanedPlayers)); put("trainingCenterLevel",s.trainingCenterLevel); put("academyLevel",s.academyLevel); put("medicalCenterLevel",s.medicalCenterLevel); put("pitchQualityLevel",s.pitchQualityLevel)
+            put("wages",s.monthlyWageBill); put("report",s.lastMatchReport); put("day",s.careerDay); put("offers",writeOffers(s.transferHistory)); put("formation",s.formation); put("tactics",s.tacticalApproach); put("pressing",s.pressingIntensity); put("rivals",writeRivals(s.rivalClubs)); put("rivalNews",JSONArray(s.rivalNews)); put("integrityScore",s.integrityScore); put("externalPressure",s.externalPressure); put("pendingIntegrityEvent",s.pendingIntegrityEvent); put("integrityLog",JSONArray(s.integrityLog)); put("mediaReputation",s.mediaReputation); put("supporterMood",s.supporterMood); put("boardConfidence",s.boardConfidence); put("pressAttention",s.pressAttention); put("pendingMediaEvent",s.pendingMediaEvent); put("mediaLog",JSONArray(s.mediaLog)); put("managerName",s.managerName); put("managerReputation",s.managerReputation); put("managerSalary",s.managerSalary); put("managerContractMonths",s.managerContractMonths); put("managerOffers",writeManagerOffers(s.managerOffers)); put("managerInbox",JSONArray(s.managerInbox)); put("managerDismissed",s.managerDismissed); put("soundEnabled",s.soundEnabled); put("incomingBids",writeBids(s.incomingBids)); put("startingLineup",JSONArray(s.startingLineup)); put("careerStarted",s.careerStarted); put("seasonYear",s.seasonYear); put("careerFixtures",writeCareerFixtures(s.careerFixtures)); put("activeCompetitionId",s.activeCompetitionId); put("seasonWeek",s.seasonWeek); put("freeAgents",writePlayers(s.freeAgents)); put("loanedPlayers",writeLoans(s.loanedPlayers)); put("trainingCenterLevel",s.trainingCenterLevel); put("academyLevel",s.academyLevel); put("medicalCenterLevel",s.medicalCenterLevel); put("pitchQualityLevel",s.pitchQualityLevel); put("activeMatch",writeLiveMatch(s.activeMatch))
         }
         context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(KEY,j.toString()).apply()
+    }
+
+    private fun writeLiveMatch(match: LiveMatchState?): JSONObject? = match?.let { current ->
+        JSONObject().apply {
+            put("opponent", current.opponent); put("opponentStrength", current.opponentStrength); put("home", current.home)
+            put("minute", current.minute); put("homeGoals", current.homeGoals); put("awayGoals", current.awayGoals)
+            put("homeRedCards", current.homeRedCards); put("awayRedCards", current.awayRedCards)
+            put("seed", current.seed); put("finished", current.finished)
+            put("events", JSONArray().apply { current.events.forEach { event ->
+                put(JSONObject().apply {
+                    put("minute", event.minute); put("kind", event.kind); put("description", event.description)
+                    if (event.playerName != null) put("playerName", event.playerName)
+                    if (event.assistName != null) put("assistName", event.assistName)
+                })
+            } })
+        }
+    }
+
+    private fun readLiveMatch(value: JSONObject?): LiveMatchState? = value?.let { saved ->
+        val eventsJson = saved.optJSONArray("events")
+        val events = buildList {
+            if (eventsJson != null) for (index in 0 until eventsJson.length()) {
+                val event = eventsJson.optJSONObject(index) ?: continue
+                add(LiveMatchEvent(
+                    event.optInt("minute"), event.optString("kind"), event.optString("description"),
+                    event.optString("playerName").takeIf { event.has("playerName") },
+                    event.optString("assistName").takeIf { event.has("assistName") }
+                ))
+            }
+        }
+        LiveMatchState(
+            opponent = saved.optString("opponent"),
+            opponentStrength = saved.optDouble("opponentStrength", 50.0),
+            home = saved.optBoolean("home"),
+            minute = saved.optInt("minute").coerceIn(0, 90),
+            homeGoals = saved.optInt("homeGoals").coerceAtLeast(0),
+            awayGoals = saved.optInt("awayGoals").coerceAtLeast(0),
+            homeRedCards = saved.optInt("homeRedCards").coerceAtLeast(0),
+            awayRedCards = saved.optInt("awayRedCards").coerceAtLeast(0),
+            events = events,
+            seed = saved.optInt("seed", 73421),
+            finished = saved.optBoolean("finished")
+        )
     }
 
     private fun writeCareerFixtures(list: List<CareerFixture>) = JSONArray().apply { list.forEach { f -> put(JSONObject().apply {
