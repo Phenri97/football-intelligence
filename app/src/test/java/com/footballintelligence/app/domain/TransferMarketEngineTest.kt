@@ -1,0 +1,72 @@
+package com.footballintelligence.app.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TransferMarketEngineTest {
+    private fun career() = AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Treinador Teste")
+
+    @Test
+    fun acceptedTransferRemovesListingAndUpdatesCashExpensesAndPayroll() {
+        val state = career()
+        val listing = state.availableListings().first()
+        val result = state.makeOffer(listing.id, listing.askingPrice)
+        val updated = result.first
+
+        assertTrue(result.second.contains("contratado"))
+        assertEquals(state.cash - listing.askingPrice, updated.cash)
+        assertEquals(state.totalExpenses + listing.askingPrice, updated.totalExpenses)
+        assertEquals(state.monthlyWageBill + listing.player.monthlyWage, updated.monthlyWageBill)
+        assertFalse(updated.availableListings().any { it.id == listing.id })
+    }
+
+    @Test
+    fun emptyTransferMarketDoesNotRespawnDemoListings() {
+        var state = career()
+        val listings = state.availableListings()
+        listings.forEach { listing ->
+            state = state.makeOffer(listing.id, listing.askingPrice).first
+        }
+        assertTrue(state.transferMarketInitialized)
+        assertTrue(state.availableListings().isEmpty())
+    }
+
+    @Test
+    fun freeAgentsDoNotRespawnAfterAllAreSigned() {
+        var state = career()
+        val agents = state.availableFreeAgents()
+        agents.forEach { agent ->
+            state = state.signFreeAgent(agent.name).first
+        }
+        assertTrue(state.freeAgentsInitialized)
+        assertTrue(state.availableFreeAgents().isEmpty())
+    }
+
+    @Test
+    fun sellingPlayerRemovesWageAndLineupReference() {
+        val state = career()
+        val player = state.players.first()
+        val prepared = state.copy(startingLineup = listOf(player.name, state.players[1].name))
+        val updated = prepared.sellPlayer(player.name, 500_000L).first
+
+        assertFalse(updated.players.any { it.name == player.name })
+        assertFalse(updated.startingLineup.contains(player.name))
+        assertEquals((prepared.monthlyWageBill - player.monthlyWage).coerceAtLeast(0), updated.monthlyWageBill)
+    }
+
+    @Test
+    fun acceptedIncomingBidRemovesPlayerAndPayrollCommitment() {
+        val state = career()
+        val player = state.players.first()
+        val bid = TransferBid(player.name, "Clube interessado", 900_000L)
+        val prepared = state.copy(incomingBids = listOf(bid), startingLineup = listOf(player.name))
+        val updated = TransferMarketEngine.resolveBid(prepared, 0, true).first
+
+        assertFalse(updated.players.any { it.name == player.name })
+        assertFalse(updated.startingLineup.contains(player.name))
+        assertEquals((prepared.monthlyWageBill - player.monthlyWage).coerceAtLeast(0), updated.monthlyWageBill)
+        assertEquals(prepared.cash + bid.fee, updated.cash)
+    }
+}
