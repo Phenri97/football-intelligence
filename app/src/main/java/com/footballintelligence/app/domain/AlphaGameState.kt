@@ -199,16 +199,59 @@ data class AlphaGameState(
     val position get() = (20 - points / 3).coerceIn(1, 20)
     fun cashLabel() = "R$ " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(cash)
     fun withImportedData(fixtures: List<ImportedFixture>, competitions: List<String>, updatedAt: String) = copy(importedFixtures = fixtures, importedCompetitions = competitions, dataUpdatedAt = updatedAt)
-    fun createYouth(): AlphaGameState {
+    fun createYouth(): Pair<AlphaGameState, String> {
+        if (youth.size >= 8) return this to "Categorias de base cheias. Promova ou dispense um atleta antes de buscar outro."
+        val scoutingFee = 75_000L
+        if (cash < scoutingFee) return this to "Saldo insuficiente para observar um novo jovem. Custo: ${money(scoutingFee)}."
         val firstNames = listOf("Caio", "Davi", "Miguel", "João", "Arthur", "Ryan", "Enzo", "Breno", "Samuel", "Luan", "Vitor", "Heitor", "Pedro", "Gabriel", "Matheus")
         val surnames = listOf("Oliveira", "Santos", "Costa", "Lima", "Carvalho", "Almeida", "Ferreira", "Barbosa", "Nascimento", "Mendes", "Ribeiro", "Gomes")
         val positions = listOf("GOL", "ZAG", "LE", "LD", "VOL", "MC", "MEI", "PE", "PD", "ATA")
-        val age = Random.nextInt(15, 20); val rating = Random.nextInt(42, 59)
-        val potential = (rating + Random.nextInt(8, 32)).coerceAtMost(88)
-        val newPlayer = Player("${firstNames.random()} ${surnames.random()}", positions.random(), rating, age, potential,
-            Random.nextInt(82, 96), Random.nextInt(58, 78), (rating * rating * 900L).coerceAtLeast(75_000L), true)
-        return copy(youth = youth + newPlayer)
+        val random = Random(careerDay * 31 + youth.size * 997 + academyLevel * 101)
+        val occupied = (players + youth).map { it.name }.toSet()
+        val name = (firstNames.flatMap { first -> surnames.map { surname -> "$first $surname" } })
+            .firstOrNull { it !in occupied } ?: "Promessa da Base ${youth.size + 1}"
+        val age = random.nextInt(15, 20)
+        val rating = (40 + academyLevel * 2 + random.nextInt(0, 9)).coerceAtMost(65)
+        val potential = (rating + random.nextInt(10, 27) + academyLevel).coerceAtMost(90)
+        val newPlayer = Player(
+            name, positions.random(random), rating, age, potential,
+            random.nextInt(82, 96), random.nextInt(58, 78),
+            (rating * rating * 900L).coerceAtLeast(75_000L),
+            generated = true, monthlyWage = 0L, contractMonths = 0, sourceLabel = "BASE DO CLUBE"
+        )
+        val message = "Novo jovem observado: ${newPlayer.name}, ${newPlayer.age} anos, potencial ${newPlayer.potential}."
+        return copy(
+            cash = cash - scoutingFee,
+            totalExpenses = totalExpenses + scoutingFee,
+            youth = youth + newPlayer,
+            managerInbox = (listOf(message) + managerInbox).take(30)
+        ) to "Novo jovem integrado à base por ${money(scoutingFee)}."
     }
+
+    fun promoteYouth(playerName: String): Pair<AlphaGameState, String> {
+        val prospect = youth.firstOrNull { it.name == playerName } ?: return this to "Jovem não encontrado na base."
+        if (prospect.age < 16) return this to "O atleta ainda não tem idade para assinar contrato profissional."
+        if (players.size >= 30) return this to "Elenco principal cheio. Libere uma vaga antes da promoção."
+        val signingFee = (prospect.marketValue * 0.06).coerceIn(50_000L, 250_000L)
+        if (cash < signingFee) return this to "Saldo insuficiente para formalizar o primeiro contrato."
+        val wage = (prospect.rating * 900L).coerceAtLeast(3_500L)
+        val promoted = prospect.copy(
+            monthlyWage = wage, contractMonths = 36, morale = 80,
+            sourceLabel = "BASE DO CLUBE"
+        )
+        val message = "${prospect.name} foi promovido da base ao elenco principal."
+        val updated = copy(
+            cash = cash - signingFee,
+            totalExpenses = totalExpenses + signingFee,
+            monthlyWageBill = monthlyWageBill + wage,
+            players = players + promoted,
+            youth = youth.filterNot { it.name == playerName },
+            transferHistory = transferHistory + TransferOffer("ACADEMY-$careerDay", prospect.name, clubName, signingFee, "PROMOVIDO DA BASE"),
+            managerInbox = (listOf(message) + managerInbox).take(30)
+        ).normalizeLineup()
+        return updated to "Promoção concluída: ${prospect.name} assinou por 36 meses."
+    }
+
     fun availableListings(): List<TransferListing> = if (transferMarketInitialized) transferListings else demoMarket().filterNot { listing -> players.any { it.name == listing.player.name } }
     fun makeOffer(listingId: String, offer: Long): Pair<AlphaGameState, String> {
         val listing = availableListings().firstOrNull { it.id == listingId } ?: return this to "Jogador não encontrado no mercado."
