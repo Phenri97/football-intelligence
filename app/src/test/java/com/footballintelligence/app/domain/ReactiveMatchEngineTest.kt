@@ -123,4 +123,16 @@ class ReactiveMatchEngineTest {
         val afterFixture = nextWeek.recordMatchPlayerStats(emptyList(), emptyList())
         assertEquals(0, afterFixture.players.first { it.name == unavailable.name }.suspensionMatches)
     }
+
+    @Test fun substituteAlsoReceivesAppearanceAndGoalCredit() {
+        val original = team()
+        val outgoing = original.players.first()
+        val substitute = original.players.last()
+        val participants = original.players.take(11).map { it.name } + substitute.name
+        val events = listOf(LiveMatchEvent(78, "GOAL_HOME", "Gol do substituto", substitute.name))
+        val updated = original.recordMatchPlayerStats(participants, events)
+        assertEquals(1, updated.players.first { it.name == outgoing.name }.appearances)
+        assertEquals(1, updated.players.first { it.name == substitute.name }.appearances)
+        assertEquals(1, updated.players.first { it.name == substitute.name }.goals)
+    }
 }
