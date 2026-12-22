@@ -62,15 +62,21 @@ object ReactiveMatchEngine {
             }
             random.nextDouble() < 0.0018 -> {
                 homeReds++
-                events += LiveMatchEvent(minute, "RED_HOME", "$minute' Expulsão para ${team.clubName}.")
+                val offender = starters.randomOrNull(random)
+                events += LiveMatchEvent(minute, "RED_HOME", "$minute' Expulsão para ${offender?.name ?: team.clubName}.", offender?.name)
             }
             random.nextDouble() < 0.0018 -> {
                 awayReds++
                 events += LiveMatchEvent(minute, "RED_AWAY", "$minute' Expulsão para ${match.opponent}.")
             }
-            random.nextDouble() < 0.018 -> events += LiveMatchEvent(minute, "YELLOW", "$minute' Cartão amarelo.")
-            random.nextDouble() < ((0.004 + team.pressingIntensity / 10000.0) / (1.0 + team.medicalCenterLevel * 0.18)) ->
-                events += LiveMatchEvent(minute, "INJURY", "$minute' Atendimento médico para ${team.clubName}.")
+            random.nextDouble() < 0.018 -> {
+                val booked = starters.randomOrNull(random)
+                events += LiveMatchEvent(minute, "YELLOW_HOME", "$minute' Cartão amarelo para ${booked?.name ?: team.clubName}.", booked?.name)
+            }
+            random.nextDouble() < ((0.004 + team.pressingIntensity / 10000.0) / (1.0 + team.medicalCenterLevel * 0.18)) -> {
+                val injured = starters.randomOrNull(random)
+                events += LiveMatchEvent(minute, "INJURY", "$minute' Atendimento médico para ${injured?.name ?: team.clubName}.", injured?.name)
+            }
         }
         return match.copy(minute = minute, homeGoals = homeGoals, awayGoals = awayGoals,
             homeRedCards = homeReds, awayRedCards = awayReds, events = events,
