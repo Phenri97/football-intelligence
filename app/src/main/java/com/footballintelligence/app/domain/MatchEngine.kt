@@ -48,13 +48,6 @@ object MatchEngine {
         val awayShotsOnTarget = (awayGoals + Random.nextInt(1, 4)).coerceAtMost(awayShots)
         val homeXg = (homeLambda * (0.72 + Random.nextDouble() * 0.35)).coerceIn(0.1, 4.0)
         val awayXg = (awayLambda * (0.72 + Random.nextDouble() * 0.35)).coerceIn(0.1, 4.0)
-        val keyEvents = buildList {
-            repeat(homeGoals) { add("${Random.nextInt(5, 90)}' GOL ${state.clubName}") }
-            repeat(awayGoals) { add("${Random.nextInt(5, 90)}' GOL ${context.opponent}") }
-            if (yellowCards > 0) add("${Random.nextInt(10, 85)}' Cartão amarelo")
-            if (redCards > 0) add("${Random.nextInt(20, 88)}' Cartão vermelho")
-            if (eventNotes.any { it.contains("lesão") }) add("${Random.nextInt(15, 82)}' Atendimento médico")
-        }.sortedBy { it.substringBefore("'").toIntOrNull() ?: 0 }
         val standout = selected.maxByOrNull { it.rating * 0.65 + it.morale * 0.15 + it.fitness * 0.20 }
         val tacticalInsight = when (state.tacticalApproach) {
             "Ofensiva" -> "A postura ofensiva elevou a produção de ataque, mas deixou mais espaço para transições."
@@ -107,6 +100,13 @@ object MatchEngine {
             if (outgoing != null) "${60 + index * 4}' Substituição: ${outgoing.name} sai, ${incoming.name} entra." else ""
         }.filter { it.isNotBlank() }
         eventNotes += substitutionNotes
+        val keyEvents = buildList {
+            repeat(homeGoals) { add("${Random.nextInt(5, 90)}' GOL ${state.clubName}") }
+            repeat(awayGoals) { add("${Random.nextInt(5, 90)}' GOL ${context.opponent}") }
+            if (yellowCards > 0) add("${Random.nextInt(10, 85)}' Cartão amarelo")
+            if (redCards > 0) add("${Random.nextInt(20, 88)}' Cartão vermelho")
+            if (eventNotes.any { it.contains("lesão") }) add("${Random.nextInt(15, 82)}' Atendimento médico")
+        }.sortedBy { it.substringBefore("'").toIntOrNull() ?: 0 }
         val nf = NumberFormat.getIntegerInstance(Locale.forLanguageTag("pt-BR"))
         val eventText = if (keyEvents.isEmpty()) "Partida sem ocorrências disciplinares ou gols." else keyEvents.joinToString("\\n")
         val report = """${if (pointsEarned == 3) "VITÓRIA" else if (pointsEarned == 1) "EMPATE" else "DERROTA"} • ${state.clubName} $homeGoals x $awayGoals ${context.opponent}
