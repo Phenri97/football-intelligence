@@ -137,7 +137,7 @@ data class AlphaGameState(
         val eligible = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
         val eligibleNames = eligible.map { it.name }.toSet()
         val retained = startingLineup.filter { it in eligibleNames }.distinct().take(11)
-        val optimized = LineupOptimizer.bestStartingEleven(this)
+        val optimized = LineupOptimizer.bestStartingEleven(this, retained)
         val replacements = optimized.filterNot { it in retained }
         return copy(startingLineup = (retained + replacements).take(11))
     }
