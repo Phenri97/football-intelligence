@@ -104,7 +104,15 @@ data class AlphaGameState(
             monthlyWageBill = (monthlyWageBill - expiredWages - expiredLoanFees).coerceAtLeast(0),
             managerContractMonths = (managerContractMonths - monthsElapsed).coerceAtLeast(0),
             managerInbox = (messages + managerInbox).take(30)
-        )
+        ).normalizeLineup()
+    }
+
+    fun normalizeLineup(): AlphaGameState {
+        val eligible = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 }
+        val eligibleNames = eligible.map { it.name }.toSet()
+        val retained = startingLineup.filter { it in eligibleNames }.distinct()
+        val replacements = eligible.filterNot { it.name in retained }.sortedByDescending { it.rating }.map { it.name }
+        return copy(startingLineup = (retained + replacements).take(11))
     }
 
     fun recordMatchPlayerStats(participants: List<String>, events: List<LiveMatchEvent>): AlphaGameState {
@@ -258,7 +266,7 @@ data class AlphaGameState(
             monthlyWageBill = (monthlyWageBill - player.monthlyWage).coerceAtLeast(0),
             cash = cash + price, totalRevenue = totalRevenue + price,
             incomingBids = incomingBids.filterNot { it.playerName == player.name },
-            transferHistory = transferHistory + TransferOffer("SALE-${transferHistory.size + 1}", player.name, "Outro clube", price, "VENDIDO")) to
+            transferHistory = transferHistory + TransferOffer("SALE-${transferHistory.size + 1}", player.name, "Outro clube", price, "VENDIDO")).normalizeLineup() to
             "${player.name} vendido por ${money(price)}."
     }
     private fun demoMarket() = listOf(
