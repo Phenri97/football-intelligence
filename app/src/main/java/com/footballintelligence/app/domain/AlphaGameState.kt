@@ -77,7 +77,8 @@ data class AlphaGameState(
     val careerDivision: String = "D",
     val seasonHistory: List<SeasonRecord> = emptyList(),
     val trainingFocus: String = "Equilibrado",
-    val trainingIntensity: String = "Normal"
+    val trainingIntensity: String = "Normal",
+    val lastFinalizedMatchId: String = ""
 ) {
     /** Advances contract and loan clocks only when the career calendar advances. */
     fun advanceCalendarWeeks(weeks: Int): AlphaGameState {
@@ -139,7 +140,8 @@ data class AlphaGameState(
         return copy(startingLineup = (retained + replacements).take(11))
     }
 
-    fun recordMatchPlayerStats(participants: List<String>, events: List<LiveMatchEvent>): AlphaGameState {
+    fun recordMatchPlayerStats(participants: List<String>, events: List<LiveMatchEvent>, matchId: String = ""): AlphaGameState {
+        if (matchId.isNotBlank() && matchId == lastFinalizedMatchId) return this
         val available = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 }
         val starters = available.filter { it.name in participants }.ifEmpty { available.take(11) }.map { it.name }.toSet()
         val revised = players.map { player ->
@@ -174,7 +176,7 @@ data class AlphaGameState(
                 )
             }
         }
-        return copy(players = revised)
+        return copy(players = revised, lastFinalizedMatchId = matchId.ifBlank { lastFinalizedMatchId })
     }
     val goalDifference get() = goalsFor - goalsAgainst
     fun upgradeFacility(facility: String): Pair<AlphaGameState, String> {
