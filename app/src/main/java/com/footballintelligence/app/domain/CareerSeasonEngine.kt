@@ -9,7 +9,9 @@ object CareerSeasonEngine {
         val base = when (record.division) { "A" -> 76; "B" -> 66; "C" -> 58; else -> 50 }
         val variation = (record.name.hashCode().toLong().and(0x7fffffffL) % 9L).toInt() - 4
         val budget = when (record.division) { "A" -> 18_000_000L; "B" -> 8_000_000L; "C" -> 3_500_000L; else -> 1_200_000L }
-        ClubOption(record.name, (base + variation).coerceIn(40, 88), budget, 0)
+        // Stadium capacities are gameplay estimates until a verified capacity dataset is integrated.
+        val stadium = when (record.division) { "A" -> 32_000; "B" -> 20_000; "C" -> 12_000; else -> 8_000 }
+        ClubOption(record.name, (base + variation).coerceIn(40, 88), budget, stadium)
     }
 
     val rules = mapOf(
