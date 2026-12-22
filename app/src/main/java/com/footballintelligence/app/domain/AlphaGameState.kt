@@ -183,7 +183,7 @@ data class AlphaGameState(
             Random.nextInt(82, 96), Random.nextInt(58, 78), (rating * rating * 900L).coerceAtLeast(75_000L), true)
         return copy(youth = youth + newPlayer)
     }
-    fun availableListings(): List<TransferListing> = if (transferMarketInitialized) transferListings else demoMarket()
+    fun availableListings(): List<TransferListing> = if (transferMarketInitialized) transferListings else demoMarket().filterNot { listing -> players.any { it.name == listing.player.name } }
     fun makeOffer(listingId: String, offer: Long): Pair<AlphaGameState, String> {
         val listing = availableListings().firstOrNull { it.id == listingId } ?: return this to "Jogador não encontrado no mercado."
         if (offer <= 0L) return this to "Informe uma proposta válida."
@@ -202,7 +202,7 @@ data class AlphaGameState(
         ) to "Proposta aceita: ${listing.player.name} contratado por ${money(offer)}."
         else copy(transferHistory = history) to "Proposta recusada pelo ${listing.sellingClub}. Tente novamente com valor maior."
     }
-    fun availableFreeAgents(): List<Player> = if (freeAgentsInitialized) freeAgents else demoFreeAgents()
+    fun availableFreeAgents(): List<Player> = if (freeAgentsInitialized) freeAgents else (demoFreeAgents() + freeAgents).distinctBy { it.name }.filterNot { candidate -> players.any { it.name == candidate.name } }
     private fun demoFreeAgents() = listOf(
         Player("Agente livre • atacante", "ATA", 62, 26, 65, marketValue = 1_100_000, monthlyWage = 58_000),
         Player("Agente livre • volante", "VOL", 59, 24, 68, marketValue = 850_000, monthlyWage = 42_000),
