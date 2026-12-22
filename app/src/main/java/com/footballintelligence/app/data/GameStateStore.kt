@@ -8,12 +8,22 @@ import org.json.JSONObject
 object GameStateStore {
     private const val PREFS = "football_intelligence_alpha"
     private const val KEY = "career_state"
+    private const val BACKUP_KEY = "career_state_backup"
+
     fun load(context: Context): AlphaGameState {
-        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return AlphaGameState.initial()
-        return runCatching {
-            val j = JSONObject(raw)
-            AlphaGameState(
-                clubName=j.optString("clubName","Sport Club do Recife"), cash=j.optLong("cash",12_500_000),
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val primary = prefs.getString(KEY, null)
+        val backup = prefs.getString(BACKUP_KEY, null)
+        if (primary == null && backup == null) return AlphaGameState.initial()
+        val primaryState = primary?.let { runCatching { decode(it) }.getOrNull() }
+        if (primaryState != null) return primaryState
+        return backup?.let { runCatching { decode(it) }.getOrNull() } ?: AlphaGameState.initial()
+    }
+
+    private fun decode(raw: String): AlphaGameState {
+        val j = JSONObject(raw)
+        return AlphaGameState(
+                        clubName=j.optString("clubName","Sport Club do Recife"), cash=j.optLong("cash",12_500_000),
                 points=j.optInt("points"), played=j.optInt("played"), wins=j.optInt("wins"), draws=j.optInt("draws"),
                 losses=j.optInt("losses"), goalsFor=j.optInt("goalsFor"), goalsAgainst=j.optInt("goalsAgainst"),
                 morale=j.optInt("morale",72), players=readPlayers(j.optJSONArray("players")), youth=readPlayers(j.optJSONArray("youth")),
@@ -23,8 +33,8 @@ object GameStateStore {
                 monthlyWageBill=j.optLong("wages",3200000), lastMatchReport=j.optString("report","Ainda não houve partidas."),
                 careerDay=j.optInt("day",1), transferHistory=readOffers(j.optJSONArray("offers")), formation=j.optString("formation","4-3-3"), tacticalApproach=j.optString("tactics","Equilibrada"), pressingIntensity=j.optInt("pressing",55), rivalClubs=readRivals(j.optJSONArray("rivals")), rivalNews=readStrings(j.optJSONArray("rivalNews")), integrityScore=j.optInt("integrityScore",82), externalPressure=j.optInt("externalPressure",20), pendingIntegrityEvent=j.optString("pendingIntegrityEvent",""), integrityLog=readStrings(j.optJSONArray("integrityLog")), mediaReputation=j.optInt("mediaReputation",55), supporterMood=j.optInt("supporterMood",65), boardConfidence=j.optInt("boardConfidence",70), pressAttention=j.optInt("pressAttention",35), pendingMediaEvent=j.optString("pendingMediaEvent",""), mediaLog=readStrings(j.optJSONArray("mediaLog")), managerName=j.optString("managerName","Treinador da casa"), managerReputation=j.optInt("managerReputation",50), managerSalary=j.optLong("managerSalary",180000), managerContractMonths=j.optInt("managerContractMonths",12), managerOffers=readManagerOffers(j.optJSONArray("managerOffers")), managerInbox=readStrings(j.optJSONArray("managerInbox")), managerDismissed=j.optBoolean("managerDismissed",false), soundEnabled=j.optBoolean("soundEnabled",true), incomingBids=readBids(j.optJSONArray("incomingBids")), startingLineup=readStrings(j.optJSONArray("startingLineup")), careerStarted=j.optBoolean("careerStarted",true), seasonYear=j.optInt("seasonYear",2027), careerFixtures=readCareerFixtures(j.optJSONArray("careerFixtures")), activeCompetitionId=j.optString("activeCompetitionId","league"), seasonWeek=j.optInt("seasonWeek",1), freeAgents=readPlayers(j.optJSONArray("freeAgents")), loanedPlayers=readLoans(j.optJSONArray("loanedPlayers")), trainingCenterLevel=j.optInt("trainingCenterLevel",1), academyLevel=j.optInt("academyLevel",1), medicalCenterLevel=j.optInt("medicalCenterLevel",1), pitchQualityLevel=j.optInt("pitchQualityLevel",1), activeMatch=readLiveMatch(j.optJSONObject("activeMatch")), transferMarketInitialized=j.optBoolean("transferMarketInitialized",false), freeAgentsInitialized=j.optBoolean("freeAgentsInitialized", (j.optJSONArray("freeAgents")?.length() ?: 0) > 0), transferListings=readTransferListings(j.optJSONArray("transferListings")), careerDivision=j.optString("careerDivision", Brazil2027Data.club(j.optString("clubName"))?.division ?: "D")
             )
-        }.getOrElse { AlphaGameState.initial() }
     }
+
     fun save(context: Context, s: AlphaGameState) {
         val j=JSONObject().apply {
             put("clubName",s.clubName); put("cash",s.cash); put("points",s.points); put("played",s.played)
@@ -34,7 +44,11 @@ object GameStateStore {
             put("revenue",s.totalRevenue); put("expenses",s.totalExpenses); put("capacity",s.stadiumCapacity); put("ticket",s.averageTicketPrice)
             put("wages",s.monthlyWageBill); put("report",s.lastMatchReport); put("day",s.careerDay); put("offers",writeOffers(s.transferHistory)); put("formation",s.formation); put("tactics",s.tacticalApproach); put("pressing",s.pressingIntensity); put("rivals",writeRivals(s.rivalClubs)); put("rivalNews",JSONArray(s.rivalNews)); put("integrityScore",s.integrityScore); put("externalPressure",s.externalPressure); put("pendingIntegrityEvent",s.pendingIntegrityEvent); put("integrityLog",JSONArray(s.integrityLog)); put("mediaReputation",s.mediaReputation); put("supporterMood",s.supporterMood); put("boardConfidence",s.boardConfidence); put("pressAttention",s.pressAttention); put("pendingMediaEvent",s.pendingMediaEvent); put("mediaLog",JSONArray(s.mediaLog)); put("managerName",s.managerName); put("managerReputation",s.managerReputation); put("managerSalary",s.managerSalary); put("managerContractMonths",s.managerContractMonths); put("managerOffers",writeManagerOffers(s.managerOffers)); put("managerInbox",JSONArray(s.managerInbox)); put("managerDismissed",s.managerDismissed); put("soundEnabled",s.soundEnabled); put("incomingBids",writeBids(s.incomingBids)); put("startingLineup",JSONArray(s.startingLineup)); put("careerStarted",s.careerStarted); put("seasonYear",s.seasonYear); put("careerFixtures",writeCareerFixtures(s.careerFixtures)); put("activeCompetitionId",s.activeCompetitionId); put("seasonWeek",s.seasonWeek); put("freeAgents",writePlayers(s.freeAgents)); put("loanedPlayers",writeLoans(s.loanedPlayers)); put("trainingCenterLevel",s.trainingCenterLevel); put("academyLevel",s.academyLevel); put("medicalCenterLevel",s.medicalCenterLevel); put("pitchQualityLevel",s.pitchQualityLevel); put("activeMatch",writeLiveMatch(s.activeMatch)); put("transferMarketInitialized",s.transferMarketInitialized); put("freeAgentsInitialized",s.freeAgentsInitialized); put("transferListings",writeTransferListings(s.transferListings)); put("careerDivision",s.careerDivision)
         }
-        context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(KEY,j.toString()).apply()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val previous = prefs.getString(KEY, null)
+        val editor = prefs.edit()
+        if (previous != null) editor.putString(BACKUP_KEY, previous)
+        editor.putString(KEY, j.toString()).apply()
     }
 
     private fun writeTransferListings(list: List<TransferListing>) = JSONArray().apply {
