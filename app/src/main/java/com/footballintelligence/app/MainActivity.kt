@@ -158,12 +158,18 @@ fun FootballIntelligenceApp() {
                                                 Text(money(state.cash), color = gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
                                             }
                                             Button(onClick = {
-                                                val previousPoints = state.points
-                                                val result = MatchEngine.play(state, MatchEngine.MatchContext(opponent = "Fortaleza EC"))
-                                                state = result.first; notice = result.second
-                                                if (state.soundEnabled) sound.startTone(if (state.points > previousPoints) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP, 180)
+                                                val fixture = CareerSeasonEngine.nextFixture(state)
+                                                val opponent = fixture?.let { if (it.home == state.clubName) it.away else it.home } ?: "Fortaleza EC"
+                                                val home = fixture?.home == state.clubName
+                                                val result = MatchEngine.play(state, MatchEngine.MatchContext(opponent = opponent, opponentStrength = CareerSeasonEngine.opponentStrength(opponent), home = home))
+                                                val score = Regex(Regex.escape(state.clubName) + " (\\d+) x (\\d+) " + Regex.escape(opponent)).find(result.second)?.groupValues?.let { it[1].toInt() to it[2].toInt() }
+                                                pendingMatchState = if (fixture != null && score != null) {
+                                                    CareerSeasonEngine.recordResult(result.first, fixture, if (home) score.first else score.second, if (home) score.second else score.first)
+                                                } else result.first
+                                                matchMinute = 0; fastMatch = false; matchRunning = true; tab = "Partida"
+                                                notice = "Partida iniciada contra $opponent."
                                             }, colors = ButtonDefaults.buttonColors(containerColor = green, contentColor = Color(0xFF092012))) {
-                                                Text("JOGAR PARTIDA", fontWeight = FontWeight.Black, fontSize = 11.sp)
+                                                Text("INICIAR PARTIDA", fontWeight = FontWeight.Black, fontSize = 11.sp)
                                             }
                                         }
                                     }
