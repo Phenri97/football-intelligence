@@ -56,6 +56,28 @@ data class AlphaGameState(
     val trainingCenterLevel: Int = 1, val academyLevel: Int = 1,
     val medicalCenterLevel: Int = 1, val pitchQualityLevel: Int = 1
 ) {
+    fun recordMatchPlayerStats(lineup: List<String>, events: List<LiveMatchEvent>): AlphaGameState {
+        val available = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 }
+        val starters = available.filter { it.name in lineup }.ifEmpty { available.take(11) }.take(11).map { it.name }.toSet()
+        val revised = players.map { player ->
+            if (player.name !in starters) player else {
+                val scored = events.count { it.playerName == player.name }
+                val assisted = events.count { it.assistName == player.name }
+                val matchRating = (6.2 + scored * 1.25 + assisted * 0.75 + (player.rating - 60) / 100.0).coerceIn(5.5, 10.0)
+                val nextAppearances = player.appearances + 1
+                player.copy(
+                    appearances = nextAppearances,
+                    goals = player.goals + scored,
+                    assists = player.assists + assisted,
+                    averageMatchRating = ((player.averageMatchRating * player.appearances) + matchRating) / nextAppearances,
+                    careerAppearances = player.careerAppearances + 1,
+                    careerGoals = player.careerGoals + scored,
+                    careerAssists = player.careerAssists + assisted
+                )
+            }
+        }
+        return copy(players = revised)
+    }
     val goalDifference get() = goalsFor - goalsAgainst
     fun upgradeFacility(facility: String): Pair<AlphaGameState, String> {
         val current = when (facility) {
