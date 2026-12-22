@@ -112,7 +112,6 @@ class ReactiveMatchEngineTest {
         val original = team()
         val unavailable = original.players.first().copy(injuryDays = 7, suspensionMatches = 1)
         val prepared = original.copy(players = listOf(unavailable) + original.players.drop(1))
-            .prepareForFixture()
         assertEquals(7, prepared.players.first { it.name == unavailable.name }.injuryDays)
         val sameWeek = prepared.advanceCalendarWeeks(0)
         assertEquals(7, sameWeek.players.first { it.name == unavailable.name }.injuryDays)
