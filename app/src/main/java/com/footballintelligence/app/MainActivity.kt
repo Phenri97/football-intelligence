@@ -1029,7 +1029,9 @@ fun FootballIntelligenceApp() {
                                 }
                             }
                         }
-                        if (footballDatabase == null) {
+                        if (databaseLoading) {
+                            item { CardBlock { Text("Carregando base local...", color = muted) } }
+                        } else if (footballDatabase == null) {
                             item { CardBlock { Text("A base aparecerá aqui após a importação.", color = muted) } }
                         } else if (databaseSection == "CLUBES") {
                             item { OutlinedTextField(value = databaseSearch, onValueChange = { databaseSearch = it },
