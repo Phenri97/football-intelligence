@@ -39,7 +39,7 @@ object CareerSeasonEngine {
         val n = teams.size
         val fixtures = mutableListOf<CareerFixture>()
         var rotation = teams.toList()
-        val doubleRound = division == "A" || division == "B"
+        val doubleRound = division == "A" || division == "B" || division == "D"
         repeat(n - 1) { index ->
             val round = index + 1
             for (i in 0 until n / 2) {
