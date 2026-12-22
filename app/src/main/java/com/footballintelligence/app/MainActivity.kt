@@ -57,6 +57,8 @@ fun FootballIntelligenceApp() {
     var tab by remember { mutableStateOf(if (state.careerStarted) "Início" else "Novo Jogo") }
     var moreMenu by remember { mutableStateOf(false) }
     var selectedPlayer by remember { mutableStateOf<Player?>(null) }
+    var squadPositionFilter by remember { mutableStateOf("TODOS") }
+    var squadSort by remember { mutableStateOf("OVR") }
     var notice by remember { mutableStateOf("Carreira local carregada. Elenco demonstrativo.") }
     var syncing by remember { mutableStateOf(false) }
     var managerDraft by remember { mutableStateOf("Treinador da casa") }
@@ -215,6 +217,31 @@ fun FootballIntelligenceApp() {
                                 DashboardMetric("DERROTAS", state.losses.toString(), Modifier.weight(1f), Color(0xFF3A2925))
                             }
                         }
+                        item { SectionHeading("OPORTUNIDADES DE GESTÃO", "Pontos que merecem sua atenção agora") }
+                        item { CardBlock {
+                            val expiringContracts = state.players.count { it.contractMonths <= 6 }
+                            val lowFitness = state.players.count { it.fitness < 55 && it.injuryDays == 0 }
+                            val injured = state.players.count { it.injuryDays > 0 }
+                            val weakPositions = listOf("GOL", "ZAG", "VOL", "ATA").filter { pos ->
+                                state.players.filter { it.position == pos }.maxOfOrNull { it.rating }?.let { it < 58 } ?: true
+                            }
+                            if (expiringContracts + lowFitness + injured + weakPositions.size == 0) {
+                                Text("Elenco sem alertas prioritários neste momento.", color = green, fontWeight = FontWeight.Bold)
+                                Text("Acompanhe contratos, condição física e equilíbrio por posição ao longo da temporada.", color = muted, fontSize = 12.sp)
+                            } else {
+                                if (expiringContracts > 0) {
+                                    Text("$expiringContracts contrato(s) com até seis meses", color = gold, fontWeight = FontWeight.Bold)
+                                    Text("Renovações antecipadas podem evitar perder atletas importantes.", color = muted, fontSize = 11.sp)
+                                }
+                                if (lowFitness > 0) Text("$lowFitness atleta(s) com condição abaixo de 55", color = Color.White, fontSize = 12.sp)
+                                if (injured > 0) Text("$injured jogador(es) em recuperação", color = Color.White, fontSize = 12.sp)
+                                if (weakPositions.isNotEmpty()) Text("Posições com pouca profundidade: ${weakPositions.joinToString()}", color = Color.White, fontSize = 12.sp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = { tab = "Elenco" }, modifier = Modifier.weight(1f)) { Text("ANALISAR ELENCO") }
+                                    Button(onClick = { tab = if (weakPositions.isNotEmpty()) "Mercado" else "Escalação" }, modifier = Modifier.weight(1f)) { Text(if (weakPositions.isNotEmpty()) "BUSCAR REFORÇO" else "AJUSTAR TIME") }
+                                }
+                            }
+                        } }
                         item { SectionHeading("ÚLTIMO RELATÓRIO", "Desempenho e leitura da partida") }
                         item { CardBlock {
                             Text(state.lastMatchReport, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
@@ -369,18 +396,48 @@ fun FootballIntelligenceApp() {
                         }
                     }
                     "Elenco" -> {
+                        val visibleSquad = state.players.filter { player ->
+                            squadPositionFilter == "TODOS" || when (squadPositionFilter) {
+                                "DEF" -> player.position in listOf("LD", "ZAG", "LE")
+                                "MEI" -> player.position in listOf("VOL", "MC", "MEI")
+                                "ATA" -> player.position in listOf("PE", "PD", "ATA")
+                                else -> player.position == squadPositionFilter
+                            }
+                        }.let { list ->
+                            when (squadSort) {
+                                "CONDIÇÃO" -> list.sortedByDescending { it.fitness }
+                                "IDADE" -> list.sortedBy { it.age }
+                                "POTENCIAL" -> list.sortedByDescending { it.potential }
+                                else -> list.sortedByDescending { it.rating }
+                            }
+                        }
                         item { Text("ELENCO PROFISSIONAL", color = green, fontWeight = FontWeight.Bold) }
                         item { Text("Jogadores demonstrativos, não elencos reais licenciados.", color = muted, fontSize = 12.sp) }
-                        items(state.players) { PlayerCard(it) { selectedPlayer = it } }
+                        item { CardBlock {
+                            Text("FILTRAR POR POSIÇÃO", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("TODOS", "GOL", "DEF", "VOL", "MC", "MEI", "ATA").forEach { filter ->
+                                    FilterChip(selected = squadPositionFilter == filter, onClick = { squadPositionFilter = filter }, label = { Text(filter) })
+                                }
+                            }
+                            Text("ORDENAR POR", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("OVR", "POTENCIAL", "CONDIÇÃO", "IDADE").forEach { sort ->
+                                    FilterChip(selected = squadSort == sort, onClick = { squadSort = sort }, label = { Text(sort) })
+                                }
+                            }
+                            Text("${visibleSquad.size} de ${state.players.size} atletas • ${state.players.count { it.injuryDays > 0 }} lesionado(s) • ${state.players.count { it.suspensionMatches > 0 }} suspenso(s)", color = muted, fontSize = 11.sp)
+                        } }
+                        items(visibleSquad) { PlayerCard(it) { selectedPlayer = it } }
                         item { SectionHeading("CONTRATOS E SALÁRIOS", "Renove atletas e acompanhe o compromisso mensal") }
-                        items(state.players) { player ->
+                        items(visibleSquad) { player ->
                             CardBlock {
                                 Text(player.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("Salário: ${money(player.monthlyWage)}/mês • Contrato: ${player.contractMonths} meses", color = muted, fontSize = 12.sp)
+                                Text("Salário: ${money(player.monthlyWage)}/mês • Contrato: ${player.contractMonths} meses", color = if (player.contractMonths <= 6) gold else muted, fontSize = 12.sp)
                                 Button(onClick = {
                                     val result = state.renewPlayerContract(player.name, (player.monthlyWage * 1.10).toLong(), 24)
                                     state = result.first; notice = result.second
-                                }) { Text("OFERECER RENOVAÇÃO (+10%)") }
+                                }, enabled = player.contractMonths > 0) { Text("OFERECER RENOVAÇÃO (+10%)") }
                             }
                         }
                     }
