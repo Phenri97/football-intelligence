@@ -10,6 +10,7 @@ data class Player(
 )
 data class TransferListing(val id: String, val player: Player, val askingPrice: Long, val sellingClub: String, val contractYears: Int = 2)
 data class TransferOffer(val listingId: String, val playerName: String, val buyingClub: String, val offeredFee: Long, val status: String)
+data class TransferBid(val playerName: String, val buyingClub: String, val fee: Long)
 data class ManagerJobOffer(val club: String, val monthlySalary: Long, val clubStrength: Int, val contractMonths: Int, val objective: String)
 data class ImportedFixture(val competition: String, val round: String, val date: String, val home: String, val away: String, val homeGoals: Int? = null, val awayGoals: Int? = null) {
     val isPlayed: Boolean get() = homeGoals != null && awayGoals != null
@@ -30,7 +31,7 @@ data class AlphaGameState(
     val managerName: String = "Treinador da casa", val managerReputation: Int = 50,
     val managerSalary: Long = 180_000L, val managerContractMonths: Int = 12,
     val managerOffers: List<ManagerJobOffer> = emptyList(), val managerInbox: List<String> = emptyList(),
-    val managerDismissed: Boolean = false, val soundEnabled: Boolean = true
+    val managerDismissed: Boolean = false, val soundEnabled: Boolean = true, val incomingBids: List<TransferBid> = emptyList()
 ) {
     val goalDifference get() = goalsFor - goalsAgainst
     val position get() = (20 - points / 3).coerceIn(1, 20)
