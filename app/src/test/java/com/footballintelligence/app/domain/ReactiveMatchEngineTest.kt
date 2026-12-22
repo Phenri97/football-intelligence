@@ -1,6 +1,7 @@
 package com.footballintelligence.app.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,8 +36,18 @@ class ReactiveMatchEngineTest {
         val team = team()
         repeat(90) { match = ReactiveMatchEngine.advance(match, team) }
         val goals = match.events.filter { it.kind == "GOAL_HOME" }
+        assertTrue("Expected at least one home goal for this deterministic test seed", goals.isNotEmpty())
         assertTrue(goals.all { !it.playerName.isNullOrBlank() })
         assertTrue(goals.all { it.description.contains(it.playerName.orEmpty()) })
+    }
+
+    @Test fun emptyEligibleSquadDoesNotCrashOnHomeChance() {
+        val exhausted = team().copy(players = emptyList(), startingLineup = emptyList())
+        var match = ReactiveMatchEngine.start("Rival", 10.0, true, seed = 99)
+        repeat(90) { match = ReactiveMatchEngine.advance(match, exhausted) }
+        assertEquals(90, match.minute)
+        assertTrue(match.finished)
+        assertFalse(match.events.any { it.kind == "GOAL_HOME" })
     }
 
     @Test fun completedMatchUpdatesPlayerCareerStatistics() {
