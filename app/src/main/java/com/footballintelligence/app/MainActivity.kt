@@ -426,7 +426,7 @@ fun FootballIntelligenceApp() {
                         items(state.availableListings()) { loanListing ->
                             CardBlock {
                                 Text(loanListing.player.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("Origem: ${loanListing.sellingClub} • Taxa mensal: ${money((loanListing.player.monthlyWage * 0.35).coerceAtLeast(5_000L))}", color = muted)
+                                Text("Origem: ${loanListing.sellingClub} • Taxa mensal: ${money((loanListing.player.monthlyWage * 0.35).toLong().coerceAtLeast(5_000L))}", color = muted)
                                 Button(onClick = { val result = state.takePlayerOnLoan(loanListing.player.name); state = result.first; notice = result.second }) { Text("SOLICITAR EMPRÉSTIMO") }
                             }
                         }
