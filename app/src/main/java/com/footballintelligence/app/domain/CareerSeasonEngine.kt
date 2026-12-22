@@ -207,6 +207,32 @@ object CareerSeasonEngine {
             nextDivision < currentDivision -> "conquistou o acesso à Série $nextDivision"
             else -> "foi rebaixado para a Série $nextDivision"
         }
+        val clubStanding = standings.firstOrNull { it.team == state.clubName }
+        val userCupFixtures = state.careerFixtures.filter { it.competitionId == "cup" && (it.home == state.clubName || it.away == state.clubName) }
+        val cupFinalRound = state.careerFixtures.filter { it.competitionId == "cup" }.maxOfOrNull { it.round } ?: 0
+        val userLastCup = userCupFixtures.maxByOrNull { it.round }
+        val userWonCupFinal = userLastCup != null && userLastCup.round == cupFinalRound && (
+            userLastCup.winnerOnPenalties == state.clubName ||
+                (userLastCup.winnerOnPenalties == null && (
+                    if (userLastCup.home == state.clubName) (userLastCup.homeGoals ?: 0) > (userLastCup.awayGoals ?: 0)
+                    else (userLastCup.awayGoals ?: 0) > (userLastCup.homeGoals ?: 0)
+                ))
+            )
+        val cupOutcome = when {
+            userLastCup == null -> "Sem participação"
+            userWonCupFinal -> "Campeão"
+            userLastCup.round == cupFinalRound -> "Vice-campeão"
+            userLastCup.round == 1 -> "Eliminado nas quartas"
+            userLastCup.round == 2 -> "Eliminado na semifinal"
+            else -> "Eliminado"
+        }
+        val seasonRecord = SeasonRecord(
+            state.seasonYear, state.clubName, currentDivision, position,
+            clubStanding?.points ?: state.points, clubStanding?.wins ?: state.wins,
+            clubStanding?.draws ?: state.draws, clubStanding?.losses ?: state.losses,
+            clubStanding?.goalsFor ?: state.goalsFor, clubStanding?.goalsAgainst ?: state.goalsAgainst,
+            cupOutcome, movement
+        )
         val newFixtures = createLeague(state.clubName, nextDivision) + createCup(state.clubName, nextDivision)
         val revisedPlayers = state.players.map { player ->
             player.copy(appearances = 0, goals = 0, assists = 0, averageMatchRating = 6.5,
@@ -224,6 +250,7 @@ object CareerSeasonEngine {
             morale = (state.morale + if (reputationChange > 0) 3 else -3).coerceIn(20, 99),
             players = revisedPlayers, seasonYear = state.seasonYear + 1, careerFixtures = newFixtures,
             careerDivision = nextDivision, activeCompetitionId = "league", seasonWeek = 1,
+            seasonHistory = (state.seasonHistory + seasonRecord).takeLast(30),
             managerReputation = (state.managerReputation + reputationChange).coerceIn(0, 100),
             boardConfidence = (state.boardConfidence + reputationChange * 2).coerceIn(0, 100),
             incomingBids = emptyList(), activeMatch = null,
