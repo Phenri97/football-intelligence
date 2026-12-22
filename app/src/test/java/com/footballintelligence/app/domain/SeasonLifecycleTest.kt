@@ -64,6 +64,10 @@ class SeasonLifecycleTest {
         assertEquals(20, updated.players.first().careerGoals)
         assertFalse(updated.transferMarketInitialized)
         assertTrue(updated.availableListings().isNotEmpty())
+        assertEquals(1, updated.seasonHistory.size)
+        assertEquals("Promoted FC", updated.seasonHistory.single().clubName)
+        assertEquals("B", updated.seasonHistory.single().division)
+        assertEquals(1, updated.seasonHistory.single().position)
     }
 
     @Test
