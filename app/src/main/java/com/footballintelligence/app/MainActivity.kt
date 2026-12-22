@@ -31,6 +31,7 @@ import com.footballintelligence.app.data.GameStateStore
 import com.footballintelligence.app.data.OpenFootballRepository
 import com.footballintelligence.app.domain.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -53,19 +54,29 @@ fun FootballIntelligenceApp() {
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(GameStateStore.load(context)) }
     LaunchedEffect(state) { GameStateStore.save(context, state) }
-    var tab by remember { mutableStateOf("Início") }
+    var tab by remember { mutableStateOf(if (state.careerStarted) "Início" else "Novo Jogo") }
     var moreMenu by remember { mutableStateOf(false) }
     var selectedPlayer by remember { mutableStateOf<Player?>(null) }
     var notice by remember { mutableStateOf("Carreira local carregada. Elenco demonstrativo.") }
     var syncing by remember { mutableStateOf(false) }
+    var managerDraft by remember { mutableStateOf("Treinador da casa") }
+    var selectedClub by remember { mutableStateOf(CareerSeasonEngine.clubs.first()) }
+    var pendingMatchState by remember { mutableStateOf<AlphaGameState?>(null) }
+    var matchMinute by remember { mutableIntStateOf(0) }
+    var matchRunning by remember { mutableStateOf(false) }
+    var fastMatch by remember { mutableStateOf(false) }
     var offer by remember { mutableStateOf("3200000") }
     var selectedCompetition by remember(state.importedCompetitions) { mutableStateOf(state.importedCompetitions.firstOrNull().orEmpty()) }
     var competitionMenu by remember { mutableStateOf(false) }
     val sound = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }
     DisposableEffect(Unit) { onDispose { sound.release() } }
+    LaunchedEffect(matchRunning, fastMatch) {
+        while (matchRunning && matchMinute < 90) { delay(if (fastMatch) 120L else 500L); matchMinute = (matchMinute + 1).coerceAtMost(90) }
+        if (matchRunning && matchMinute >= 90) { pendingMatchState?.let { state = it }; matchRunning = false; tab = "Pós-jogo"; notice = "Apito final. Relatório e consequências registrados." }
+    }
     MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
-            NavigationBar(containerColor = panel, contentColor = Color.White) {
+            if (state.careerStarted) NavigationBar(containerColor = panel, contentColor = Color.White) {
                 NavigationBarItem(selected = tab == "Início", onClick = { tab = "Início" }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Início", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Elenco" || tab == "Base", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Elenco", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Tática", onClick = { tab = "Tática" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Tática", fontSize = 10.sp) })
@@ -74,7 +85,7 @@ fun FootballIntelligenceApp() {
                     Box {
                         Icon(Icons.Default.Apps, null)
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                            listOf("Escalação","Liga","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base").forEach { destination ->
+                            listOf("Escalação","Liga","Calendário","Partida","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base","Nova carreira").forEach { destination ->
                                 DropdownMenuItem(text = { Text(destination) }, onClick = { tab = destination; moreMenu = false })
                             }
                         }
@@ -98,6 +109,31 @@ fun FootballIntelligenceApp() {
                     }
                 }
                 when(tab) {
+                    "Novo Jogo", "Nova carreira" -> {
+                        item { CardBlock {
+                            Text("NOVA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                            Text("Escolha seu clube e comece uma temporada offline. Clubes e atletas desta carreira inicial são demonstrativos; não representam elencos oficiais licenciados.", color = muted, fontSize = 12.sp)
+                            OutlinedTextField(value = managerDraft, onValueChange = { managerDraft = it }, label = { Text("Nome do treinador") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        } }
+                        items(CareerSeasonEngine.clubs) { club ->
+                            CardBlock {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    ClubCrest(club.name, 46)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(club.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                        Text("Força ${club.strength} • Orçamento ${money(club.budget)}", color = muted, fontSize = 11.sp)
+                                    }
+                                    if (selectedClub.name == club.name) Text("SELECIONADO", color = green, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                }
+                                Button(onClick = { selectedClub = club }, modifier = Modifier.fillMaxWidth()) { Text(if (selectedClub.name == club.name) "CLUBE ESCOLHIDO" else "ESCOLHER CLUBE") }
+                            }
+                        }
+                        item { CardBlock {
+                            Text("PRONTO PARA COMEÇAR?", color = green, fontWeight = FontWeight.Bold)
+                            Text("Liga Nacional: 8 clubes, turno e returno. Copa Nacional: eliminatória. A carreira terá calendário, tabela, regulamento e resultados próprios.", color = muted, fontSize = 12.sp)
+                            Button(onClick = { state = state.startNewCareer(selectedClub, managerDraft); tab = "Início"; notice = "Carreira iniciada com ${selectedClub.name}." }, modifier = Modifier.fillMaxWidth()) { Text("INICIAR CARREIRA") }
+                        } }
+                    }
                     "Início" -> {
                         item {
                             Surface(shape = MaterialTheme.shapes.extraLarge, color = surfaceAlt, modifier = Modifier.fillMaxWidth()) {
