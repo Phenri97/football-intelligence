@@ -76,4 +76,16 @@ class ReactiveMatchEngineTest {
         match = ReactiveMatchEngine.advance(match, offensive)
         assertEquals(before + 1, match.minute)
     }
+
+    @Test fun awayMatchScoreLabelKeepsManagedClubOnTheLeft() {
+        val match = ReactiveMatchEngine.start("Rival", 65.0, home = false)
+            .copy(homeGoals = 2, awayGoals = 1)
+        assertEquals("Meu Clube 2 x 1 Rival", ReactiveMatchEngine.scoreLabel(match, "Meu Clube"))
+    }
+
+    @Test fun homeMatchScoreLabelShowsManagedClubFirst() {
+        val match = ReactiveMatchEngine.start("Rival", 65.0, home = true)
+            .copy(homeGoals = 1, awayGoals = 3)
+        assertEquals("Meu Clube 1 x 3 Rival", ReactiveMatchEngine.scoreLabel(match, "Meu Clube"))
+    }
 }
