@@ -54,7 +54,7 @@ fun FootballIntelligenceApp() {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = panel) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf("Início","Elenco","Base","Mercado","Técnico","Tática","Liga","IA","Rivais","Bastidores","Imprensa","Dados").forEach { item ->
+                    listOf("Início","Elenco","Base","Mercado","Técnico","Tática","Liga","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados").forEach { item ->
                         TextButton(onClick = { tab = item }) { Text(item, color = if (tab == item) green else muted, fontSize = 11.sp) }
                     }
                 }
@@ -330,6 +330,31 @@ fun FootballIntelligenceApp() {
                             Text("HISTÓRICO DE REPERCUSSÃO", color = green, fontWeight = FontWeight.Bold)
                             if (state.mediaLog.isEmpty()) Text("Nenhuma repercussão registrada.", color = muted)
                             state.mediaLog.forEach { Text("• $it", color = Color.White, fontSize = 12.sp) }
+                        } }
+                    }
+                    "Mensagens" -> {
+                        item { CardBlock {
+                            Text("CENTRAL DE MENSAGENS", color = green, fontWeight = FontWeight.Bold)
+                            Text("Comunicados da torcida, imprensa, diretoria e bastidores da carreira.", color = muted, fontSize = 12.sp)
+                        } }
+                        item { CardBlock {
+                            Text("TORCIDA E IMPRENSA", color = green, fontWeight = FontWeight.Bold)
+                            if (state.mediaLog.isEmpty()) Text("Nenhuma mensagem nova.", color = muted)
+                            state.mediaLog.forEach { Text("• $it", color = Color.White, fontSize = 12.sp) }
+                        } }
+                        item { CardBlock {
+                            Text("DIRETORIA E CARREIRA", color = green, fontWeight = FontWeight.Bold)
+                            if (state.managerInbox.isEmpty()) Text("Nenhum comunicado da diretoria.", color = muted)
+                            state.managerInbox.forEach { Text("• $it", color = Color.White, fontSize = 12.sp) }
+                        } }
+                        item { CardBlock {
+                            Text("INTEGRIDADE E BASTIDORES", color = green, fontWeight = FontWeight.Bold)
+                            if (state.integrityLog.isEmpty()) Text("Nenhum registro.", color = muted)
+                            state.integrityLog.forEach { Text("• $it", color = Color.White, fontSize = 12.sp) }
+                        } }
+                        item { CardBlock {
+                            Text("MERCADO E RIVAIS", color = green, fontWeight = FontWeight.Bold)
+                            state.rivalNews.forEach { Text("• $it", color = Color.White, fontSize = 12.sp) }
                         } }
                     }
                     "Dados" -> {
