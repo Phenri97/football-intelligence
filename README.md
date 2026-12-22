@@ -30,6 +30,7 @@ Versão alpha em desenvolvimento; sem backend ou serviços pagos obrigatórios.
 - Aderência entre formação e posições dos titulares influencia o motor de partida e é exibida antes e durante o jogo.
 - Escalação automática respeita a formação escolhida e só seleciona atletas aptos (condição mínima de 40%).
 - Categorias de base com observação paga, evolução semanal, promoção profissional e liberação de vagas.
+- Os quatro investimentos estruturais afetam treinamento, academia, risco de lesão e desempenho em casa.
 - Backup do último estado salvo para recuperação de carreiras.
 
 Consulte [o estado do desenvolvimento e os critérios de release](docs/DEVELOPMENT_STATUS.md) e [a sequência de prompts de evolução do produto](docs/PRODUCT_EVOLUTION_PROMPT_STACK.md).
