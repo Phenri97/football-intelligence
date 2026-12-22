@@ -9,12 +9,15 @@ import java.util.Locale
 object MatchEngine {
     data class MatchContext(val opponent: String = "Fortaleza EC", val opponentStrength: Double = 69.0, val home: Boolean = true, val refereeStrictness: Double = 0.50, val pitchQuality: Double = 0.85, val weatherPenalty: Double = 0.0, val attendanceFactor: Double = -1.0)
     fun play(state: AlphaGameState, context: MatchContext = MatchContext()): Pair<AlphaGameState, String> {
-        val available = state.players.filter { it.fitness >= 45 }
-        val squadRating = (available.ifEmpty { state.players }).map { it.rating * (0.78 + it.fitness / 450.0) }.average()
+        val available = state.players.filter { it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0 }
+        val lineup = available.sortedByDescending { it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0) }.take(11)
+        val bench = available.filterNot { it in lineup }.sortedByDescending { it.rating }.take(9)
+        val selected = lineup.ifEmpty { state.players.filter { it.injuryDays <= 0 }.take(11) }
+        val squadRating = (selected.ifEmpty { state.players }).map { it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0) }.average()
         val homeAdvantage = if (context.home) 3.2 else 0.0
         val moraleFactor = (state.morale - 65) / 100.0
         val pitchFactor = (context.pitchQuality - 0.75) * 2.0
-        val fatigueFactor = ((available.map { it.fitness }.average() - 80) / 45.0).coerceIn(-1.0, 0.35)
+        val fatigueFactor = ((selected.map { it.fitness }.average() - 80) / 45.0).coerceIn(-1.0, 0.35)
         val tacticalAttack = when (state.tacticalApproach) {
             "Ofensiva" -> 2.8
             "Defensiva" -> -1.8
@@ -48,12 +51,37 @@ object MatchEngine {
         val weeklyPayroll = state.monthlyWageBill / 4
         val netMatchday = grossGate - matchdayCosts - weeklyPayroll
         val pressingFatigue = if (state.pressingIntensity >= 75) 4 else if (state.pressingIntensity <= 30) 1 else 0
+        val eventNotes = mutableListOf<String>()
         val updatedPlayers = state.players.map { p ->
-            val minutesLoad = (if (p.fitness > 50) Random.nextInt(4, 12) else Random.nextInt(1, 5)) + pressingFatigue
-            p.copy(fitness = (p.fitness - minutesLoad).coerceAtLeast(35), morale = (p.morale + if (pointsEarned == 3) 2 else if (pointsEarned == 0) -2 else 0).coerceIn(20, 99))
+            if (p.injuryDays > 0 || p.suspensionMatches > 0) {
+                p.copy(injuryDays = (p.injuryDays - 7).coerceAtLeast(0),
+                    suspensionMatches = (p.suspensionMatches - 1).coerceAtLeast(0))
+            } else {
+                val played = p in selected
+                val minutesLoad = if (played) (if (p.fitness > 50) Random.nextInt(7, 15) else Random.nextInt(2, 6)) + pressingFatigue else 0
+                val yellow = played && Random.nextDouble() < (yellowCards.toDouble() / selected.size.coerceAtLeast(1))
+                val red = played && redCards > 0 && Random.nextDouble() < 0.10
+                val injured = played && Random.nextDouble() < (0.012 + state.pressingIntensity / 10000.0)
+                val days = if (injured) Random.nextInt(3, 22) else 0
+                if (injured) eventNotes += "${p.name}: lesão estimada de $days dias."
+                if (red) eventNotes += "${p.name}: expulso e suspenso."
+                p.copy(
+                    fitness = (p.fitness - minutesLoad).coerceAtLeast(25),
+                    morale = (p.morale + if (pointsEarned == 3) 2 else if (pointsEarned == 0) -2 else 0).coerceIn(20, 99),
+                    injuryDays = days,
+                    yellowCardsSeason = p.yellowCardsSeason + if (yellow) 1 else 0,
+                    redCardsSeason = p.redCardsSeason + if (red) 1 else 0,
+                    suspensionMatches = p.suspensionMatches + if (red || (yellow && p.yellowCardsSeason >= 4)) 1 else 0
+                )
+            }
         }
+        val substitutionNotes = bench.take(minOf(5, bench.size)).mapIndexed { index, incoming ->
+            val outgoing = selected.sortedBy { it.fitness }.getOrNull(index)
+            if (outgoing != null) "${60 + index * 4}' Substituição: ${outgoing.name} sai, ${incoming.name} entra." else ""
+        }.filter { it.isNotBlank() }
+        eventNotes += substitutionNotes
         val nf = NumberFormat.getIntegerInstance(Locale.forLanguageTag("pt-BR"))
-        val report = "${if (pointsEarned == 3) "Vitória" else if (pointsEarned == 1) "Empate" else "Derrota"}: ${state.clubName} $homeGoals x $awayGoals ${context.opponent}. Sistema: ${state.formation} • ${state.tacticalApproach}. Público: ${nf.format(attendance)}. Bilheteria bruta: R$ ${nf.format(grossGate)}. Faltas: $fouls • amarelos: $yellowCards • vermelhos: $redCards."
+        val report = "${if (pointsEarned == 3) "Vitória" else if (pointsEarned == 1) "Empate" else "Derrota"}: ${state.clubName} $homeGoals x $awayGoals ${context.opponent}. Sistema: ${state.formation} • ${state.tacticalApproach}. Escalação: ${selected.size} atletas. Público: ${nf.format(attendance)}. Bilheteria bruta: R$ ${nf.format(grossGate)}. Faltas: $fouls • amarelos: $yellowCards • vermelhos: $redCards.\nEventos: ${(eventNotes + listOf("Substituições simuladas: ${substitutionNotes.size}.")).joinToString(" • ")}."
         val updated = state.copy(cash = state.cash + netMatchday, points = state.points + pointsEarned, played = state.played + 1, wins = state.wins + if (pointsEarned == 3) 1 else 0, draws = state.draws + if (pointsEarned == 1) 1 else 0, losses = state.losses + if (pointsEarned == 0) 1 else 0, goalsFor = state.goalsFor + homeGoals, goalsAgainst = state.goalsAgainst + awayGoals, morale = (state.morale + if (pointsEarned == 3) 3 else if (pointsEarned == 1) 1 else -3).coerceIn(20, 99), players = updatedPlayers, totalRevenue = state.totalRevenue + grossGate, totalExpenses = state.totalExpenses + matchdayCosts + weeklyPayroll, lastMatchReport = report, careerDay = state.careerDay + 7)
         return updated to report
     }

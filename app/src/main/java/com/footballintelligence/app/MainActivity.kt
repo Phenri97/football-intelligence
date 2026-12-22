@@ -48,7 +48,7 @@ fun FootballIntelligenceApp() {
     MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = panel) {
-                listOf("Início","Elenco","Base","Mercado","Tática","Liga","IA","Dados").forEach { item ->
+                listOf("Início","Elenco","Base","Mercado","Tática","Liga","IA","Rivais","Dados").forEach { item ->
                     NavigationBarItem(selected = tab == item, onClick = { tab = item }, icon = {}, label = { Text(item) })
                 }
             }
@@ -185,6 +185,7 @@ fun FootballIntelligenceApp() {
                             }
                         } }
                     }
+                    "Rivais" -> {
                         item { CardBlock {
                             Text("INTELIGÊNCIA DOS CLUBES RIVAIS", color = green, fontWeight = FontWeight.Bold)
                             Text("Cada adversário possui orçamento, folha salarial, ambição, moral e perfil de gestão. As decisões são calculadas localmente.", color = muted, fontSize = 12.sp)
@@ -210,6 +211,7 @@ fun FootballIntelligenceApp() {
                             Text("NOTÍCIAS DO MERCADO", color = green, fontWeight = FontWeight.Bold)
                             state.rivalNews.forEach { Text("• $it", color = Color.White, fontSize = 12.sp) }
                         } }
+                    }
                     "Dados" -> {
                         item { CardBlock {
                             Text("DADOS PÚBLICOS • OPENFOOTBALL", color = green, fontWeight = FontWeight.Bold)
