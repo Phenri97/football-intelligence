@@ -131,6 +131,6 @@ data class AlphaGameState(
         fun initial() = AlphaGameState("Sport Club do Recife", 12_500_000, 0, 0, 0, 0, 0, 0, 0, 72,
             listOf(Player("Atleta demonstrativo 01", "GOL", 72, 27), Player("Atleta demonstrativo 02", "ZAG", 70, 25),
                 Player("Atleta demonstrativo 03", "LE", 68, 23), Player("Atleta demonstrativo 04", "MEI", 73, 24), Player("Atleta demonstrativo 05", "ATA", 71, 22)),
-            listOf(Player("Jovem gerado 01", "MEI", 52, 17, 75, generated = true), Player("Jovem gerado 02", "ATA", 49, 16, 79, generated = true)))
+            listOf(Player("Jovem gerado 01", "MEI", 52, 17, 75, generated = true), Player("Jovem gerado 02", "ATA", 49, 16, 79, generated = true)), careerStarted = false)
     }
 }
