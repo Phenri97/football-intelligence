@@ -422,10 +422,10 @@ fun FootballIntelligenceApp() {
                                     pendingMatchState = pendingMatchState?.copy(pressingIntensity = v.toInt())
                                 }, valueRange = 0f..100f)
                                 val starters = pendingMatchState?.startingLineup.orEmpty()
-                                val outgoing = state.players.filter { it.name in starters && it.injuryDays == 0 && it.suspensionMatches == 0 }.minByOrNull { it.fitness }
+                                val outgoing = state.players.filter { it.name in starters && it.injuryDays == 0 && it.suspensionMatches == 0 && it.fitness >= 25 }.minByOrNull { it.fitness }
                                 val incoming = outgoing?.let { playerOut ->
                                     state.players.filter {
-                                        it.name !in starters && it.injuryDays == 0 && it.suspensionMatches == 0 &&
+                                        it.name !in starters && it.injuryDays == 0 && it.suspensionMatches == 0 && it.fitness >= 25 &&
                                             positionGroup(it.position) == positionGroup(playerOut.position)
                                     }.maxByOrNull { it.rating + it.fitness / 10 }
                                 }
