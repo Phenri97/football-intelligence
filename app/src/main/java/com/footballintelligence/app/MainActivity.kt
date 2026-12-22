@@ -387,7 +387,6 @@ fun FootballIntelligenceApp() {
 }
 
 @Composable
-@Composable
 private fun ClubCrest(name: String, size: Int) {
     val initials = name.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull()?.toString() }.joinToString("").uppercase()
     Surface(color = Color(0xFF243B30), shape = MaterialTheme.shapes.medium, modifier = Modifier.size(size.dp)) {
