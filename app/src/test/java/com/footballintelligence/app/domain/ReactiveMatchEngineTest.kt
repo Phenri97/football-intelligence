@@ -266,4 +266,21 @@ class ReactiveMatchEngineTest {
             updated.players.first { it.name == substitute }.fitness)
         assertEquals(1, updated.players.first { it.name == substitute }.appearances)
     }
+
+    @Test
+    fun dismissedPlayerStopsAccumulatingMinutesAfterTheSendingOff() {
+        val squad = team().normalizeLineup()
+        val dismissed = squad.startingLineup.first()
+        val initial = ReactiveMatchEngine.start("Rival", 60.0, true, seed = 4567).copy(
+            minute = 1,
+            homeRedCards = 1,
+            participants = squad.startingLineup,
+            events = listOf(LiveMatchEvent(1, "RED_HOME", "Expulsão", dismissed)),
+            playerMinutes = mapOf(dismissed to 1)
+        )
+        val advanced = ReactiveMatchEngine.advance(initial, squad)
+
+        assertEquals(1, advanced.playerMinutes[dismissed])
+        assertTrue(advanced.playerMinutes.filterKeys { it != dismissed }.values.all { it == 1 })
+    }
 }
