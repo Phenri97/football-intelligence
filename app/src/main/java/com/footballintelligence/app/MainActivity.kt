@@ -288,7 +288,7 @@ fun FootballIntelligenceApp() {
                                                 val fixture = nextCareerFixture ?: return@Button
                                                 val opponent = if (fixture.home == state.clubName) fixture.away else fixture.home
                                                 val home = fixture?.home == state.clubName
-                                                val matchReadyState = state
+                                                val matchReadyState = state.normalizeLineup()
                                                 val startedMatch = ReactiveMatchEngine.start(opponent, CareerSeasonEngine.opponentStrength(state, opponent), home,
                                                     seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue)
                                                     .copy(participants = matchReadyState.startingLineup)
