@@ -31,6 +31,7 @@ Pull request: #13 (open; not merged into main)
 - Added formation-fit scoring to the live match engine: goalkeeper, defensive, midfield and forward balance now affect attacking efficiency and opponent chance quality.
 - Added a formation-aware automatic lineup optimizer for 4-3-3, 4-2-3-1 and other supported line structures; empty or partially invalid lineups are normalized without losing valid manual choices.
 - Unified the 40% minimum fitness rule across lineup selection, match simulation, substitutions and player-stat settlement.
+- Connected all four club facilities to gameplay: training center affects senior growth, academy level affects youth growth, medical level reduces injury risk, and pitch quality improves home control while reducing injury risk.
 - Added idempotent player-stat settlement keyed to fixture identity and avoided persisting a finished live match as an intermediate state.
 
 ## Validation
