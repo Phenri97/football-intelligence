@@ -84,13 +84,18 @@ data class AlphaGameState(
         if (weeks <= 0) return this
         val nextCareerDay = careerDay + weeks * 7
         val monthsElapsed = (nextCareerDay / 30) - (careerDay / 30)
+        val yearsElapsed = (nextCareerDay / 360) - (careerDay / 360)
         val recoveredPlayers = players.map { player ->
             player.copy(
+                age = player.age + yearsElapsed,
                 injuryDays = (player.injuryDays - weeks * 7).coerceAtLeast(0),
                 fitness = (player.fitness + weeks * 8).coerceAtMost(100)
             )
         }
-        if (monthsElapsed <= 0) return copy(careerDay = nextCareerDay, players = recoveredPlayers)
+        val agedYouth = youth.map { player ->
+            player.copy(age = player.age + yearsElapsed, fitness = (player.fitness + weeks * 8).coerceAtMost(100))
+        }
+        if (monthsElapsed <= 0) return copy(careerDay = nextCareerDay, players = recoveredPlayers, youth = agedYouth)
 
         val loanNames = loanedPlayers.map { it.player.name }.toSet()
         val contractedPlayers = recoveredPlayers.filterNot { it.name in loanNames }
@@ -115,6 +120,7 @@ data class AlphaGameState(
         return copy(
             careerDay = nextCareerDay,
             players = retainedRoster,
+            youth = agedYouth,
             startingLineup = startingLineup.filterNot { it in expiredContracts.map(Player::name) || it in expiredLoanNames },
             freeAgents = newFreeAgents,
             freeAgentsInitialized = freeAgentsInitialized || expiredContracts.isNotEmpty(),
