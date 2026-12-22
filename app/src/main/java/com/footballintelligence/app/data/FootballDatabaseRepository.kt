@@ -16,7 +16,7 @@ data class DatabasePlayer(
 data class DatabaseTeam(
     val id: String, val name: String, val country: String, val state: String,
     val level: Int, val reputation: Int, val stadium: String, val capacity: Int,
-    val coach: String, val crestPath: String, val players: List<DatabasePlayer>
+    val coach: String, val crestPath: String, val kitPath: String, val kit2Path: String, val players: List<DatabasePlayer>
 )
 
 data class DatabaseDivision(val number: Int, val name: String, val teams: Int, val twoRounds: Boolean, val relegated: Int)
@@ -46,7 +46,7 @@ object FootballDatabaseRepository {
                     DatabaseTeam(t.optString("id"), t.optString("name"), t.optString("country"),
                         t.optString("state"), t.optInt("level"), t.optInt("reputation"),
                         t.optString("stadium"), t.optInt("capacity"), t.optString("coach"),
-                        t.optString("crestPath"),
+                        t.optString("crestPath"), t.optString("kitPath"), t.optString("kit2Path"),
                         (0 until players.length()).mapNotNull { p ->
                             val item = players.optJSONObject(p) ?: return@mapNotNull null
                             DatabasePlayer(item.optString("name"), item.optString("position"),
@@ -90,13 +90,14 @@ object FootballDatabaseRepository {
                                 val key = path.substringBeforeLast("/")
                                 clubs.getOrPut(key) { linkedMapOf() }["squad"] = zip.readBytes().toString(Charsets.UTF_8)
                             }
-                            path.contains("/clubs/") && path.endsWith("/crest.png") -> {
+                            path.contains("/clubs/") && (path.endsWith("/crest.png") || path.endsWith("/kit.png") || path.endsWith("/kit2.png")) -> {
                                 val key = path.substringBeforeLast("/")
                                 val bytes = zip.readBytes()
-                                val id = key.substringAfterLast("/")
-                                val target = File(rootDir, "$id.png")
+                                val id = key.substringAfter("/clubs/").replace("/", "_")
+                                val kind = when { path.endsWith("/crest.png") -> "crest"; path.endsWith("/kit2.png") -> "kit2"; else -> "kit" }
+                                val target = File(rootDir, "$id-$kind.png")
                                 target.writeBytes(bytes)
-                                clubs.getOrPut(key) { linkedMapOf() }["crest"] = target.absolutePath
+                                clubs.getOrPut(key) { linkedMapOf() }[kind] = target.absolutePath
                             }
                             path.contains("/leagues/") && path.endsWith(".toml") ->
                                 leagueFiles[path.substringAfterLast("/").substringBeforeLast(".")] = zip.readBytes().toString(Charsets.UTF_8)
@@ -124,7 +125,7 @@ object FootballDatabaseRepository {
                 fields["state"].orEmpty(), fields["level"]?.toIntOrNull() ?: 0,
                 fields["reputation"]?.toIntOrNull() ?: 0, fields["stadium.name"].orEmpty(),
                 fields["stadium.capacity"]?.toIntOrNull() ?: 0, fields["coach.name"].orEmpty(),
-                parts["crest"].orEmpty(), players)
+                parts["crest"].orEmpty(), parts["kit"].orEmpty(), parts["kit2"].orEmpty(), players)
         }.sortedWith(compareBy<DatabaseTeam> { it.country }.thenBy { it.name })
 
         val leagues = buildList {
@@ -138,7 +139,7 @@ object FootballDatabaseRepository {
                 put(JSONObject().put("id", team.id).put("name", team.name).put("country", team.country)
                     .put("state", team.state).put("level", team.level).put("reputation", team.reputation)
                     .put("stadium", team.stadium).put("capacity", team.capacity).put("coach", team.coach)
-                    .put("crestPath", team.crestPath).put("players", JSONArray().apply { team.players.forEach { p ->
+                    .put("crestPath", team.crestPath).put("kitPath", team.kitPath).put("kit2Path", team.kit2Path).put("players", JSONArray().apply { team.players.forEach { p ->
                         put(JSONObject().put("name", p.name).put("position", p.position).put("age", p.age)
                             .put("country", p.country).put("potential", p.potential).put("starter", p.starter)
                             .put("star", p.star).put("trait1", p.trait1).put("trait2", p.trait2))
