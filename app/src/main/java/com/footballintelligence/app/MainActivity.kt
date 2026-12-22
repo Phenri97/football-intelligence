@@ -1365,7 +1365,12 @@ fun FootballIntelligenceApp() {
                     }
                     Text("Nota média: ${"%.1f".format(java.util.Locale.US, player.averageMatchRating)} • Temporada: ${player.appearances} jogos", color = gold, fontSize = 11.sp)
                     Text("Disciplina: ${player.yellowCardsSeason} amarelos • ${player.redCardsSeason} vermelhos • ${player.suspensionMatches} suspensão(ões)", color = muted, fontSize = 10.sp)
-                    Text("Salário: ${money(player.monthlyWage)}/mês • Contrato: ${player.contractMonths} meses", color = muted, fontSize = 10.sp)
+                    if (isYouthPlayer) {
+                        Text("ATLETA DA BASE • SEM CONTRATO PROFISSIONAL", color = gold, fontSize = 10.sp)
+                        Text(if (player.age < 16) "Elegível para promoção a partir dos 16 anos." else "Pode assinar o primeiro contrato profissional.", color = muted, fontSize = 10.sp)
+                    } else {
+                        Text("Salário: ${money(player.monthlyWage)}/mês • Contrato: ${player.contractMonths} meses", color = muted, fontSize = 10.sp)
+                    }
                     Text("ORIGEM: ${player.sourceLabel}", color = if (player.generated) gold else muted, fontSize = 9.sp)
                     if (player.generated) Text("Atributos e estatísticas gerados pelo motor; não são dados oficiais.", color = muted, fontSize = 9.sp)
                 }
