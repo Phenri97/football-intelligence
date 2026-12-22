@@ -29,6 +29,8 @@ Pull request: #13 (open; not merged into main)
 - Added a paid youth scouting flow with an eight-player academy cap, professional promotion from age 16, contract/payroll creation, and release actions to free academy capacity.
 - Connected senior and youth aging to the career-year calendar; academy and senior prospects develop through the weekly plan and facility levels.
 - Added formation-fit scoring to the live match engine: goalkeeper, defensive, midfield and forward balance now affect attacking efficiency and opponent chance quality.
+- Added a formation-aware automatic lineup optimizer for 4-3-3, 4-2-3-1 and other supported line structures; empty or partially invalid lineups are normalized without losing valid manual choices.
+- Unified the 40% minimum fitness rule across lineup selection, match simulation, substitutions and player-stat settlement.
 - Added idempotent player-stat settlement keyed to fixture identity and avoided persisting a finished live match as an intermediate state.
 
 ## Validation
@@ -46,7 +48,7 @@ Do not treat an in-progress run as passed. Do not treat unit tests and APK compi
 - Serie D grouping and generated club/player strengths remain explicitly simulated where verified competition data is unavailable.
 - Stadium capacities are gameplay estimates, not verified real-world capacities.
 - The current save format is JSON in SharedPreferences with a one-version backup fallback; a formal versioned migration framework and multi-slot save manager remain future work.
-- The match engine is incremental and offline; formation fit is currently line-balance based, while detailed role familiarity, player attributes and match-balance tuning still need longer season playtests.
+- The match engine is incremental and offline; formation fit is currently line-balance based, while detailed role familiarity, player attributes, tactical previews and match-balance tuning still need longer season playtests.
 - The main Compose activity remains large and should be decomposed into screen-level composables and view models without changing behavior.
 - The UI and core flows still need hands-on device testing for lifecycle, navigation, accessibility, small screens and performance.
 - The season archive currently retains the last 30 season summaries; detailed player biographies and continental qualification paths remain future work.
