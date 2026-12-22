@@ -61,12 +61,12 @@ object GameStateStore {
     } }
     private fun writePlayers(list: List<Player>)=JSONArray().apply { list.forEach { p -> put(JSONObject().apply {
         put("name",p.name); put("position",p.position); put("rating",p.rating); put("age",p.age); put("potential",p.potential)
-        put("fitness",p.fitness); put("morale",p.morale); put("marketValue",p.marketValue); put("generated",p.generated); put("injuryDays",p.injuryDays); put("yellowCardsSeason",p.yellowCardsSeason); put("redCardsSeason",p.redCardsSeason); put("suspensionMatches",p.suspensionMatches); put("monthlyWage",p.monthlyWage); put("contractMonths",p.contractMonths)
+        put("fitness",p.fitness); put("morale",p.morale); put("marketValue",p.marketValue); put("generated",p.generated); put("injuryDays",p.injuryDays); put("yellowCardsSeason",p.yellowCardsSeason); put("redCardsSeason",p.redCardsSeason); put("suspensionMatches",p.suspensionMatches); put("monthlyWage",p.monthlyWage); put("contractMonths",p.contractMonths); put("appearances",p.appearances); put("goals",p.goals); put("assists",p.assists); put("averageMatchRating",p.averageMatchRating); put("careerAppearances",p.careerAppearances); put("careerGoals",p.careerGoals); put("careerAssists",p.careerAssists)
     }) } }
     private fun readPlayers(a: JSONArray?): List<Player> = buildList { if(a!=null) for(i in 0 until a.length()) {
         val p=a.optJSONObject(i)?:continue
         add(Player(p.optString("name"),p.optString("position"),p.optInt("rating"),p.optInt("age"),p.optInt("potential",p.optInt("rating")+8),
-            p.optInt("fitness",95),p.optInt("morale",70),p.optLong("marketValue",100000),p.optBoolean("generated",false),p.optInt("injuryDays",0),p.optInt("yellowCardsSeason",0),p.optInt("redCardsSeason",0),p.optInt("suspensionMatches",0),p.optLong("monthlyWage",(p.optInt("rating")*1_250L).coerceAtLeast(8_000L)),p.optInt("contractMonths",24)))
+            p.optInt("fitness",95),p.optInt("morale",70),p.optLong("marketValue",100000),p.optBoolean("generated",false),p.optInt("injuryDays",0),p.optInt("yellowCardsSeason",0),p.optInt("redCardsSeason",0),p.optInt("suspensionMatches",0),p.optLong("monthlyWage",(p.optInt("rating")*1_250L).coerceAtLeast(8_000L)),p.optInt("contractMonths",24),p.optInt("appearances",0),p.optInt("goals",0),p.optInt("assists",0),p.optDouble("averageMatchRating",6.5),p.optInt("careerAppearances",0),p.optInt("careerGoals",0),p.optInt("careerAssists",0)))
     } }
     private fun writeFixtures(list: List<ImportedFixture>)=JSONArray().apply { list.forEach { f -> put(JSONObject().apply {
         put("competition",f.competition); put("round",f.round); put("date",f.date); put("home",f.home); put("away",f.away)
