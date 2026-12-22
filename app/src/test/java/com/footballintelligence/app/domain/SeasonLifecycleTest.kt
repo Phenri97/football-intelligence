@@ -109,4 +109,19 @@ class SeasonLifecycleTest {
         )
         assertTrue(CareerSeasonEngine.isSeasonComplete(state))
     }
+
+    @Test
+    fun matchPlayerStatisticsAreIdempotentForTheSameFixtureKey() {
+        val state = AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Treinador")
+        val player = state.players.first()
+        val participants = listOf(player.name)
+        val event = LiveMatchEvent(12, "GOAL_HOME", "12' GOL!", player.name)
+        val first = state.recordMatchPlayerStats(participants, listOf(event), "2027:league:1:1:home:away")
+        val repeated = first.recordMatchPlayerStats(participants, listOf(event), "2027:league:1:1:home:away")
+
+        assertEquals(first.players, repeated.players)
+        assertEquals(first.lastFinalizedMatchId, repeated.lastFinalizedMatchId)
+        assertEquals(1, first.players.first { it.name == player.name }.careerAppearances)
+        assertEquals(1, first.players.first { it.name == player.name }.careerGoals)
+    }
 }
