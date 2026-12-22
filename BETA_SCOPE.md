@@ -40,3 +40,17 @@ The Beta is a playable football-management career, not a clickable prototype. Ex
 - Legacy alpha saves load without being discarded.
 - No UI may present generated clubs/players or simulated competition results as verified real-world data.
 - Do not claim physical-device testing unless performed on a real device.
+
+## Remaining planned systems that must not be dropped from Beta
+These are still part of the agreed project scope and are not considered completed merely because the first career loop compiles:
+- Player personalities, leadership, captaincy, promises, playing-time expectations and dressing-room relationships.
+- Staff hiring and progression: assistant manager, coaches, scouts, fitness and medical staff, with wage costs and measurable effects.
+- Transfer depth: free agents, loans, loan fees, options/obligations, agent demands, installments, sell-on clauses, competing bids and multi-round counteroffers.
+- Club/AI ecosystem: squad needs, scouting preferences, wage policies, budgets, coherent transfer windows and credible rival decisions.
+- World simulation: weather, pitch quality, referee profiles, travel fatigue, derby atmosphere and fixture congestion.
+- Full season structure: domestic cup draws, promotion/relegation across divisions, continental qualification, season-end awards and club/manager records.
+- Club finances and operations: sponsorship changes, financial trouble, board objectives, stadium development and long-term club legacy.
+- Manager career: interviews, contract negotiation, objectives, reputation, dismissal and credible vacancies.
+- Save slots, challenge starts, difficulty presets, accessibility options and robust save migration.
+
+The first playable loop (club choice → squad/tactics → timed match → table/calendar → consequences) is the foundation. Beta sign-off requires connecting the remaining planned systems into that loop, or explicitly documenting a tested reason why an item is deferred; it must never disappear silently from the roadmap.
