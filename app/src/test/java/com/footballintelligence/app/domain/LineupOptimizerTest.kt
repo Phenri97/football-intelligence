@@ -60,4 +60,43 @@ class LineupOptimizerTest {
             .take(11).map { it.name }
         assertEquals(expected, lineup)
     }
+
+    @Test
+    fun emptyLineupNormalizationUsesTheFormationAwareOptimizer() {
+        val state = career().copy(startingLineup = emptyList())
+        val normalized = state.normalizeLineup()
+        assertEquals(11, normalized.startingLineup.size)
+        assertEquals(100, ReactiveMatchEngine.formationFitScore(normalized))
+    }
+
+    @Test
+    fun lineupNormalizationRemovesPlayersBelowFortyFitnessAndRefillsTheShape() {
+        val state = career()
+        val tired = state.players.first().copy(fitness = 39)
+        val prepared = state.copy(
+            players = listOf(tired) + state.players.drop(1),
+            startingLineup = state.players.take(11).map { it.name }
+        )
+        val normalized = prepared.normalizeLineup()
+        assertFalse(normalized.startingLineup.contains(tired.name))
+        assertEquals(11, normalized.startingLineup.size)
+        assertTrue(normalized.startingLineup.all { name ->
+            normalized.players.any { it.name == name && it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0 }
+        })
+    }
+
+    @Test
+    fun manualLineupCannotSelectAnInjuredSuspendedOrUnfitPlayer() {
+        val state = career()
+        val blocked = state.players.take(3).mapIndexed { index, player ->
+            when (index) {
+                0 -> player.copy(fitness = 39)
+                1 -> player.copy(injuryDays = 5)
+                else -> player.copy(suspensionMatches = 1)
+            }
+        }
+        val prepared = state.copy(players = blocked + state.players.drop(3))
+        val result = prepared.setStartingLineup(blocked.map { it.name } + prepared.players.drop(3).take(8).map { it.name })
+        assertFalse(result.first.startingLineup.any { name -> blocked.any { it.name == name } })
+    }
 }
