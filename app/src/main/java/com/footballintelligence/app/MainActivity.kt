@@ -79,13 +79,15 @@ fun FootballIntelligenceApp() {
             delay(if (fastMatch) 120L else 500L)
             val nextMinute = (matchMinute + 1).coerceAtMost(90)
             matchMinute = nextMinute
+            val matchPlayers = pendingMatchState?.players.orEmpty()
+            val injuryOccurred = matchPlayers.any { after -> after.injuryDays > 0 && (state.players.firstOrNull { it.name == after.name }?.injuryDays ?: 0) == 0 }
+            val dismissalOccurred = matchPlayers.any { after -> after.redCardsSeason > (state.players.firstOrNull { it.name == after.name }?.redCardsSeason ?: 0) }
             val reason = when (nextMinute) {
-                22 -> "Atendimento médico: avaliação de possível contusão."
-                37 -> "Interrupção para revisão disciplinar e conversa com a equipe."
-                45 -> "Intervalo: reorganização obrigatória para o segundo tempo."
-                63 -> "Parada técnica: queda de intensidade e necessidade de ajuste."
-                76 -> "Atendimento médico: jogador demonstra desgaste físico."
-                84 -> "Parada tática: administrar o resultado e preparar o fim."
+                22, 76 -> if (injuryOccurred) "CONTUSÃO: atendimento médico e avaliação de substituição." else null
+                37 -> if (dismissalOccurred) "EXPULSÃO: reorganize a equipe após ficar com um jogador a menos." else null
+                45 -> "INTERVALO: reorganização obrigatória para o segundo tempo."
+                63 -> "PARADA TÁTICA: ajuste de estratégia e gestão de intensidade."
+                84 -> "RETA FINAL: administrar o resultado e preparar o fim."
                 else -> null
             }
             if (reason != null && nextMinute !in matchInterruptions) {
