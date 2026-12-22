@@ -4,8 +4,10 @@ package com.footballintelligence.app.domain
 object CareerWeekEngine {
     fun advance(state: AlphaGameState, weeks: Int): AlphaGameState {
         if (weeks <= 0) return state
-        var updated = state.advanceCalendarWeeks(weeks)
+        var updated = state
         repeat(weeks) {
+            updated = updated.advanceCalendarWeeks(1)
+            updated = TrainingEngine.applyWeekly(updated)
             val rivalRound = RivalClubAI.advanceWeek(updated.rivalClubs, updated.cash)
             updated = updated.copy(
                 rivalClubs = rivalRound.clubs,
