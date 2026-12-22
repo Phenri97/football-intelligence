@@ -1,6 +1,7 @@
 package com.footballintelligence.app.domain
 
 import kotlin.random.Random
+import kotlin.math.abs
 
 data class LiveMatchEvent(val minute: Int, val kind: String, val description: String, val playerName: String? = null, val assistName: String? = null)
 data class LiveMatchState(
@@ -25,6 +26,25 @@ data class LiveMatchState(
 
 /** Incremental offline simulation: kickoff starts at 0-0; each advance resolves one minute. */
 object ReactiveMatchEngine {
+    /** Measures whether the selected eleven actually fit the chosen formation. */
+    fun formationFitScore(team: AlphaGameState): Int {
+        val lines = team.formation.split("-").mapNotNull { it.toIntOrNull() }
+        if (lines.size < 3 || lines.any { it <= 0 }) return 100
+        val available = team.players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 }
+        val starters = available.filter { it.name in team.startingLineup }.ifEmpty { available.take(11) }.take(11)
+        val goalkeepers = starters.count { it.position == "GOL" }
+        val defenders = starters.count { it.position in listOf("ZAG", "LE", "LD") }
+        val midfielders = starters.count { it.position in listOf("VOL", "MC", "MEI") }
+        val forwards = starters.count { it.position in listOf("PE", "PD", "ATA") }
+        val expectedDefenders = lines.first()
+        val expectedForwards = lines.last()
+        val expectedMidfielders = lines.drop(1).dropLast(1).sum()
+        val deviation = abs(goalkeepers - 1) * 2 + abs(defenders - expectedDefenders) +
+            abs(midfielders - expectedMidfielders) + abs(forwards - expectedForwards) +
+            abs(starters.size - 11)
+        return (100 - deviation * 8).coerceIn(35, 100)
+    }
+
     fun start(opponent: String, opponentStrength: Double, home: Boolean, seed: Int = 73421) =
         LiveMatchState(opponent, opponentStrength, home, seed = seed)
 
@@ -44,10 +64,12 @@ object ReactiveMatchEngine {
             else -> 0.0
         }
         val pressingRisk = (team.pressingIntensity - 50) / 100.0
-        val attackEdge = averageRating + homeAdvantage + tacticalAttack - match.opponentStrength - match.homeRedCards * 9.0
+        val formationPenalty = (100 - formationFitScore(team)) / 10.0
+        val attackEdge = averageRating + homeAdvantage + tacticalAttack - formationPenalty -
+            match.opponentStrength - match.homeRedCards * 9.0
         val goalChance = (0.018 + attackEdge / 1800.0 + pressingRisk * 0.012).coerceIn(0.006, 0.075)
         val opponentChance = (0.021 - attackEdge / 2200.0 + pressingRisk * 0.009 +
-            match.awayRedCards * 0.012).coerceIn(0.006, 0.075)
+            formationPenalty / 700.0 + match.awayRedCards * 0.012).coerceIn(0.006, 0.075)
         val events = match.events.toMutableList()
         var homeGoals = match.homeGoals
         var awayGoals = match.awayGoals
