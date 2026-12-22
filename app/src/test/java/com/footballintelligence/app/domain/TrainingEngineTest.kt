@@ -48,4 +48,14 @@ class TrainingEngineTest {
         val base = state().copy(trainingFocus = "Técnico", trainingIntensity = "Normal", careerDay = 42)
         assertEquals(TrainingEngine.applyWeekly(base), TrainingEngine.applyWeekly(base))
     }
+
+    @Test
+    fun careerWeekAdvancementAppliesTheSelectedTrainingPlan() {
+        val base = state().copy(trainingFocus = "Recuperação", trainingIntensity = "Leve")
+        val player = base.players.first().copy(fitness = 70, injuryDays = 0, rating = 60, potential = 60)
+        val prepared = base.copy(players = listOf(player) + base.players.drop(1))
+        val updated = CareerWeekEngine.advance(prepared, 1)
+        assertEquals(84, updated.players.first().fitness)
+        assertEquals(8, updated.careerDay)
+    }
 }
