@@ -62,6 +62,12 @@ private fun canonicalClubKey(value: String): String {
     return when (clean) {
         "sportclubdorecife", "sportrecife" -> "sport"
         "athleticoparanaense", "clubathleticoparanaense", "athleticopr" -> "athleticopr"
+        "atleticogoianiense", "atleticogo" -> "atleticogo"
+        "americaminerio", "americamg" -> "americamg"
+        "bragantino", "redbullbragantino" -> "redbullbragantino"
+        "barra", "barrasc" -> "barrasc"
+        "nacional", "nacionalam" -> "nacionalam"
+        "ypiranga", "ypirangars" -> "ypirangars"
         "atleticomineiro", "atleticomg" -> "atleticomg"
         "esporteclubebahia" -> "bahia"
         "clubedoregatasdoflamengo" -> "flamengo"
