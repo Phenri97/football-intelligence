@@ -99,4 +99,26 @@ class LineupOptimizerTest {
         val result = prepared.setStartingLineup(blocked.map { it.name } + prepared.players.drop(3).take(8).map { it.name })
         assertFalse(result.first.startingLineup.any { name -> blocked.any { it.name == name } })
     }
+
+    @Test
+    fun normalizingPartialManualLineupPreservesChoicesAndFillsTheChosenFormation() {
+        val state = career()
+        val preferred = listOf(
+            state.players.first { it.position == "GOL" },
+            state.players.filter { it.position in listOf("ZAG", "LE", "LD") }.take(2).first(),
+            state.players.filter { it.position in listOf("ZAG", "LE", "LD") }.take(2).last(),
+            state.players.first { it.position in listOf("VOL", "MC", "MEI") },
+            state.players.first { it.position in listOf("PE", "PD", "ATA") }
+        )
+        val prepared = state.copy(startingLineup = preferred.map { it.name })
+        val normalized = prepared.normalizeLineup()
+        val selected = normalized.players.filter { it.name in normalized.startingLineup }
+
+        assertTrue(preferred.all { it.name in normalized.startingLineup })
+        assertEquals(11, normalized.startingLineup.size)
+        assertEquals(1, selected.count { it.position == "GOL" })
+        assertEquals(4, selected.count { it.position in listOf("ZAG", "LE", "LD") })
+        assertEquals(3, selected.count { it.position in listOf("VOL", "MC", "MEI") })
+        assertEquals(3, selected.count { it.position in listOf("PE", "PD", "ATA") })
+    }
 }
