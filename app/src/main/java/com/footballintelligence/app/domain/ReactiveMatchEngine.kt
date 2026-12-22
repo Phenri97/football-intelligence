@@ -59,7 +59,7 @@ object ReactiveMatchEngine {
                 events += LiveMatchEvent(minute, "RED_AWAY", "$minute' Expulsão para ${match.opponent}.")
             }
             random.nextDouble() < 0.018 -> events += LiveMatchEvent(minute, "YELLOW", "$minute' Cartão amarelo.")
-            random.nextDouble() < (0.004 + team.pressingIntensity / 10000.0) ->
+            random.nextDouble() < ((0.004 + team.pressingIntensity / 10000.0) / (1.0 + team.medicalCenterLevel * 0.18)) ->
                 events += LiveMatchEvent(minute, "INJURY", "$minute' Atendimento médico para ${team.clubName}.")
         }
         return match.copy(minute = minute, homeGoals = homeGoals, awayGoals = awayGoals,
