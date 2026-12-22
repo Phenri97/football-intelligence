@@ -73,7 +73,7 @@ fun FootballIntelligenceApp() {
     var squadPositionFilter by remember { mutableStateOf("TODOS") }
     var squadSort by remember { mutableStateOf("OVR") }
     var marketSection by remember { mutableStateOf("COMPRAR") }
-    var notice by remember { mutableStateOf("Carreira local carregada. Elenco demonstrativo.") }
+    var notice by remember { mutableStateOf("Carreira local carregada. Identidades simuladas identificadas como tal.") }
     var syncing by remember { mutableStateOf(false) }
     var footballDatabase by remember { mutableStateOf<FootballDatabaseSnapshot?>(null) }
     var databaseLoading by remember { mutableStateOf(true) }
@@ -195,7 +195,7 @@ fun FootballIntelligenceApp() {
                     "Novo Jogo", "Nova carreira" -> {
                         item { CardBlock {
                             Text("NOVA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                            Text("Escolha seu clube e comece uma temporada offline. Elencos, força inicial e caixa são demonstrativos nesta versão; não representam escalações ou avaliações oficiais.", color = muted, fontSize = 12.sp)
+                            Text("Escolha entre clubes participantes do futebol brasileiro de 2027. Força, orçamento e atletas gerados pelo motor são estimativas de jogo; não são avaliações ou dados financeiros oficiais.", color = muted, fontSize = 12.sp)
                             OutlinedTextField(value = managerDraft, onValueChange = { managerDraft = it }, label = { Text("Nome do treinador") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                             OutlinedButton(onClick = { tab = "Base de dados" }, modifier = Modifier.fillMaxWidth()) { Text("IMPORTAR / CONSULTAR BASE DE CLUBES E JOGADORES") }
                         } }
@@ -205,7 +205,7 @@ fun FootballIntelligenceApp() {
                                     ClubCrest(club.name, 46)
                                     Column(Modifier.weight(1f)) {
                                         Text(club.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                        Text("Força inicial estimada ${club.strength} • Caixa inicial ${money(club.budget)}", color = muted, fontSize = 11.sp)
+                                        Text("Série ${Brazil2027Data.club(club.name)?.division ?: "?"} • Força e orçamento estimados pelo motor", color = muted, fontSize = 11.sp)
                                     }
                                     if (selectedClub.name == club.name) Text("SELECIONADO", color = green, fontSize = 9.sp, fontWeight = FontWeight.Black)
                                 }
@@ -214,7 +214,7 @@ fun FootballIntelligenceApp() {
                         }
                         item { CardBlock {
                             Text("PRONTO PARA COMEÇAR?", color = green, fontWeight = FontWeight.Bold)
-                            Text("Liga Nacional: 8 clubes, turno e returno. Copa Nacional: eliminatória. A carreira terá calendário, tabela, regulamento e resultados próprios.", color = muted, fontSize = 12.sp)
+                            Text("A divisão é determinada pelo clube escolhido: Séries A/B com 20 clubes e turno e returno; Série C com 24 clubes e primeira fase em turno único; Série D com grupo regional provisório até publicação do regulamento 2027. A copa paralela é simulada e não substitui a Copa do Brasil oficial.", color = muted, fontSize = 12.sp)
                             Button(onClick = { state = state.startNewCareer(selectedClub, managerDraft); tab = "Início"; notice = "Carreira iniciada com ${selectedClub.name}." }, modifier = Modifier.fillMaxWidth()) { Text("INICIAR CARREIRA") }
                         } }
                     }
