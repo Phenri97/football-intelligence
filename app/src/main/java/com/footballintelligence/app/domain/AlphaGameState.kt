@@ -202,7 +202,7 @@ data class AlphaGameState(
     fun createYouth(): Pair<AlphaGameState, String> {
         if (youth.size >= 8) return this to "Categorias de base cheias. Promova ou dispense um atleta antes de buscar outro."
         val scoutingFee = 75_000L
-        if (cash < scoutingFee) return this to "Saldo insuficiente para observar um novo jovem. Custo: ${money(scoutingFee)}."
+        if (cash < scoutingFee) return this to "Saldo insuficiente para observar um novo jovem. Custo: R$ ${scoutingFee / 1000} mil."
         val firstNames = listOf("Caio", "Davi", "Miguel", "João", "Arthur", "Ryan", "Enzo", "Breno", "Samuel", "Luan", "Vitor", "Heitor", "Pedro", "Gabriel", "Matheus")
         val surnames = listOf("Oliveira", "Santos", "Costa", "Lima", "Carvalho", "Almeida", "Ferreira", "Barbosa", "Nascimento", "Mendes", "Ribeiro", "Gomes")
         val positions = listOf("GOL", "ZAG", "LE", "LD", "VOL", "MC", "MEI", "PE", "PD", "ATA")
@@ -225,7 +225,7 @@ data class AlphaGameState(
             totalExpenses = totalExpenses + scoutingFee,
             youth = youth + newPlayer,
             managerInbox = (listOf(message) + managerInbox).take(30)
-        ) to "Novo jovem integrado à base por ${money(scoutingFee)}."
+        ) to "Novo jovem integrado à base por R$ ${scoutingFee / 1000} mil."
     }
 
     fun promoteYouth(playerName: String): Pair<AlphaGameState, String> {
