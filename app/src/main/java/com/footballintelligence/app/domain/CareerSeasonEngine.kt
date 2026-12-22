@@ -177,7 +177,9 @@ object CareerSeasonEngine {
     fun isSeasonComplete(state: AlphaGameState): Boolean {
         val league = state.careerFixtures.filter { it.competitionId == "league" }
         val cup = state.careerFixtures.filter { it.competitionId == "cup" }
-        return league.isNotEmpty() && cup.any { it.home == state.clubName || it.away == state.clubName } && league.all { it.played } && cup.filter { it.home == state.clubName || it.away == state.clubName }.all { it.played } && state.activeMatch == null
+        val clubCupFixtures = cup.filter { it.home == state.clubName || it.away == state.clubName }
+        val cupComplete = cup.isEmpty() || (clubCupFixtures.isNotEmpty() && clubCupFixtures.all { it.played })
+        return league.isNotEmpty() && league.all { it.played } && cupComplete && state.activeMatch == null
     }
 
     fun finishSeason(state: AlphaGameState): Pair<AlphaGameState, String> {
