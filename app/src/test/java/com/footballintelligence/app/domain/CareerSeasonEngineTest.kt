@@ -17,6 +17,9 @@ class CareerSeasonEngineTest {
         assertEquals(96, Brazil2027Data.divisionClubs("D").size)
         assertEquals(160, Brazil2027Data.clubs.map { it.name }.distinct().size)
         assertEquals(128, CopaDoBrasil2027.entries.size)
+        assertEquals(40, CopaDoBrasil2027.entries.count { it.entryPhase == 1 })
+        assertEquals(60, CopaDoBrasil2027.entries.count { it.entryPhase == 2 })
+        assertEquals(8, CopaDoBrasil2027.entries.count { it.entryPhase == 3 })
         assertEquals(20, CopaDoBrasil2027.entries.count { it.entryPhase == 5 })
         assertTrue(CopaDoBrasil2027.entries.all { it.entryPhase in 1..5 })
     }
