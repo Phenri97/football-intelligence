@@ -225,6 +225,7 @@ object CareerSeasonEngine {
             managerReputation = (state.managerReputation + reputationChange).coerceIn(0, 100),
             boardConfidence = (state.boardConfidence + reputationChange * 2).coerceIn(0, 100),
             incomingBids = emptyList(), activeMatch = null,
+            transferListings = emptyList(), transferMarketInitialized = false,
             lastMatchReport = "TEMPORADA ${state.seasonYear} ENCERRADA\\nPosição: ${position}º lugar\\nO clube $movement.\\nA temporada ${state.seasonYear + 1} está pronta.",
             managerInbox = (listOf("Temporada ${state.seasonYear} encerrada: ${position}º lugar; o clube $movement.") + state.managerInbox).take(30)
         )
