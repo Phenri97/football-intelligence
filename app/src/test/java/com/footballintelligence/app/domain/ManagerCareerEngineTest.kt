@@ -37,4 +37,28 @@ class ManagerCareerEngineTest {
         assertEquals(original, result.first)
         assertTrue(result.second.contains("não encontrada"))
     }
+
+    @Test
+    fun managerCanRenewWhenContractIsNearExpiryAndBoardConfidenceIsHealthy() {
+        val state = AlphaGameState.initial().copy(
+            managerSalary = 200_000L,
+            managerContractMonths = 2,
+            managerReputation = 82,
+            boardConfidence = 70
+        )
+        val updated = ManagerCareerEngine.renewContract(state).first
+
+        assertEquals(24, updated.managerContractMonths)
+        assertEquals(230_000L, updated.managerSalary)
+        assertTrue(updated.managerInbox.first().contains("renovado"))
+    }
+
+    @Test
+    fun managerCannotRenewTooEarlyOrWithLowBoardConfidence() {
+        val tooEarly = AlphaGameState.initial().copy(managerContractMonths = 8)
+        assertEquals(tooEarly, ManagerCareerEngine.renewContract(tooEarly).first)
+
+        val lowConfidence = AlphaGameState.initial().copy(managerContractMonths = 2, boardConfidence = 20)
+        assertEquals(lowConfidence, ManagerCareerEngine.renewContract(lowConfidence).first)
+    }
 }
