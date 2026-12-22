@@ -11,6 +11,12 @@ object CareerWeekEngine {
                 rivalClubs = rivalRound.clubs,
                 rivalNews = (rivalRound.news + updated.rivalNews).take(12)
             )
+            if (updated.incomingBids.isNotEmpty()) {
+                updated = updated.copy(
+                    incomingBids = emptyList(),
+                    managerInbox = (listOf("Propostas de transferência não respondidas expiraram ao fim da semana.") + updated.managerInbox).take(30)
+                )
+            }
             updated = TransferMarketEngine.generateBids(updated)
             updated = MediaSupporterEngine.generate(updated)
             updated = IntegrityEventEngine.generate(updated)
