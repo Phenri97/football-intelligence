@@ -252,6 +252,7 @@ data class AlphaGameState(
     fun sellPlayer(playerName: String, price: Long): Pair<AlphaGameState, String> {
         val player = players.firstOrNull { it.name == playerName } ?: return this to "Jogador não encontrado no elenco."
         if (price <= 0L) return this to "Informe um valor de venda válido."
+        if (loanedPlayers.any { it.player.name == playerName }) return this to "Atleta emprestado não pode ser vendido pelo clube atual."
         if (players.size <= 1) return this to "O clube precisa manter pelo menos um jogador no elenco."
         return copy(players = players - player, startingLineup = startingLineup - player.name,
             monthlyWageBill = (monthlyWageBill - player.monthlyWage).coerceAtLeast(0),
