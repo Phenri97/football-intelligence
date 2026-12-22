@@ -163,9 +163,10 @@ fun FootballIntelligenceApp() {
                                                 val home = fixture?.home == state.clubName
                                                 val result = MatchEngine.play(state, MatchEngine.MatchContext(opponent = opponent, opponentStrength = CareerSeasonEngine.opponentStrength(opponent), home = home))
                                                 val score = Regex(Regex.escape(state.clubName) + " (\\d+) x (\\d+) " + Regex.escape(opponent)).find(result.second)?.groupValues?.let { it[1].toInt() to it[2].toInt() }
+                                                val careerResult = if (fixture?.competitionId == "cup") result.first.copy(points = state.points, played = state.played, wins = state.wins, draws = state.draws, losses = state.losses, goalsFor = state.goalsFor, goalsAgainst = state.goalsAgainst) else result.first
                                                 pendingMatchState = if (fixture != null && score != null) {
-                                                    CareerSeasonEngine.recordResult(result.first, fixture, if (home) score.first else score.second, if (home) score.second else score.first)
-                                                } else result.first
+                                                    CareerSeasonEngine.recordResult(careerResult, fixture, if (home) score.first else score.second, if (home) score.second else score.first)
+                                                } else careerResult
                                                 matchMinute = 0; fastMatch = false; matchRunning = true; tab = "Partida"
                                                 notice = "Partida iniciada contra $opponent."
                                             }, colors = ButtonDefaults.buttonColors(containerColor = green, contentColor = Color(0xFF092012))) {
