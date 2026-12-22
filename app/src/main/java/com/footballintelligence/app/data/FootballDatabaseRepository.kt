@@ -211,7 +211,7 @@ object FootballDatabaseRepository {
             i++
         }
         if (field.isNotEmpty() || row.isNotEmpty()) { row.add(field.toString()); rows.add(row) }
-        if (rows.isNotEmpty()) rows[0] = rows[0].map { it.removePrefix("\\uFEFF") }
+        if (rows.isNotEmpty()) rows[0] = rows[0].map { it.removePrefix("\uFEFF") }
         return rows
     }
 }
