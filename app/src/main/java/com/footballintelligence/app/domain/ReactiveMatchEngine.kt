@@ -10,7 +10,17 @@ data class LiveMatchState(
     val events: List<LiveMatchEvent> = emptyList(), val seed: Int = 73421,
     val finished: Boolean = false,
     val substitutionsUsed: Int = 0,
-    val participants: List<String> = emptyList()
+    val participants: List<String> = emptyList(),
+    val clubShots: Int = 0,
+    val opponentShots: Int = 0,
+    val clubShotsOnTarget: Int = 0,
+    val opponentShotsOnTarget: Int = 0,
+    val clubPossessionMinutes: Int = 0,
+    val opponentPossessionMinutes: Int = 0,
+    val clubCorners: Int = 0,
+    val opponentCorners: Int = 0,
+    val clubFouls: Int = 0,
+    val opponentFouls: Int = 0
 )
 
 /** Incremental offline simulation: kickoff starts at 0-0; each advance resolves one minute. */
@@ -43,9 +53,27 @@ object ReactiveMatchEngine {
         var awayGoals = match.awayGoals
         var homeReds = match.homeRedCards
         var awayReds = match.awayRedCards
+        var clubShots = match.clubShots
+        var opponentShots = match.opponentShots
+        var clubShotsOnTarget = match.clubShotsOnTarget
+        var opponentShotsOnTarget = match.opponentShotsOnTarget
+        var clubPossessionMinutes = match.clubPossessionMinutes
+        var opponentPossessionMinutes = match.opponentPossessionMinutes
+        var clubCorners = match.clubCorners
+        var opponentCorners = match.opponentCorners
+        var clubFouls = match.clubFouls
+        var opponentFouls = match.opponentFouls
+        val possessionBias = ((averageRating - match.opponentStrength) / 250.0 +
+            tacticalAttack / 200.0 + (team.pressingIntensity - 50) / 600.0 +
+            if (match.home) 0.025 else -0.025).coerceIn(-0.12, 0.12)
+        if (random.nextDouble() < 0.5 + possessionBias) clubPossessionMinutes++ else opponentPossessionMinutes++
+        val clubShotChance = (0.08 + attackEdge / 1800.0).coerceIn(0.04, 0.15)
+        val opponentShotChance = (0.08 - attackEdge / 2200.0).coerceIn(0.04, 0.15)
         val roll = random.nextDouble()
         when {
             roll < goalChance -> {
+                clubShots++
+                clubShotsOnTarget++
                 if (attackPool.isNotEmpty()) {
                     homeGoals++
                     val scorer = attackPool[random.nextInt(attackPool.size)]
@@ -59,6 +87,8 @@ object ReactiveMatchEngine {
                 }
             }
             roll < goalChance + opponentChance -> {
+                opponentShots++
+                opponentShotsOnTarget++
                 awayGoals++
                 events += LiveMatchEvent(minute, "GOAL_AWAY", "$minute' GOL! ${match.opponent}.")
             }
@@ -80,8 +110,28 @@ object ReactiveMatchEngine {
                 events += LiveMatchEvent(minute, "INJURY", "$minute' Atendimento médico para ${injured?.name ?: team.clubName}.", injured?.name)
             }
         }
-        return match.copy(minute = minute, homeGoals = homeGoals, awayGoals = awayGoals,
+        if (roll >= goalChance + opponentChance) {
+            if (random.nextDouble() < clubShotChance) {
+                clubShots++
+                if (random.nextDouble() < 0.42) clubShotsOnTarget++
+            }
+            if (random.nextDouble() < opponentShotChance) {
+                opponentShots++
+                if (random.nextDouble() < 0.40) opponentShotsOnTarget++
+            }
+        }
+        if (random.nextDouble() < 0.035) clubCorners++
+        if (random.nextDouble() < 0.035) opponentCorners++
+        if (random.nextDouble() < 0.105) clubFouls++
+        if (random.nextDouble() < 0.11) opponentFouls++
+        return match.copy(
+            minute = minute, homeGoals = homeGoals, awayGoals = awayGoals,
             homeRedCards = homeReds, awayRedCards = awayReds, events = events,
+            clubShots = clubShots, opponentShots = opponentShots,
+            clubShotsOnTarget = clubShotsOnTarget, opponentShotsOnTarget = opponentShotsOnTarget,
+            clubPossessionMinutes = clubPossessionMinutes, opponentPossessionMinutes = opponentPossessionMinutes,
+            clubCorners = clubCorners, opponentCorners = opponentCorners,
+            clubFouls = clubFouls, opponentFouls = opponentFouls,
             seed = match.seed + 1, finished = minute >= 90)
     }
 
