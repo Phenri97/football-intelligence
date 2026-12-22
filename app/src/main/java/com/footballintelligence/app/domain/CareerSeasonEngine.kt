@@ -136,7 +136,9 @@ object CareerSeasonEngine {
                 }
             }
         }
-        return state.copy(careerFixtures = progressed, seasonWeek = maxOf(state.seasonWeek, fixture.matchDay + 1))
+        val nextWeek = maxOf(state.seasonWeek, fixture.matchDay + 1)
+        val advancedCalendar = state.advanceCalendarWeeks(nextWeek - state.seasonWeek)
+        return advancedCalendar.copy(careerFixtures = progressed, seasonWeek = nextWeek)
     }
 
     fun table(state: AlphaGameState, competitionId: String): List<LeagueStanding> {
