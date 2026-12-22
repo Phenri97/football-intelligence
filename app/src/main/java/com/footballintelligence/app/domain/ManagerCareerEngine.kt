@@ -48,7 +48,7 @@ object ManagerCareerEngine {
             state.managerReputation >= 60 -> 1.10
             else -> 1.05
         }
-        val revisedSalary = (state.managerSalary * raise).let { kotlin.math.roundToLong(it) }
+        val revisedSalary = Math.round(state.managerSalary * raise)
         val updated = state.copy(
             managerSalary = revisedSalary,
             managerContractMonths = 24,
