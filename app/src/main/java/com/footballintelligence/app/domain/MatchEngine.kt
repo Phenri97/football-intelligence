@@ -52,7 +52,7 @@ object MatchEngine {
         val redCards = if (context.refereeStrictness > 0.72 && Random.nextDouble() < 0.12) 1 else 0
         val grossGate = attendance.toLong() * state.averageTicketPrice.coerceAtLeast(0)
         val matchdayCosts = (grossGate * 0.18).toLong() + 85_000L
-        val weeklyPayroll = state.monthlyWageBill / 4
+        val weeklyPayroll = (state.monthlyWageBill + state.managerSalary) / 4
         val netMatchday = grossGate - matchdayCosts - weeklyPayroll
         val pressingFatigue = if (state.pressingIntensity >= 75) 4 else if (state.pressingIntensity <= 30) 1 else 0
         val eventNotes = mutableListOf<String>()
