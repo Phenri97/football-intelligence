@@ -41,6 +41,7 @@ class TrainingEngineTest {
         val revised = current.players.first()
         assertTrue(revised.rating >= 74)
         assertTrue(revised.rating <= 75)
+        assertTrue(current.managerInbox.any { it.contains("Treino semanal") })
     }
 
     @Test
