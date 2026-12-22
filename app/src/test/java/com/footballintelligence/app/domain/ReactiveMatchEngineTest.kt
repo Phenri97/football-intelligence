@@ -108,12 +108,15 @@ class ReactiveMatchEngineTest {
         assertEquals(1, revised.appearances)
     }
 
-    @Test fun previousInjuriesAndSuspensionsRecoverAfterOneFixtureWeek() {
+    @Test fun injuryRecoversBeforeNextFixtureButSuspensionIsServedDuringIt() {
         val original = team()
         val unavailable = original.players.first().copy(injuryDays = 7, suspensionMatches = 1)
-        val updated = original.copy(players = listOf(unavailable) + original.players.drop(1))
-            .recordMatchPlayerStats(emptyList(), emptyList())
-        val recovered = updated.players.first { it.name == unavailable.name }
+        val prepared = original.copy(players = listOf(unavailable) + original.players.drop(1)).prepareForFixture()
+        val beforeMatch = prepared.players.first { it.name == unavailable.name }
+        assertEquals(0, beforeMatch.injuryDays)
+        assertEquals(1, beforeMatch.suspensionMatches)
+        val afterMatch = prepared.recordMatchPlayerStats(emptyList(), emptyList())
+        val recovered = afterMatch.players.first { it.name == unavailable.name }
         assertEquals(0, recovered.injuryDays)
         assertEquals(0, recovered.suspensionMatches)
         assertEquals((unavailable.fitness + 10).coerceAtMost(100), recovered.fitness)
