@@ -337,6 +337,36 @@ fun FootballIntelligenceApp() {
                             }
                         }
                         item { CardBlock {
+                            Text("AGENTES LIVRES", color = green, fontWeight = FontWeight.Bold)
+                            Text("Contratações sem taxa de transferência. O clube assume salário, luvas e compromisso contratual.", color = muted, fontSize = 12.sp)
+                        } }
+                        items(state.availableFreeAgents()) { freeAgent ->
+                            CardBlock {
+                                Text(freeAgent.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("${freeAgent.position} • ${freeAgent.age} anos • OVR ${freeAgent.rating} • ${money(freeAgent.monthlyWage)}/mês", color = muted)
+                                Button(onClick = { val result = state.signFreeAgent(freeAgent.name); state = result.first; notice = result.second }) { Text("CONTRATAR") }
+                            }
+                        }
+                        item { CardBlock {
+                            Text("EMPRÉSTIMOS", color = green, fontWeight = FontWeight.Bold)
+                            Text("Taxa mensal estimada em 35% do salário, prazo de 12 meses e opção de compra.", color = muted, fontSize = 12.sp)
+                        } }
+                        items(state.availableListings()) { loanListing ->
+                            CardBlock {
+                                Text(loanListing.player.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Origem: ${loanListing.sellingClub} • Taxa mensal: ${money((loanListing.player.monthlyWage * 0.35).coerceAtLeast(5_000L))}", color = muted)
+                                Button(onClick = { val result = state.takePlayerOnLoan(loanListing.player.name); state = result.first; notice = result.second }) { Text("SOLICITAR EMPRÉSTIMO") }
+                            }
+                        }
+                        if (state.loanedPlayers.isNotEmpty()) {
+                            item { CardBlock {
+                                Text("ATLETAS EMPRESTADOS", color = green, fontWeight = FontWeight.Bold)
+                                state.loanedPlayers.forEach { loan ->
+                                    Text("${loan.player.name} • ${loan.parentClub} • ${loan.monthsRemaining} meses • opção ${loan.purchaseOption?.let { money(it) } ?: "não disponível"}", color = Color.White, fontSize = 12.sp)
+                                }
+                            } }
+                        }
+                        item { CardBlock {
                             Text("PROPOSTAS RECEBIDAS PELO ELENCO", color = green, fontWeight = FontWeight.Bold)
                             Text("Outros clubes podem tentar contratar seus jogadores. Avalie o valor esportivo e financeiro antes de aceitar.", color = muted, fontSize = 12.sp)
                             Button(onClick = { state = TransferMarketEngine.generateBids(state); notice = if (state.incomingBids.isEmpty()) "Nenhuma proposta recebida nesta janela." else "Novas propostas chegaram ao clube." }) { Text("CONSULTAR PROPOSTAS") }
