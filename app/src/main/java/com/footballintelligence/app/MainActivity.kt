@@ -128,8 +128,6 @@ fun FootballIntelligenceApp() {
     var tacticalPause by remember { mutableStateOf(false) }
     var pauseReason by remember { mutableStateOf("") }
     var substitutionCount by remember { mutableIntStateOf(0) }
-    var matchInterruptions by remember { mutableStateOf(setOf<Int>()) }
-    var offer by remember { mutableStateOf("3200000") }
     var selectedCompetition by remember(state.importedCompetitions) { mutableStateOf(state.importedCompetitions.firstOrNull().orEmpty()) }
     var competitionMenu by remember { mutableStateOf(false) }
     val sound = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }
@@ -288,7 +286,7 @@ fun FootballIntelligenceApp() {
                                                 pendingMatchState = matchReadyState
                                                 liveMatch = ReactiveMatchEngine.start(opponent, CareerSeasonEngine.opponentStrength(opponent), home,
                                                     seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue)
-                                                matchMinute = 0; fastMatch = false; tacticalPause = false; matchInterruptions = emptySet(); substitutionCount = 0; matchRunning = true; tab = "Partida"
+                                                matchMinute = 0; fastMatch = false; tacticalPause = false; substitutionCount = 0; matchRunning = true; tab = "Partida"
                                                 notice = "Partida iniciada contra $opponent."
                                             }, colors = ButtonDefaults.buttonColors(containerColor = green, contentColor = Color(0xFF092012))) {
                                                 Text("INICIAR PARTIDA", fontWeight = FontWeight.Black, fontSize = 11.sp)
