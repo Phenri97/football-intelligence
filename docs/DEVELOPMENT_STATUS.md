@@ -22,6 +22,10 @@ Pull request: #13 (open; not merged into main)
 - Added career division tracking, season completion, promotion/relegation and next-season fixture generation.
 - Added a persistent prompt stack for product and game-design iteration.
 - Added a backup career-save snapshot and fallback recovery when the primary save cannot be decoded.
+- Added a persistent weekly training plan with technical, balanced, physical, youth and recovery focuses; intensity trades development against fitness recovery.
+- Connected training-center level, player age and potential to deterministic weekly development, with injured players protected from training load.
+- Added live and post-match statistics for shots, shots on target, possession, corners and fouls; these statistics survive interrupted-match recovery.
+- Added substitution participant tracking so both outgoing and incoming players receive correct appearance and event credit.
 
 ## Validation
 
@@ -41,7 +45,7 @@ Do not treat an in-progress run as passed. Do not treat unit tests and APK compi
 - The match engine is incremental and offline; match simulation balance still needs longer season playtests.
 - The main Compose activity remains large and should be decomposed into screen-level composables and view models without changing behavior.
 - The UI and core flows still need hands-on device testing for lifecycle, navigation, accessibility, small screens and performance.
-- The current competition model does not yet preserve a full historical season archive or detailed continental qualification path.
+- The season archive currently retains the last 30 season summaries; detailed player biographies and continental qualification paths remain future work.
 
 ## Next development priorities
 
@@ -49,8 +53,8 @@ Do not treat an in-progress run as passed. Do not treat unit tests and APK compi
 2. Playtest a full season from new career through cup elimination/final, season finish, promotion/relegation and next season.
 3. Add tests for save decoding, backup recovery and active-match restoration.
 4. Refactor MainActivity into screen-level UI modules and isolate state orchestration from composables.
-5. Add a proper career history/season archive and manager career timeline.
-6. Improve player roles, tactical match impact, substitutions and post-match analytics.
+5. Expand the career archive with player biographies, club records and manager milestones.
+6. Improve tactical role fit, player-specific training attributes and deeper post-match analytics.
 7. Complete contract, loan and manager-contract edge cases.
 8. Improve market AI with squad needs, budget constraints, competing bids and transfer windows.
 9. Add accessibility, UI automation and Android lifecycle tests.
