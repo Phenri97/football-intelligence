@@ -214,6 +214,48 @@ fun FootballIntelligenceApp() {
                             }
                         }
                     }
+                    "Partida" -> {
+                        item { CardBlock {
+                            Text("CENTRAL DA PARTIDA", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("TEMPO DE JOGO", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("${matchMinute}’", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Black)
+                            LinearProgressIndicator(progress = { matchMinute / 90f }, modifier = Modifier.fillMaxWidth(), color = green, trackColor = line)
+                            Text(if (matchMinute < 45) "PRIMEIRO TEMPO" else if (matchMinute < 90) "SEGUNDO TEMPO" else "APITO FINAL", color = green, fontWeight = FontWeight.Bold)
+                            Text(state.clubName, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Placar calculado pelo motor; os acontecimentos são revelados durante o relógio da partida.", color = muted, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { fastMatch = !fastMatch }, enabled = matchRunning) { Text(if (fastMatch) "RITMO NORMAL" else "ACELERAR") }
+                                OutlinedButton(onClick = { matchMinute = 90 }, enabled = matchRunning) { Text("ENCERRAR") }
+                            }
+                        } }
+                        item { CardBlock {
+                            Text("RELATO DA PARTIDA", color = green, fontWeight = FontWeight.Bold)
+                            Text(if (matchRunning) "A equipe está em campo. Acompanhe a passagem do tempo e o desenrolar da partida." else pendingMatchState?.lastMatchReport ?: "Nenhuma partida em andamento.", color = Color.White, fontSize = 12.sp, lineHeight = 18.sp)
+                            if (!matchRunning && pendingMatchState != null) Button(onClick = { tab = "Pós-jogo" }, modifier = Modifier.fillMaxWidth()) { Text("VER RELATÓRIO COMPLETO") }
+                        } }
+                    }
+                    "Pós-jogo" -> {
+                        item { CardBlock {
+                            Text("RELATÓRIO PÓS-JOGO", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text(pendingMatchState?.lastMatchReport ?: state.lastMatchReport, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
+                            Button(onClick = { tab = "Início" }, modifier = Modifier.fillMaxWidth()) { Text("VOLTAR AO PAINEL") }
+                            OutlinedButton(onClick = { tab = "Liga" }, modifier = Modifier.fillMaxWidth()) { Text("VER CLASSIFICAÇÃO") }
+                        } }
+                    }
+                    "Calendário" -> {
+                        item { CardBlock {
+                            Text("CALENDÁRIO DA TEMPORADA ${state.seasonYear}", color = green, fontWeight = FontWeight.Black)
+                            Text("Rodada atual: ${state.seasonWeek}", color = muted)
+                            Text("Partidas concluídas: ${state.careerFixtures.count { it.played }} de ${state.careerFixtures.size}", color = Color.White)
+                        } }
+                        items(state.careerFixtures.sortedWith(compareBy<CareerFixture> { it.matchDay }.thenBy { it.competitionId })) { fixture ->
+                            CardBlock {
+                                Text("${CareerSeasonEngine.rules[fixture.competitionId]?.name ?: fixture.competitionId} • ${fixture.round}ª rodada/fase", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Text("Rodada ${fixture.matchDay} • ${fixture.home}  ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"}  ${fixture.away}", color = Color.White, fontSize = 12.sp)
+                                if (!fixture.played && (fixture.home == state.clubName || fixture.away == state.clubName)) Text("Próximo compromisso do seu clube", color = gold, fontSize = 10.sp)
+                            }
+                        }
+                    }
                     "Escalação" -> {
                         item { CardBlock {
                             Text("CENTRAL DE ESCALAÇÃO", color = green, fontWeight = FontWeight.Bold)
