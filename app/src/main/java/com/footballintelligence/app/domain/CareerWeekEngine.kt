@@ -11,6 +11,7 @@ object CareerWeekEngine {
                 rivalClubs = rivalRound.clubs,
                 rivalNews = (rivalRound.news + updated.rivalNews).take(12)
             )
+            updated = TransferMarketEngine.generateBids(updated)
             updated = MediaSupporterEngine.generate(updated)
             updated = IntegrityEventEngine.generate(updated)
             updated = ManagerCareerEngine.generateOffers(updated)
