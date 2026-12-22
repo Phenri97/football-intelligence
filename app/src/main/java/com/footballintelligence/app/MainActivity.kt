@@ -169,6 +169,11 @@ fun FootballIntelligenceApp() {
                 var finishedState = state.recordMatchPlayerStats(advanced.participants.ifEmpty { tacticalState.startingLineup }, advanced.events).copy(activeMatch = null, lastMatchReport = buildString {
                     append("APITO FINAL • ${state.clubName} $clubGoals x $opponentGoals ${advanced.opponent}\n")
                     append("Formação: ${tacticalState.formation} • ${tacticalState.tacticalApproach} • Pressão ${tacticalState.pressingIntensity}/100\n")
+                    append("ESTATÍSTICAS\n")
+                    val possessionTotal = advanced.clubPossessionMinutes + advanced.opponentPossessionMinutes
+                    val clubPossession = if (possessionTotal > 0) advanced.clubPossessionMinutes * 100 / possessionTotal else 50
+                    append("Finalizações: ${advanced.clubShots} x ${advanced.opponentShots} • No alvo: ${advanced.clubShotsOnTarget} x ${advanced.opponentShotsOnTarget}\n")
+                    append("Posse: ${clubPossession}% x ${100 - clubPossession}% • Escanteios: ${advanced.clubCorners} x ${advanced.opponentCorners} • Faltas: ${advanced.clubFouls} x ${advanced.opponentFouls}\n")
                     append("EVENTOS\n")
                     append(advanced.events.joinToString("\n") { it.description }.ifBlank { "Partida sem ocorrências relevantes." })
                 })
