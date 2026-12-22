@@ -56,6 +56,13 @@ private val surfaceAlt = Color(0xFF2A3C31)
 private val line = Color(0xFF3B5544)
 private val gold = Color(0xFFF2C66D)
 private fun money(v: Long) = "R$ " + NumberFormat.getIntegerInstance(Locale("pt","BR")).format(v)
+private fun positionGroup(position: String): String = when (position.uppercase()) {
+    "GOL", "GK" -> "GOL"
+    "ZAG", "LAT", "LD", "LE", "DEF", "ZAGUEIRO" -> "DEF"
+    "VOL", "MC", "MEI", "MID" -> "MID"
+    else -> "ATT"
+}
+
 private fun canonicalClubKey(value: String): String {
     val clean = java.text.Normalizer.normalize(value.lowercase(Locale.ROOT), java.text.Normalizer.Form.NFD)
         .replace(Regex("\\p{Mn}+"), "").replace(Regex("[^a-z0-9]"), "")
@@ -416,7 +423,12 @@ fun FootballIntelligenceApp() {
                                 }, valueRange = 0f..100f)
                                 val starters = pendingMatchState?.startingLineup.orEmpty()
                                 val outgoing = state.players.filter { it.name in starters && it.injuryDays == 0 && it.suspensionMatches == 0 }.minByOrNull { it.fitness }
-                                val incoming = state.players.filter { it.name !in starters && it.injuryDays == 0 && it.suspensionMatches == 0 }.maxByOrNull { it.rating + it.fitness / 10 }
+                                val incoming = outgoing?.let { playerOut ->
+                                    state.players.filter {
+                                        it.name !in starters && it.injuryDays == 0 && it.suspensionMatches == 0 &&
+                                            positionGroup(it.position) == positionGroup(playerOut.position)
+                                    }.maxByOrNull { it.rating + it.fitness / 10 }
+                                }
                                 if (outgoing != null && incoming != null && substitutionCount < 5) {
                                     OutlinedButton(onClick = {
                                         val revised = (starters - outgoing.name + incoming.name).take(11)
