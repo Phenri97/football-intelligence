@@ -9,6 +9,17 @@ data class Player(
     val generated: Boolean = false, val injuryDays: Int = 0, val yellowCardsSeason: Int = 0, val redCardsSeason: Int = 0, val suspensionMatches: Int = 0,
     val monthlyWage: Long = (rating * 1_250L).coerceAtLeast(8_000L), val contractMonths: Int = 24
 )
+data class CareerFixture(
+    val competitionId: String, val round: Int, val matchDay: Int, val home: String, val away: String,
+    val homeGoals: Int? = null, val awayGoals: Int? = null
+) { val played: Boolean get() = homeGoals != null && awayGoals != null }
+data class CompetitionRules(
+    val name: String, val format: String, val pointsWin: Int = 3, val pointsDraw: Int = 1,
+    val pointsLoss: Int = 0, val tieBreakers: List<String> = listOf("Pontos", "Vitórias", "Saldo de gols", "Gols pró"),
+    val promotionPlaces: Int = 0, val relegationPlaces: Int = 2, val awayGoalsRule: Boolean = false,
+    val rulesSummary: String
+)
+data class ClubOption(val name: String, val strength: Int, val budget: Long, val stadium: Int)
 data class TransferListing(val id: String, val player: Player, val askingPrice: Long, val sellingClub: String, val contractYears: Int = 2)
 data class TransferOffer(val listingId: String, val playerName: String, val buyingClub: String, val offeredFee: Long, val status: String)
 data class TransferBid(val playerName: String, val buyingClub: String, val fee: Long)
@@ -100,6 +111,21 @@ data class AlphaGameState(
                 marketValue = ((p.rating + growth) * (p.rating + growth) * 1_100L).coerceAtLeast(75_000L))
         }
         return copy(youth = updated)
+    }
+    fun startNewCareer(club: ClubOption, manager: String): AlphaGameState {
+        val roster = listOf(
+            Player(manager.ifBlank { "Treinador" } + " Jr.", "GOL", club.strength + 1, 27),
+            Player("Zagueiro " + club.name.take(3), "ZAG", club.strength, 25),
+            Player("Lateral " + club.name.take(3), "LE", club.strength - 2, 23),
+            Player("Meia " + club.name.take(3), "MC", club.strength + 2, 24),
+            Player("Atacante " + club.name.take(3), "ATA", club.strength + 1, 22)
+        )
+        val fixtures = CareerSeasonEngine.createLeague(club.name) + CareerSeasonEngine.createCup(club.name)
+        return AlphaGameState(club.name, club.budget, 0, 0, 0, 0, 0, 0, 0, 72, roster,
+            listOf(Player("Promessa da base", "MEI", 50, 17, 78, generated = true)),
+            stadiumCapacity = club.stadium, monthlyWageBill = roster.sumOf { it.monthlyWage },
+            managerName = manager.ifBlank { "Treinador da casa" }, careerStarted = true,
+            careerFixtures = fixtures, activeCompetitionId = "league")
     }
     companion object {
         fun initial() = AlphaGameState("Sport Club do Recife", 12_500_000, 0, 0, 0, 0, 0, 0, 0, 72,
