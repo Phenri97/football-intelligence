@@ -21,7 +21,7 @@ object GameStateStore {
                 dataUpdatedAt=j.optString("updatedAt",""), totalRevenue=j.optLong("revenue"), totalExpenses=j.optLong("expenses"),
                 stadiumCapacity=j.optInt("capacity",26418), averageTicketPrice=j.optLong("ticket",45),
                 monthlyWageBill=j.optLong("wages",3200000), lastMatchReport=j.optString("report","Ainda não houve partidas."),
-                careerDay=j.optInt("day",1), transferHistory=readOffers(j.optJSONArray("offers")), formation=j.optString("formation","4-3-3"), tacticalApproach=j.optString("tactics","Equilibrada"), pressingIntensity=j.optInt("pressing",55)
+                careerDay=j.optInt("day",1), transferHistory=readOffers(j.optJSONArray("offers")), formation=j.optString("formation","4-3-3"), tacticalApproach=j.optString("tactics","Equilibrada"), pressingIntensity=j.optInt("pressing",55), rivalClubs=readRivals(j.optJSONArray("rivals")), rivalNews=readStrings(j.optJSONArray("rivalNews"))
             )
         }.getOrElse { AlphaGameState.initial() }
     }
@@ -32,7 +32,7 @@ object GameStateStore {
             put("goalsAgainst",s.goalsAgainst); put("morale",s.morale); put("players",writePlayers(s.players)); put("youth",writePlayers(s.youth))
             put("fixtures",writeFixtures(s.importedFixtures)); put("competitions",JSONArray(s.importedCompetitions)); put("updatedAt",s.dataUpdatedAt)
             put("revenue",s.totalRevenue); put("expenses",s.totalExpenses); put("capacity",s.stadiumCapacity); put("ticket",s.averageTicketPrice)
-            put("wages",s.monthlyWageBill); put("report",s.lastMatchReport); put("day",s.careerDay); put("offers",writeOffers(s.transferHistory)); put("formation",s.formation); put("tactics",s.tacticalApproach); put("pressing",s.pressingIntensity)
+            put("wages",s.monthlyWageBill); put("report",s.lastMatchReport); put("day",s.careerDay); put("offers",writeOffers(s.transferHistory)); put("formation",s.formation); put("tactics",s.tacticalApproach); put("pressing",s.pressingIntensity); put("rivals",writeRivals(s.rivalClubs)); put("rivalNews",JSONArray(s.rivalNews))
         }
         context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(KEY,j.toString()).apply()
     }
@@ -63,3 +63,13 @@ object GameStateStore {
         add(TransferOffer(o.optString("id"),o.optString("player"),o.optString("club"),o.optLong("fee"),o.optString("status")))
     } }
 }
+    private fun writeRivals(list:List<RivalClub>)=JSONArray().apply { list.forEach { r -> put(JSONObject().apply {
+        put("name",r.name); put("strength",r.strength); put("cash",r.cash); put("wages",r.monthlyWages)
+        put("ambition",r.ambition); put("morale",r.morale); put("style",r.style); put("decision",r.lastDecision)
+    }) } }
+    private fun readRivals(a:JSONArray?):List<RivalClub> = if(a==null) RivalClubAI.initialClubs() else buildList {
+        for(i in 0 until a.length()) { val r=a.optJSONObject(i)?:continue
+            add(RivalClub(r.optString("name"),r.optInt("strength",60),r.optLong("cash"),r.optLong("wages"),
+                r.optInt("ambition",50),r.optInt("morale",60),r.optString("style","Equilibrado"),r.optString("decision","Aguardando próxima rodada")))
+        }
+    }
