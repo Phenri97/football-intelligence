@@ -688,10 +688,7 @@ fun FootballIntelligenceApp() {
                                 CardBlock {
                                     Text("PROPOSTAS RECEBIDAS PELO ELENCO", color = green, fontWeight = FontWeight.Bold)
                                     Text("Outros clubes podem tentar contratar seus jogadores. Avalie o valor esportivo e financeiro antes de aceitar.", color = muted, fontSize = 12.sp)
-                                    Button(onClick = {
-                                        state = TransferMarketEngine.generateBids(state)
-                                        notice = if (state.incomingBids.isEmpty()) "Nenhuma proposta recebida nesta janela." else "Novas propostas chegaram ao clube."
-                                    }) { Text("CONSULTAR PROPOSTAS") }
+                                    Text("Propostas de outros clubes surgem automaticamente durante a progressão do calendário. Você decide se aceita ou recusa.", color = muted, fontSize = 12.sp)
                                 }
                             }
                             items(state.incomingBids) { bid ->
