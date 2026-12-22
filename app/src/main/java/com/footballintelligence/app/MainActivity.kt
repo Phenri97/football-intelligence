@@ -65,14 +65,42 @@ fun FootballIntelligenceApp() {
     var matchMinute by remember { mutableIntStateOf(0) }
     var matchRunning by remember { mutableStateOf(false) }
     var fastMatch by remember { mutableStateOf(false) }
+    var tacticalPause by remember { mutableStateOf(false) }
+    var pauseReason by remember { mutableStateOf("") }
+    var substitutionCount by remember { mutableIntStateOf(0) }
+    var matchInterruptions by remember { mutableStateOf(setOf<Int>()) }
     var offer by remember { mutableStateOf("3200000") }
     var selectedCompetition by remember(state.importedCompetitions) { mutableStateOf(state.importedCompetitions.firstOrNull().orEmpty()) }
     var competitionMenu by remember { mutableStateOf(false) }
     val sound = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }
     DisposableEffect(Unit) { onDispose { sound.release() } }
     LaunchedEffect(matchRunning, fastMatch) {
-        while (matchRunning && matchMinute < 90) { delay(if (fastMatch) 120L else 500L); matchMinute = (matchMinute + 1).coerceAtMost(90) }
-        if (matchRunning && matchMinute >= 90) { pendingMatchState?.let { state = it }; matchRunning = false; tab = "Pós-jogo"; notice = "Apito final. Relatório e consequências registrados." }
+        while (matchRunning && matchMinute < 90) {
+            delay(if (fastMatch) 120L else 500L)
+            val nextMinute = (matchMinute + 1).coerceAtMost(90)
+            matchMinute = nextMinute
+            val reason = when (nextMinute) {
+                22 -> "Atendimento médico: avaliação de possível contusão."
+                37 -> "Interrupção para revisão disciplinar e conversa com a equipe."
+                45 -> "Intervalo: reorganização obrigatória para o segundo tempo."
+                63 -> "Parada técnica: queda de intensidade e necessidade de ajuste."
+                76 -> "Atendimento médico: jogador demonstra desgaste físico."
+                84 -> "Parada tática: administrar o resultado e preparar o fim."
+                else -> null
+            }
+            if (reason != null && nextMinute !in matchInterruptions) {
+                matchInterruptions = matchInterruptions + nextMinute
+                pauseReason = reason
+                tacticalPause = true
+                matchRunning = false
+            }
+        }
+        if (matchRunning && matchMinute >= 90) {
+            pendingMatchState?.let { state = it }
+            matchRunning = false
+            tab = "Pós-jogo"
+            notice = "Apito final. Relatório e consequências registrados."
+        }
     }
     MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
@@ -168,7 +196,7 @@ fun FootballIntelligenceApp() {
                                                 pendingMatchState = if (fixture != null && score != null) {
                                                     CareerSeasonEngine.recordResult(careerResult, fixture, if (home) score.first else score.second, if (home) score.second else score.first)
                                                 } else careerResult
-                                                matchMinute = 0; fastMatch = false; matchRunning = true; tab = "Partida"
+                                                matchMinute = 0; fastMatch = false; tacticalPause = false; matchInterruptions = emptySet(); substitutionCount = 0; matchRunning = true; tab = "Partida"
                                                 notice = "Partida iniciada contra $opponent."
                                             }, colors = ButtonDefaults.buttonColors(containerColor = green, contentColor = Color(0xFF092012))) {
                                                 Text("INICIAR PARTIDA", fontWeight = FontWeight.Black, fontSize = 11.sp)
@@ -217,6 +245,50 @@ fun FootballIntelligenceApp() {
                         }
                     }
                     "Partida" -> {
+                        item { CardBlock {
+                            Text("MESA TÁTICA", color = gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                            Text("Ajustes durante expulsões, atendimentos, intervalo e paradas estratégicas.", color = muted, fontSize = 12.sp)
+                            Text("Esquema: ${state.formation} • Plano: ${state.tacticalApproach} • Pressão: ${state.pressingIntensity}/100", color = Color.White)
+                            if (tacticalPause) {
+                                Text("JOGO PARADO • ${pauseReason}", color = gold, fontWeight = FontWeight.Bold)
+                                Text("FORMAÇÃO", color = green, fontWeight = FontWeight.Bold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("4-3-3", "4-4-2", "3-5-2", "4-2-3-1").forEach { shape ->
+                                        FilterChip(selected = state.formation == shape, onClick = {
+                                            state = state.copy(formation = shape)
+                                            pendingMatchState = pendingMatchState?.copy(formation = shape)
+                                        }, label = { Text(shape) })
+                                    }
+                                }
+                                Text("ABORDAGEM", color = green, fontWeight = FontWeight.Bold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("Equilibrada", "Ofensiva", "Defensiva", "Contra-ataque").forEach { approach ->
+                                        FilterChip(selected = state.tacticalApproach == approach, onClick = {
+                                            state = state.copy(tacticalApproach = approach)
+                                            pendingMatchState = pendingMatchState?.copy(tacticalApproach = approach)
+                                        }, label = { Text(approach, fontSize = 10.sp) })
+                                    }
+                                }
+                                Text("INTENSIDADE DE PRESSÃO: ${state.pressingIntensity}", color = Color.White)
+                                Slider(value = state.pressingIntensity.toFloat(), onValueChange = { v ->
+                                    state = state.copy(pressingIntensity = v.toInt())
+                                    pendingMatchState = pendingMatchState?.copy(pressingIntensity = v.toInt())
+                                }, valueRange = 0f..100f)
+                                val starters = pendingMatchState?.startingLineup.orEmpty()
+                                val outgoing = state.players.filter { it.name in starters && it.injuryDays == 0 && it.suspensionMatches == 0 }.minByOrNull { it.fitness }
+                                val incoming = state.players.filter { it.name !in starters && it.injuryDays == 0 && it.suspensionMatches == 0 }.maxByOrNull { it.rating + it.fitness / 10 }
+                                if (outgoing != null && incoming != null && substitutionCount < 5) {
+                                    OutlinedButton(onClick = {
+                                        val revised = (starters - outgoing.name + incoming.name).take(11)
+                                        state = state.copy(startingLineup = revised)
+                                        pendingMatchState = pendingMatchState?.copy(startingLineup = revised)
+                                        substitutionCount++
+                                        notice = "Substituição: ${outgoing.name} por ${incoming.name}."
+                                    }) { Text("SUBSTITUIR ${outgoing.name} POR ${incoming.name}") }
+                                }
+                                Button(onClick = { tacticalPause = false; matchRunning = true; notice = "Jogo retomado após ajuste tático." }, modifier = Modifier.fillMaxWidth()) { Text("CONFIRMAR AJUSTES E RETOMAR") }
+                            } else Text("A mesa tática será aberta automaticamente nas interrupções relevantes.", color = muted, fontSize = 11.sp)
+                        } }
                         item { CardBlock {
                             Text("CENTRAL DA PARTIDA", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text("TEMPO DE JOGO", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
