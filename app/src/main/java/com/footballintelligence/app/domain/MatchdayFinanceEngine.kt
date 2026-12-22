@@ -6,7 +6,7 @@ import kotlin.math.sqrt
 
 /** Financial consequences for one completed fixture in the managed club's career. */
 object MatchdayFinanceEngine {
-    fun settle(state: AlphaGameState, isHome: Boolean, opponentStrength: Double): Pair<AlphaGameState, String> {
+    fun settle(state: AlphaGameState, isHome: Boolean, opponentStrength: Double, weeksElapsed: Int = 1): Pair<AlphaGameState, String> {
         val demand = (
             0.62 +
                 (state.morale - 60) / 180.0 +
@@ -19,7 +19,7 @@ object MatchdayFinanceEngine {
         val attendance = if (isHome) (state.stadiumCapacity.coerceAtLeast(1) * attendanceRate).toInt() else 0
         val grossGate = attendance.toLong() * state.averageTicketPrice.coerceAtLeast(0)
         val matchdayOperatingCosts = if (isHome) (grossGate * 0.18).toLong() + 85_000L else 65_000L
-        val weeklyPayroll = (state.monthlyWageBill + state.managerSalary).coerceAtLeast(0) / 4
+        val weeklyPayroll = ((state.monthlyWageBill + state.managerSalary).coerceAtLeast(0) / 4) * weeksElapsed.coerceAtLeast(0)
         val totalMatchdayCosts = matchdayOperatingCosts + weeklyPayroll
         val net = grossGate - totalMatchdayCosts
         val updated = state.copy(
