@@ -181,7 +181,7 @@ fun FootballIntelligenceApp() {
         Scaffold(containerColor = bg, bottomBar = {
             if (state.careerStarted) NavigationBar(containerColor = panel, contentColor = Color.White) {
                 NavigationBarItem(selected = tab == "Início", onClick = { tab = "Início" }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Painel", fontSize = 10.sp) })
-                NavigationBarItem(selected = tab == "Elenco" || tab == "Base", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Time", fontSize = 10.sp) })
+                NavigationBarItem(selected = tab == "Elenco", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Time", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Escalação", onClick = { tab = "Escalação" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Escalar", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Mercado", onClick = { tab = "Mercado" }, icon = { Icon(Icons.Default.SwapHoriz, null) }, label = { Text("Mercado", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab !in listOf("Início","Elenco","Base","Tática","Mercado"), onClick = { moreMenu = !moreMenu }, icon = {
