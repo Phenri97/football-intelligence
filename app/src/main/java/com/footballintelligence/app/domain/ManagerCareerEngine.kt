@@ -29,6 +29,7 @@ object ManagerCareerEngine {
             managerReputation = state.managerReputation,
             managerOffers = emptyList(),
             managerDismissed = false,
+            seasonHistory = state.seasonHistory,
             managerInbox = (listOf("Você assumiu o comando do ${offer.club}. Objetivo: ${offer.objective}.") + state.managerInbox).take(12),
             soundEnabled = state.soundEnabled,
             seasonYear = state.seasonYear,
