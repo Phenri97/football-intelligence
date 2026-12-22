@@ -11,8 +11,8 @@ android {
         applicationId = "com.footballintelligence.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.5.0-alpha"
+        versionCode = 4
+        versionName = "0.6.0-alpha"
     }
     buildFeatures { compose = true }
     compileOptions {
