@@ -151,7 +151,7 @@ fun FootballIntelligenceApp() {
                 advanced.minute == 84 -> "RETA FINAL: administre o resultado."
                 else -> null
             }
-            if (reason != null) {
+            if (reason != null && !fastMatch) {
                 pauseReason = reason
                 tacticalPause = true
                 matchRunning = false
@@ -439,7 +439,7 @@ fun FootballIntelligenceApp() {
                             Text(liveMatch?.events?.takeLast(5)?.joinToString("\\n") { it.description } ?: "A partida ainda não teve eventos.", color = muted, fontSize = 11.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { fastMatch = !fastMatch }, enabled = matchRunning) { Text(if (fastMatch) "RITMO NORMAL" else "ACELERAR") }
-                                OutlinedButton(onClick = { matchMinute = 90 }, enabled = matchRunning) { Text("ENCERRAR") }
+                                OutlinedButton(onClick = { fastMatch = true; matchRunning = true; notice = "Acelerando a partida até o apito final."; }, enabled = matchRunning) { Text("ACELERAR ATÉ O FIM") }
                             }
                         } }
                         item { CardBlock {
