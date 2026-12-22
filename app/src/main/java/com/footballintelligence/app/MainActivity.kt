@@ -1,6 +1,14 @@
 package com.footballintelligence.app
 
 import android.os.Bundle
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -29,6 +37,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import com.footballintelligence.app.data.GameStateStore
 import com.footballintelligence.app.data.OpenFootballRepository
+import com.footballintelligence.app.data.FootballDatabaseRepository
+import com.footballintelligence.app.data.FootballDatabaseSnapshot
+import com.footballintelligence.app.data.DatabaseTeam
 import com.footballintelligence.app.domain.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -63,6 +74,22 @@ fun FootballIntelligenceApp() {
     var marketSection by remember { mutableStateOf("COMPRAR") }
     var notice by remember { mutableStateOf("Carreira local carregada. Elenco demonstrativo.") }
     var syncing by remember { mutableStateOf(false) }
+    var footballDatabase by remember { mutableStateOf(FootballDatabaseRepository.load(context)) }
+    var databaseSection by remember { mutableStateOf("CLUBES") }
+    var databaseSearch by remember { mutableStateOf("") }
+    var selectedDatabaseTeam by remember { mutableStateOf<DatabaseTeam?>(null) }
+    var importingDatabase by remember { mutableStateOf(false) }
+    val databasePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            importingDatabase = true
+            try {
+                val imported = withContext(Dispatchers.IO) { FootballDatabaseRepository.importZip(context, uri) }
+                footballDatabase = imported
+                notice = "Base importada: ${imported.teams.size} clubes, ${imported.playerCount} jogadores e ${imported.leagues.size} ligas."
+            } catch (error: Exception) { notice = error.message ?: "Não foi possível importar a base." }
+            finally { importingDatabase = false }
+        }
+    }
     var managerDraft by remember { mutableStateOf("Treinador da casa") }
     var selectedClub by remember { mutableStateOf(CareerSeasonEngine.clubs.first()) }
     var pendingMatchState by remember { mutableStateOf<AlphaGameState?>(null) }
@@ -133,7 +160,7 @@ fun FootballIntelligenceApp() {
                     Box {
                         Icon(Icons.Default.Apps, null)
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                            listOf("Escalação" to "Escalação", "Liga" to "Competições", "Calendário" to "Calendário", "Partida" to "Partida", "Técnico" to "Comissão técnica", "IA" to "Análise", "Rivais" to "Rivais", "Bastidores" to "Bastidores", "Imprensa" to "Imprensa", "Mensagens" to "Caixa de entrada", "Dados" to "Dados", "Base" to "Categorias de base", "Clube" to "Meu clube", "Finanças" to "Finanças", "Nova carreira" to "Nova carreira").forEach { (destination, label) ->
+                            listOf("Escalação" to "Escalação", "Liga" to "Competições", "Calendário" to "Calendário", "Partida" to "Partida", "Técnico" to "Comissão técnica", "IA" to "Análise", "Rivais" to "Rivais", "Bastidores" to "Bastidores", "Imprensa" to "Imprensa", "Mensagens" to "Caixa de entrada", "Dados" to "Dados", "Base de dados" to "Base de dados", "Base" to "Categorias de base", "Clube" to "Meu clube", "Finanças" to "Finanças", "Nova carreira" to "Nova carreira").forEach { (destination, label) ->
                                 DropdownMenuItem(text = { Text(label) }, onClick = { tab = destination; moreMenu = false })
                             }
                         }
@@ -957,9 +984,8 @@ fun FootballIntelligenceApp() {
                     }
                     "Dados" -> {
                         item { CardBlock {
-                            Text("DADOS DA TEMPORADA", color = green, fontWeight = FontWeight.Black, fontSize = 17.sp)
-                            Text("OpenFootball importa calendários e resultados comunitários. Para elencos, cadastro de jogadores, estádios e árbitros, a integração planejada é com a API Dados Futebol: plano BASIC gratuito com 100 consultas por dia. Treinadores exigem confirmação em fonte oficial; ratings detalhados dependem de plano pago.", color = muted, fontSize = 11.sp)
-                            Text("A sincronização atual não substitui o elenco simulado por atletas reais.", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("CALENDÁRIO E RESULTADOS", color = green, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Text("OpenFootball fornece calendário e resultados comunitários. Esta sincronização é separada da base local de clubes e atletas.", color = muted, fontSize = 11.sp)
                             Text(if(state.dataUpdatedAt.isBlank()) "Ainda não sincronizado" else "Última sincronização: ${state.dataUpdatedAt}", color = Color.White)
                             Button(enabled=!syncing,onClick={
                                 scope.launch {
@@ -971,14 +997,115 @@ fun FootballIntelligenceApp() {
                                     } catch(e:Exception) { notice=e.message ?: "Falha ao sincronizar." }
                                     finally { syncing=false }
                                 }
-                            }) { Text(if(syncing) "SINCRONIZANDO..." else "SINCRONIZAR DADOS") }
+                            }) { Text(if(syncing) "SINCRONIZANDO..." else "SINCRONIZAR CALENDÁRIO") }
                         } }
                         items(state.importedCompetitions) { Text(it, color = Color.White) }
                         item { Text("${state.importedFixtures.size} partidas carregadas", color = muted) }
                     }
+                    "Base de dados" -> {
+                        item { CardBlock {
+                            Text("BASE GLOBAL BRASFOOT 2027 • V26", color = green, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Text("Importe o arquivo Base_Global_Brasfoot_2027_v26_recalibrada.zip. A leitura é offline e carrega clubes, jogadores, escudos e formatos de ligas para consulta no jogo.", color = muted, fontSize = 11.sp)
+                            Button(enabled = !importingDatabase, onClick = {
+                                databasePicker.launch(arrayOf("application/zip", "application/octet-stream"))
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Text(if (importingDatabase) "IMPORTANDO BASE..." else if (footballDatabase == null) "IMPORTAR BASE V26" else "ATUALIZAR BASE V26")
+                            }
+                            if (footballDatabase != null) {
+                                Text("${footballDatabase!!.teams.size} clubes • ${footballDatabase!!.playerCount} jogadores • ${footballDatabase!!.leagues.size} ligas", color = gold, fontWeight = FontWeight.Bold)
+                                Text("Base local disponível offline. Fonte: Brasfoot Next comunitário v26, licença CC BY-SA 4.0. Escudos e marcas de terceiros podem ter direitos próprios.", color = muted, fontSize = 9.sp)
+                            } else {
+                                Text("Nenhuma base importada neste aparelho. O arquivo ZIP precisa estar salvo no dispositivo.", color = gold, fontSize = 11.sp)
+                            }
+                            Text(notice, color = muted, fontSize = 10.sp)
+                        } }
+                        item {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("CLUBES", "LIGAS", "ESTADUAIS").forEach { section ->
+                                    FilterChip(selected = databaseSection == section, onClick = { databaseSection = section },
+                                        label = { Text(section, fontSize = 10.sp) })
+                                }
+                            }
+                        }
+                        if (footballDatabase == null) {
+                            item { CardBlock { Text("A base aparecerá aqui após a importação.", color = muted) } }
+                        } else if (databaseSection == "CLUBES") {
+                            item { OutlinedTextField(value = databaseSearch, onValueChange = { databaseSearch = it },
+                                label = { Text("Buscar clube ou país") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+                            val filtered = footballDatabase!!.teams.filter {
+                                databaseSearch.isBlank() || it.name.contains(databaseSearch, true) || it.country.contains(databaseSearch, true)
+                            }
+                            item { Text("${filtered.size} clubes encontrados", color = muted, fontSize = 11.sp) }
+                            items(filtered) { team ->
+                                Surface(color = panel, shape = MaterialTheme.shapes.extraLarge,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, line),
+                                    onClick = { selectedDatabaseTeam = team }, modifier = Modifier.fillMaxWidth()) {
+                                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        DatabaseCrest(team.crestPath, team.name)
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(team.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Text("${team.country}${if (team.state.isNotBlank()) " • ${team.state}" else ""} • ${team.players.size} atletas",
+                                                color = muted, fontSize = 10.sp)
+                                            Text("${team.stadium.ifBlank { "Estádio não informado" }} • ${team.capacity} lugares",
+                                                color = muted, fontSize = 9.sp)
+                                        }
+                                        Text("›", color = green, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        } else {
+                            val leagues = footballDatabase!!.leagues.filter { it.stateLeague == (databaseSection == "ESTADUAIS") }
+                            items(leagues) { league ->
+                                CardBlock {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(league.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                        Text(league.code, color = green, fontSize = 10.sp)
+                                    }
+                                    league.divisions.forEach { division ->
+                                        Text("${division.number}ª • ${division.name} • ${division.teams} clubes",
+                                            color = muted, fontSize = 11.sp)
+                                        Text("${if (division.twoRounds) "Turno e returno" else "Formato específico"} • ${division.relegated} rebaixados",
+                                            color = muted, fontSize = 9.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
+    }
+    selectedDatabaseTeam?.let { team ->
+        AlertDialog(
+            onDismissRequest = { selectedDatabaseTeam = null },
+            containerColor = panel,
+            title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DatabaseCrest(team.crestPath, team.name)
+                Column { Text(team.name, color = Color.White, fontWeight = FontWeight.Bold); Text("${team.country} • ${team.state}", color = muted, fontSize = 10.sp) }
+            } },
+            text = {
+                Column(Modifier.heightIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("TREINADOR • ${team.coach.ifBlank { "Não informado" }}", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text("ESTÁDIO • ${team.stadium.ifBlank { "Não informado" }} • ${team.capacity} lugares", color = muted, fontSize = 10.sp)
+                    Text("ELENCO • ${team.players.size} jogadores", color = green, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    team.players.forEach { player ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(player.name.ifBlank { "Atleta sem nome na fonte" }, color = Color.White, fontSize = 11.sp)
+                                Text("${player.position} • ${player.age} anos • ${player.country}", color = muted, fontSize = 9.sp)
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("POT ${player.potential}", color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                if (player.starter || player.star) Text(if (player.star) "DESTAQUE" else "TITULAR", color = green, fontSize = 8.sp)
+                            }
+                        }
+                        HorizontalDivider(color = line)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { selectedDatabaseTeam = null }) { Text("FECHAR") } }
+        )
     }
     selectedPlayer?.let { player ->
         AlertDialog(
