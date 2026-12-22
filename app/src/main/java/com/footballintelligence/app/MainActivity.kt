@@ -635,7 +635,7 @@ fun FootballIntelligenceApp() {
                                 notice = result.second
                             }, enabled = state.youth.size < 8 && state.cash >= 75_000L) { Text("OBSERVAR NOVO JOVEM • R$ 75 MIL") }
                         } }
-                        items(state.youth) { PlayerCard(it) { selectedPlayer = it } }
+                        items(state.youth) { PlayerCard(it, isYouth = true) { selectedPlayer = it } }
                     }
                     "Mercado" -> {
                         item {
@@ -1383,17 +1383,25 @@ fun FootballIntelligenceApp() {
                 }
             },
             confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (isYouthPlayer) {
-                        Button(
-                            onClick = {
-                                val result = state.promoteYouth(player.name)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    val result = state.promoteYouth(player.name)
+                                    state = result.first
+                                    notice = result.second
+                                    if (state.players.any { it.name == player.name }) selectedPlayer = null
+                                },
+                                enabled = player.age >= 16 && state.players.size < 30
+                            ) { Text("PROMOVER") }
+                            OutlinedButton(onClick = {
+                                val result = state.releaseYouth(player.name)
                                 state = result.first
                                 notice = result.second
-                                if (state.players.any { it.name == player.name }) selectedPlayer = null
-                            },
-                            enabled = player.age >= 16 && state.players.size < 30
-                        ) { Text("PROMOVER AO ELENCO") }
+                                selectedPlayer = null
+                            }) { Text("LIBERAR VAGA") }
+                        }
                     }
                     TextButton(onClick = { selectedPlayer = null }) { Text("FECHAR") }
                 }
@@ -1485,7 +1493,7 @@ private fun CardBlock(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 @Composable
-private fun PlayerCard(player: Player, onClick: () -> Unit) {
+private fun PlayerCard(player: Player, isYouth: Boolean = false, onClick: () -> Unit) {
     Surface(color = panel, shape = MaterialTheme.shapes.extraLarge,
         border = androidx.compose.foundation.BorderStroke(1.dp, line), onClick = onClick,
         modifier = Modifier.fillMaxWidth()) {
@@ -1517,8 +1525,11 @@ private fun PlayerCard(player: Player, onClick: () -> Unit) {
                         modifier = Modifier.weight(1f).height(6.dp), color = green, trackColor = line)
                     Text("${player.fitness}%", color = Color.White, fontSize = 9.sp)
                 }
-                Text("Moral ${player.morale}% • Contrato ${player.contractMonths} meses",
-                    color = muted, fontSize = 9.sp)
+                Text(
+                    if (isYouth) "Moral ${player.morale}% • Atleta da base • Sem contrato"
+                    else "Moral ${player.morale}% • Contrato ${player.contractMonths} meses",
+                    color = muted, fontSize = 9.sp
+                )
             }
             Icon(Icons.Default.Groups, contentDescription = "Ver atleta", tint = muted)
         }
