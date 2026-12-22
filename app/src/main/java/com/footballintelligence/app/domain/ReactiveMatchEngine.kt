@@ -26,6 +26,14 @@ data class LiveMatchState(
 
 /** Incremental offline simulation: kickoff starts at 0-0; each advance resolves one minute. */
 object ReactiveMatchEngine {
+    fun injuryRisk(team: AlphaGameState): Double =
+        ((0.004 + team.pressingIntensity / 10_000.0) /
+            (1.0 + team.medicalCenterLevel * 0.18) /
+            (1.0 + team.pitchQualityLevel * 0.12)).coerceAtLeast(0.001)
+
+    fun homePitchBonus(team: AlphaGameState, isHome: Boolean): Double =
+        if (isHome) team.pitchQualityLevel.coerceIn(0, 5) * 0.002 else 0.0
+
     /** Measures whether the selected eleven actually fit the chosen formation. */
     fun formationFitScore(team: AlphaGameState): Int {
         val lines = team.formation.split("-").mapNotNull { it.toIntOrNull() }
@@ -85,11 +93,12 @@ object ReactiveMatchEngine {
         var opponentCorners = match.opponentCorners
         var clubFouls = match.clubFouls
         var opponentFouls = match.opponentFouls
+        val pitchBonus = homePitchBonus(team, match.home)
         val possessionBias = ((averageRating - match.opponentStrength) / 250.0 +
             tacticalAttack / 200.0 + (team.pressingIntensity - 50) / 600.0 +
-            if (match.home) 0.025 else -0.025).coerceIn(-0.12, 0.12)
+            pitchBonus + if (match.home) 0.025 else -0.025).coerceIn(-0.12, 0.12)
         if (random.nextDouble() < 0.5 + possessionBias) clubPossessionMinutes++ else opponentPossessionMinutes++
-        val clubShotChance = (0.08 + attackEdge / 1800.0).coerceIn(0.04, 0.15)
+        val clubShotChance = (0.08 + attackEdge / 1800.0 + pitchBonus * 0.35).coerceIn(0.04, 0.15)
         val opponentShotChance = (0.08 - attackEdge / 2200.0).coerceIn(0.04, 0.15)
         val roll = random.nextDouble()
         when {
@@ -127,7 +136,7 @@ object ReactiveMatchEngine {
                 val booked = starters.randomOrNull(random)
                 events += LiveMatchEvent(minute, "YELLOW_HOME", "$minute' Cartão amarelo para ${booked?.name ?: team.clubName}.", booked?.name)
             }
-            random.nextDouble() < ((0.004 + team.pressingIntensity / 10000.0) / (1.0 + team.medicalCenterLevel * 0.18)) -> {
+            random.nextDouble() < injuryRisk(team) -> {
                 val injured = starters.randomOrNull(random)
                 events += LiveMatchEvent(minute, "INJURY", "$minute' Atendimento médico para ${injured?.name ?: team.clubName}.", injured?.name)
             }
