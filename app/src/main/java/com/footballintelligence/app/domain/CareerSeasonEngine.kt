@@ -29,8 +29,8 @@ object CareerSeasonEngine {
         else -> "INDEFINIDA"
     }
 
-    fun createLeague(userClub: String): List<CareerFixture> {
-        val division = divisionOf(userClub)
+    fun createLeague(userClub: String, divisionOverride: String? = null): List<CareerFixture> {
+        val division = divisionOverride ?: divisionOf(userClub)
         val selected = if (division == "D") {
             // REC 2027 da Série D ainda não publicado: grupo regional é explicitamente simulado.
             val state = Brazil2027Data.club(userClub)?.state.orEmpty()
@@ -39,10 +39,11 @@ object CareerSeasonEngine {
             val sameRegion = allD.filter { regionOf(it.state) == region }
             val candidates = (sameRegion + allD.filter { regionOf(it.state) != region })
                 .distinctBy { it.name }
-            (listOf(userClub) + candidates.map { it.name }.filterNot { it == userClub }).take(6)
+            if (userClub in candidates.map { it.name }) candidates.map { it.name }.take(6)
+            else (listOf(userClub) + candidates.map { it.name }.filterNot { it == userClub }).take(6)
         } else {
             val pool = Brazil2027Data.divisionClubs(division).map { it.name }
-            if (userClub in pool) pool else listOf(userClub) + pool
+            if (userClub in pool) pool else (listOf(userClub) + pool.filterNot { it == userClub }).take(if (division == "C") 24 else 20)
         }
         val teams = selected.distinct().toMutableList()
         if (teams.size % 2 != 0) teams.add("BYE")
@@ -67,10 +68,10 @@ object CareerSeasonEngine {
         return fixtures.sortedBy { it.matchDay }
     }
 
-    fun createCup(userClub: String): List<CareerFixture> {
-        val division = divisionOf(userClub)
-        val teams = (listOf(userClub) + Brazil2027Data.divisionClubs(division).map { it.name }
-            .filterNot { it == userClub }).distinct().take(8)
+    fun createCup(userClub: String, divisionOverride: String? = null): List<CareerFixture> {
+        val division = divisionOverride ?: divisionOf(userClub)
+        val pool = Brazil2027Data.divisionClubs(division).map { it.name }.filterNot { it == userClub }
+        val teams = (listOf(userClub) + pool).distinct().take(8)
         return teams.chunked(2).map { pair ->
             CareerFixture("cup", 1, 2, pair[0], pair[1])
         }
@@ -169,6 +170,54 @@ object CareerSeasonEngine {
             seasonWeek = nextWeek,
             lastMatchReport = advancedCalendar.lastMatchReport + "\\n" + settled.second
         )
+    }
+
+    fun isSeasonComplete(state: AlphaGameState): Boolean {
+        val league = state.careerFixtures.filter { it.competitionId == "league" }
+        val cup = state.careerFixtures.filter { it.competitionId == "cup" }
+        return league.isNotEmpty() && cup.isNotEmpty() && league.all { it.played } && cup.all { it.played } && state.activeMatch == null
+    }
+
+    fun finishSeason(state: AlphaGameState): Pair<AlphaGameState, String> {
+        if (!isSeasonComplete(state)) return state to "Temporada ainda não concluída. Finalize todas as partidas da liga e da copa."
+        val standings = table(state, "league")
+        val position = standings.indexOfFirst { it.team == state.clubName } + 1
+        val currentDivision = state.careerDivision.ifBlank { divisionOf(state.clubName) }
+        val nextDivision = when (currentDivision) {
+            "A" -> if (position >= 19) "B" else "A"
+            "B" -> when { position in 1..4 -> "A"; position >= 17 -> "C"; else -> "B" }
+            "C" -> when { position in 1..4 -> "B"; position >= 21 -> "D"; else -> "C" }
+            else -> if (position in 1..4) "C" else "D"
+        }
+        val movement = when {
+            nextDivision == currentDivision -> "permaneceu na Série $currentDivision"
+            nextDivision < currentDivision -> "conquistou o acesso à Série $nextDivision"
+            else -> "foi rebaixado para a Série $nextDivision"
+        }
+        val newFixtures = createLeague(state.clubName, nextDivision) + createCup(state.clubName, nextDivision)
+        val revisedPlayers = state.players.map { player ->
+            player.copy(appearances = 0, goals = 0, assists = 0, averageMatchRating = 6.5,
+                yellowCardsSeason = 0, redCardsSeason = 0, suspensionMatches = 0)
+        }
+        val reputationChange = when {
+            nextDivision != currentDivision && nextDivision < currentDivision -> 6
+            nextDivision != currentDivision -> -7
+            position <= 4 -> 4
+            position >= standings.size - 3 -> -3
+            else -> 1
+        }
+        val updated = state.copy(
+            points = 0, played = 0, wins = 0, draws = 0, losses = 0, goalsFor = 0, goalsAgainst = 0,
+            morale = (state.morale + if (reputationChange > 0) 3 else -3).coerceIn(20, 99),
+            players = revisedPlayers, seasonYear = state.seasonYear + 1, careerFixtures = newFixtures,
+            careerDivision = nextDivision, activeCompetitionId = "league", seasonWeek = 1,
+            managerReputation = (state.managerReputation + reputationChange).coerceIn(0, 100),
+            boardConfidence = (state.boardConfidence + reputationChange * 2).coerceIn(0, 100),
+            incomingBids = emptyList(), activeMatch = null,
+            lastMatchReport = "TEMPORADA ${state.seasonYear} ENCERRADA\\nPosição: $positionº lugar\\nO clube $movement.\\nA temporada ${state.seasonYear + 1} está pronta.",
+            managerInbox = (listOf("Temporada ${state.seasonYear} encerrada: $positionº lugar; o clube $movement.") + state.managerInbox).take(30)
+        )
+        return updated to "Temporada encerrada: $positionº lugar. O clube $movement. Nova temporada ${updated.seasonYear} iniciada."
     }
 
     fun table(state: AlphaGameState, competitionId: String): List<LeagueStanding> {
