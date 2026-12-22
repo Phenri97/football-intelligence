@@ -216,10 +216,10 @@ object CareerSeasonEngine {
             managerReputation = (state.managerReputation + reputationChange).coerceIn(0, 100),
             boardConfidence = (state.boardConfidence + reputationChange * 2).coerceIn(0, 100),
             incomingBids = emptyList(), activeMatch = null,
-            lastMatchReport = "TEMPORADA ${state.seasonYear} ENCERRADA\\nPosição: $positionº lugar\\nO clube $movement.\\nA temporada ${state.seasonYear + 1} está pronta.",
-            managerInbox = (listOf("Temporada ${state.seasonYear} encerrada: $positionº lugar; o clube $movement.") + state.managerInbox).take(30)
+            lastMatchReport = "TEMPORADA ${state.seasonYear} ENCERRADA\\nPosição: ${position}º lugar\\nO clube $movement.\\nA temporada ${state.seasonYear + 1} está pronta.",
+            managerInbox = (listOf("Temporada ${state.seasonYear} encerrada: ${position}º lugar; o clube $movement.") + state.managerInbox).take(30)
         )
-        return updated to "Temporada encerrada: $positionº lugar. O clube $movement. Nova temporada ${updated.seasonYear} iniciada."
+        return updated to "Temporada encerrada: ${position}º lugar. O clube $movement. Nova temporada ${updated.seasonYear} iniciada."
     }
 
     fun table(state: AlphaGameState, competitionId: String): List<LeagueStanding> {
