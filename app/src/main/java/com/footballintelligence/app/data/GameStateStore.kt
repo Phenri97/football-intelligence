@@ -21,7 +21,7 @@ object GameStateStore {
                 dataUpdatedAt=j.optString("updatedAt",""), totalRevenue=j.optLong("revenue"), totalExpenses=j.optLong("expenses"),
                 stadiumCapacity=j.optInt("capacity",26418), averageTicketPrice=j.optLong("ticket",45),
                 monthlyWageBill=j.optLong("wages",3200000), lastMatchReport=j.optString("report","Ainda não houve partidas."),
-                careerDay=j.optInt("day",1), transferHistory=readOffers(j.optJSONArray("offers")), formation=j.optString("formation","4-3-3"), tacticalApproach=j.optString("tactics","Equilibrada"), pressingIntensity=j.optInt("pressing",55), rivalClubs=readRivals(j.optJSONArray("rivals")), rivalNews=readStrings(j.optJSONArray("rivalNews"))
+                careerDay=j.optInt("day",1), transferHistory=readOffers(j.optJSONArray("offers")), formation=j.optString("formation","4-3-3"), tacticalApproach=j.optString("tactics","Equilibrada"), pressingIntensity=j.optInt("pressing",55), rivalClubs=readRivals(j.optJSONArray("rivals")), rivalNews=readStrings(j.optJSONArray("rivalNews")), integrityScore=j.optInt("integrityScore",82), externalPressure=j.optInt("externalPressure",20), pendingIntegrityEvent=j.optString("pendingIntegrityEvent",""), integrityLog=readStrings(j.optJSONArray("integrityLog"))
             )
         }.getOrElse { AlphaGameState.initial() }
     }
@@ -32,7 +32,7 @@ object GameStateStore {
             put("goalsAgainst",s.goalsAgainst); put("morale",s.morale); put("players",writePlayers(s.players)); put("youth",writePlayers(s.youth))
             put("fixtures",writeFixtures(s.importedFixtures)); put("competitions",JSONArray(s.importedCompetitions)); put("updatedAt",s.dataUpdatedAt)
             put("revenue",s.totalRevenue); put("expenses",s.totalExpenses); put("capacity",s.stadiumCapacity); put("ticket",s.averageTicketPrice)
-            put("wages",s.monthlyWageBill); put("report",s.lastMatchReport); put("day",s.careerDay); put("offers",writeOffers(s.transferHistory)); put("formation",s.formation); put("tactics",s.tacticalApproach); put("pressing",s.pressingIntensity); put("rivals",writeRivals(s.rivalClubs)); put("rivalNews",JSONArray(s.rivalNews))
+            put("wages",s.monthlyWageBill); put("report",s.lastMatchReport); put("day",s.careerDay); put("offers",writeOffers(s.transferHistory)); put("formation",s.formation); put("tactics",s.tacticalApproach); put("pressing",s.pressingIntensity); put("rivals",writeRivals(s.rivalClubs)); put("rivalNews",JSONArray(s.rivalNews)); put("integrityScore",s.integrityScore); put("externalPressure",s.externalPressure); put("pendingIntegrityEvent",s.pendingIntegrityEvent); put("integrityLog",JSONArray(s.integrityLog))
         }
         context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(KEY,j.toString()).apply()
     }
