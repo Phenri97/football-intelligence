@@ -228,7 +228,7 @@ class ReactiveMatchEngineTest {
             .copy(participants = squad.startingLineup)
         val result = (1..10).fold(initial) { match, _ -> ReactiveMatchEngine.advance(match, squad) }
 
-        assertEquals(10, result.playerMinutes.size)
+        assertEquals(11, result.playerMinutes.size)
         assertTrue(squad.startingLineup.all { result.playerMinutes[it] == 10 })
     }
 
