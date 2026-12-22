@@ -75,7 +75,9 @@ data class AlphaGameState(
     val transferMarketInitialized: Boolean = false,
     val freeAgentsInitialized: Boolean = false,
     val careerDivision: String = "D",
-    val seasonHistory: List<SeasonRecord> = emptyList()
+    val seasonHistory: List<SeasonRecord> = emptyList(),
+    val trainingFocus: String = "Equilibrado",
+    val trainingIntensity: String = "Normal"
 ) {
     /** Advances contract and loan clocks only when the career calendar advances. */
     fun advanceCalendarWeeks(weeks: Int): AlphaGameState {
