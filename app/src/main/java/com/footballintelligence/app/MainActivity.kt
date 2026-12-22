@@ -283,7 +283,9 @@ fun FootballIntelligenceApp() {
                                                 val fixture = nextCareerFixture ?: return@Button
                                                 val opponent = if (fixture.home == state.clubName) fixture.away else fixture.home
                                                 val home = fixture?.home == state.clubName
-                                                pendingMatchState = state
+                                                val matchReadyState = state.prepareForFixture()
+                                                state = matchReadyState
+                                                pendingMatchState = matchReadyState
                                                 liveMatch = ReactiveMatchEngine.start(opponent, CareerSeasonEngine.opponentStrength(opponent), home,
                                                     seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue)
                                                 matchMinute = 0; fastMatch = false; tacticalPause = false; matchInterruptions = emptySet(); substitutionCount = 0; matchRunning = true; tab = "Partida"
