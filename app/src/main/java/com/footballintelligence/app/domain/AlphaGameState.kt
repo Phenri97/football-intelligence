@@ -49,9 +49,36 @@ data class AlphaGameState(
     val careerStarted: Boolean = true, val seasonYear: Int = 2027,
     val careerFixtures: List<CareerFixture> = emptyList(), val activeCompetitionId: String = "league",
     val seasonWeek: Int = 1,
-    val freeAgents: List<Player> = emptyList(), val loanedPlayers: List<PlayerLoan> = emptyList()
+    val freeAgents: List<Player> = emptyList(), val loanedPlayers: List<PlayerLoan> = emptyList(),
+    val trainingCenterLevel: Int = 1, val academyLevel: Int = 1,
+    val medicalCenterLevel: Int = 1, val pitchQualityLevel: Int = 1
 ) {
     val goalDifference get() = goalsFor - goalsAgainst
+    fun upgradeFacility(facility: String): Pair<AlphaGameState, String> {
+        val current = when (facility) {
+            "training" -> trainingCenterLevel
+            "academy" -> academyLevel
+            "medical" -> medicalCenterLevel
+            "pitch" -> pitchQualityLevel
+            else -> return this to "Melhoria não encontrada."
+        }
+        if (current >= 5) return this to "Esta estrutura já está no nível máximo."
+        val cost = when (facility) {
+            "training" -> 1_200_000L * current
+            "academy" -> 950_000L * current
+            "medical" -> 850_000L * current
+            else -> 1_000_000L * current
+        }
+        if (cash < cost) return this to "Caixa insuficiente. São necessários R$ ${cost}."
+        val revised = when (facility) {
+            "training" -> copy(trainingCenterLevel = current + 1)
+            "academy" -> copy(academyLevel = current + 1)
+            "medical" -> copy(medicalCenterLevel = current + 1)
+            else -> copy(pitchQualityLevel = current + 1)
+        }
+        return revised.copy(cash = cash - cost, totalExpenses = totalExpenses + cost) to
+            "Melhoria concluída. Estrutura evoluiu para o nível ${current + 1}."
+    }
     val position get() = (20 - points / 3).coerceIn(1, 20)
     fun cashLabel() = "R$ " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(cash)
     fun withImportedData(fixtures: List<ImportedFixture>, competitions: List<String>, updatedAt: String) = copy(importedFixtures = fixtures, importedCompetitions = competitions, dataUpdatedAt = updatedAt)
@@ -150,7 +177,7 @@ data class AlphaGameState(
             val rating = (club.strength + (index % 5) - 2).coerceIn(45, 88)
             Player("Atleta " + String.format("%02d", index + 1), position, rating, 19 + (index % 14),
                 potential = (rating + if (index % 4 == 0) 14 else 7).coerceAtMost(90),
-                fitness = 90 + (index % 10), morale = 68 + (index % 12))
+                fitness = 90 + (index % 10), morale = 68 + (index % 12), generated = true)
         }
         val fixtures = CareerSeasonEngine.createLeague(club.name) + CareerSeasonEngine.createCup(club.name)
         return AlphaGameState(club.name, club.budget, 0, 0, 0, 0, 0, 0, 0, 72, roster,
