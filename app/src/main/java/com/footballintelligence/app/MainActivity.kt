@@ -779,6 +779,13 @@ fun FootballIntelligenceApp() {
                             } else {
                                 Button(onClick = { state = ManagerCareerEngine.generateOffers(state); notice = if (state.managerOffers.isEmpty()) "Nenhuma proposta chegou desta vez." else "Você recebeu proposta(s) de trabalho." }) { Text("CONSULTAR MERCADO DE TREINADORES") }
                                 OutlinedButton(onClick = { val r = ManagerCareerEngine.boardReview(state); state = r.first; notice = r.second }) { Text("REUNIÃO COM A DIRETORIA") }
+                                if (state.managerContractMonths <= 3) {
+                                    OutlinedButton(onClick = {
+                                        val r = ManagerCareerEngine.renewContract(state)
+                                        state = r.first
+                                        notice = r.second
+                                    }) { Text("NEGOCIAR RENOVAÇÃO") }
+                                }
                             }
                         } }
                         items(state.managerOffers) { job ->
