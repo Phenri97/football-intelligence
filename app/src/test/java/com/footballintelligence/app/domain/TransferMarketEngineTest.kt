@@ -99,4 +99,30 @@ class TransferMarketEngineTest {
         assertTrue(updated.incomingBids.none { it.buyingClub == "Test Buyer" })
         assertTrue(updated.managerInbox.any { it.contains("expiraram") })
     }
+
+    @Test
+    fun rejectingOneBidKeepsOtherPlayerOffers() {
+        val state = career()
+        val first = state.players[0]
+        val second = state.players[1]
+        val prepared = state.copy(incomingBids = listOf(
+            TransferBid(first.name, "Buyer One", 300_000L),
+            TransferBid(second.name, "Buyer Two", 400_000L)
+        ))
+        val updated = TransferMarketEngine.resolveBid(prepared, 0, false).first
+        assertEquals(1, updated.incomingBids.size)
+        assertEquals(second.name, updated.incomingBids.single().playerName)
+    }
+
+    @Test
+    fun acceptingOneBidClearsAllOffersForTheSoldPlayer() {
+        val state = career()
+        val player = state.players.first()
+        val prepared = state.copy(incomingBids = listOf(
+            TransferBid(player.name, "Buyer One", 300_000L),
+            TransferBid(player.name, "Buyer Two", 400_000L)
+        ))
+        val updated = TransferMarketEngine.resolveBid(prepared, 0, true).first
+        assertTrue(updated.incomingBids.none { it.playerName == player.name })
+    }
 }
