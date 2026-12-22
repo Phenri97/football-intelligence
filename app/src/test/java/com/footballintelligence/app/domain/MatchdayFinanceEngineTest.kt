@@ -1,0 +1,43 @@
+package com.footballintelligence.app.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MatchdayFinanceEngineTest {
+    private fun career() = AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Treinador")
+
+    @Test
+    fun homeMatchAddsGateRevenueAndDeductsOperatingCostsAndPayroll() {
+        val state = career()
+        val (updated, report) = MatchdayFinanceEngine.settle(state, isHome = true, opponentStrength = 72.0)
+        val grossGate = updated.totalRevenue - state.totalRevenue
+        val costs = updated.totalExpenses - state.totalExpenses
+
+        assertTrue(grossGate > 0)
+        assertTrue(costs > 0)
+        assertEquals(state.cash + grossGate - costs, updated.cash)
+        assertTrue(report.contains("Público"))
+        assertTrue(report.contains("Folha semanal"))
+    }
+
+    @Test
+    fun awayMatchDoesNotCreateHomeGateRevenueAndStillChargesPayrollAndTravel() {
+        val state = career()
+        val (updated, report) = MatchdayFinanceEngine.settle(state, isHome = false, opponentStrength = 72.0)
+        val costs = updated.totalExpenses - state.totalExpenses
+        val expectedCosts = 65_000L + (state.monthlyWageBill + state.managerSalary) / 4
+
+        assertEquals(0L, updated.totalRevenue - state.totalRevenue)
+        assertEquals(expectedCosts, costs)
+        assertEquals(state.cash - expectedCosts, updated.cash)
+        assertTrue(report.contains("Saldo do dia"))
+    }
+
+    @Test
+    fun zeroTicketPriceDoesNotCrashOrCreateRevenue() {
+        val state = career().copy(averageTicketPrice = 0)
+        val (updated, _) = MatchdayFinanceEngine.settle(state, isHome = true, opponentStrength = 55.0)
+        assertEquals(0L, updated.totalRevenue - state.totalRevenue)
+    }
+}
