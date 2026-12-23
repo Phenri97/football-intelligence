@@ -216,12 +216,42 @@ fun FootballIntelligenceApp() {
         val importedRoster = importedTeam?.players.orEmpty().filter { it.name.isNotBlank() }.mapNotNull { p ->
             val position = PlayerPositionClassifier.fromBrasfoot(p.position, p.side, p.trait1, p.trait2)
                 ?: return@mapNotNull null
-            val currentEstimate = (selectedClub.strength + (p.potential.coerceIn(0, 10) - 5) * 2).coerceIn(40, 84)
+            val currentEstimate = (selectedClub.strength + (p.potential.coerceIn(0, 10) - 5) * 2 +
+                (if (p.starter) 1 else 0) + (if (p.star) 2 else 0)).coerceIn(40, 90)
             Player(p.name, position, currentEstimate, p.age.coerceIn(16, 48),
-                potential = (currentEstimate + p.potential.coerceIn(0, 10) * 2).coerceIn(currentEstimate, 90),
+                potential = (currentEstimate + p.potential.coerceIn(0, 10) * 2).coerceIn(currentEstimate, 93),
+                marketValue = (currentEstimate.toLong() * currentEstimate * 2_100L).coerceAtLeast(100_000L),
+                monthlyWage = (currentEstimate * 1_550L).coerceAtLeast(10_000L),
                 generated = false, sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO")
         }
-        state = state.startNewCareer(selectedClub, managerDraft, importedRoster)
+        val importedRivals = footballDatabase?.teams.orEmpty()
+            .filterNot { canonicalClubKey(it.name) == canonicalClubKey(selectedClub.name) || it.name.isBlank() }
+            .groupBy { it.country }
+            .flatMap { (country, teams) ->
+                teams.sortedWith(compareByDescending<DatabaseTeam> { it.reputation }.thenBy { it.name })
+                    .take(if (country.equals("BRA", true)) 8 else 2)
+            }
+            .distinctBy { canonicalClubKey(it.name) }
+            .sortedWith(compareByDescending<DatabaseTeam> { it.reputation }.thenBy { it.name })
+            .take(80)
+            .map { team ->
+                val strength = (42 + team.reputation * 7 + (26 - team.level).coerceIn(1, 25) / 4)
+                    .coerceIn(40, 88)
+                val roster = team.players.filter { it.name.isNotBlank() }.mapNotNull { p ->
+                    val position = PlayerPositionClassifier.fromBrasfoot(p.position, p.side, p.trait1, p.trait2)
+                        ?: return@mapNotNull null
+                    val rating = (strength + (p.potential.coerceIn(0, 10) - 5) * 2 +
+                        (if (p.starter) 1 else 0) + (if (p.star) 2 else 0)).coerceIn(40, 90)
+                    Player(p.name, position, rating, p.age.coerceIn(16, 48),
+                        potential = (rating + p.potential.coerceIn(0, 10) * 2).coerceAtMost(93),
+                        marketValue = (rating.toLong() * rating * 2_100L).coerceAtLeast(100_000L),
+                        monthlyWage = (rating * 1_550L).coerceAtLeast(10_000L),
+                        generated = false, sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO")
+                }
+                RivalClub(team.name, strength, strength * 250_000L, strength * 18_000L,
+                    (45 + team.reputation * 8).coerceIn(35, 95), 65, "Equilibrado", roster = roster)
+            }
+        state = state.startNewCareer(selectedClub, managerDraft, importedRoster, importedRivals)
         navigationHistory = listOf("Início")
         tab = "Início"
         confirmNewCareer = false
