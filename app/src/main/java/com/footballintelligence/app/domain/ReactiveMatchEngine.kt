@@ -4,6 +4,20 @@ import kotlin.random.Random
 import kotlin.math.abs
 
 data class LiveMatchEvent(val minute: Int, val kind: String, val description: String, val playerName: String? = null, val assistName: String? = null)
+
+/** Returns a club-relative headline; HOME event kinds always refer to the managed club, not the stadium venue. */
+fun LiveMatchEvent.notificationHeadline(): String = when (kind) {
+    "GOAL_HOME" -> "GOL DO SEU TIME"
+    "GOAL_AWAY" -> "GOL DO ADVERSÁRIO"
+    "RED_HOME" -> "EXPULSÃO NO SEU TIME"
+    "RED_AWAY" -> "EXPULSÃO DO ADVERSÁRIO"
+    "INJURY" -> "ATENDIMENTO MÉDICO"
+    "SUBSTITUTION" -> "SUBSTITUIÇÃO REALIZADA"
+    "YELLOW_HOME" -> "AMARELO PARA SEU TIME"
+    "PENALTY_SHOOTOUT", "PENALTY_HOME", "PENALTY_AWAY" -> "DECISÃO POR PÊNALTIS"
+    "CHANCE_HOME" -> "CHANCE DE GOL DO SEU TIME"
+    else -> ""
+}
 data class MatchSubstitutionRequest(val outgoing: String, val incoming: String)
 data class LiveMatchState(
     val opponent: String, val opponentStrength: Double, val home: Boolean,
