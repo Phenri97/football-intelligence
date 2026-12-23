@@ -9,6 +9,23 @@ class LineupOptimizerTest {
     private fun career() = AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Treinador")
 
     @Test
+    fun formationShapeAggregatesSplitMidfieldInFourTwoThreeOne() {
+        val shape = LineupOptimizer.shapeFor("4-2-3-1")
+        assertEquals(1, shape?.goalkeepers)
+        assertEquals(4, shape?.defenders)
+        assertEquals(5, shape?.midfielders)
+        assertEquals(1, shape?.forwards)
+    }
+
+    @Test
+    fun supportedFormationsAlwaysAccountForElevenSlots() {
+        listOf("4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "5-3-2").forEach { formation ->
+            val shape = LineupOptimizer.shapeFor(formation)
+            assertEquals(11, shape!!.goalkeepers + shape.defenders + shape.midfielders + shape.forwards)
+        }
+    }
+
+    @Test
     fun fourThreeThreeAutoLineupRespectsGoalkeeperAndThreeLines() {
         val state = career()
         val lineup = LineupOptimizer.bestStartingEleven(state)
