@@ -43,5 +43,6 @@ This is a **domain foundation, not yet the shared match engine**. Existing `Matc
 
 - Android Alpha Build CI #513 passed for head `11ef226165d0c4396dbb03d8fa8f186b5e4dbcc5`.
 - Android Alpha Build CI #526 passed tests and debug APK build for head `8500ba1e5564e31dbbb8cbd7573b7691aa987de9`.
-- Further reducer and test hardening was committed after #526. Those newest changes have not yet been run through CI; they are grouped for the next integration validation milestone rather than triggering a build for every small adjustment.
+- CI #544 exposed a Kotlin source corruption in the club-theme refactor. All 15 affected `toString()` calls were restored.
+- The visual-identity changes, seeded event generator, parallel fixture integration and save migration are newer than #544. They await the next complete CI run.
 - Physical-device QA remains open.
