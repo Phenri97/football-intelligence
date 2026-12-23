@@ -225,6 +225,16 @@ class CareerSeasonEngineTest {
     }
 
     @Test
+    fun manualStartingLineupCannotIncludeBrazilCupSuspendedPlayer() {
+        val base = newCareer().copy(activeCompetitionId = BrazilCupCareerEngine.competitionId)
+        val suspended = base.players.first().copy(brazilCupSuspensionMatches = 1)
+        val state = base.copy(players = listOf(suspended) + base.players.drop(1))
+        val (updated, _) = state.setStartingLineup(listOf(suspended.name) + state.players.drop(1).take(10).map { it.name })
+
+        assertTrue(suspended.name !in updated.startingLineup)
+    }
+
+    @Test
     fun missingSquadIsGeneratedWithPlausibleNamesAndExplicitProvenance() {
         val club = CareerSeasonEngine.clubs.first()
         val state = AlphaGameState.initial().startNewCareer(club, "Treinador")
