@@ -15,6 +15,8 @@ Primary source: [CBF — Regulamento Específico da Copa do Brasil 2027 (REC)](h
 - Yellow-card accumulation resets after phases 4 and 7, but an already-triggered third-yellow or red-card suspension remains active.
 - Net gate receipts are split 60/40 between home and away clubs in phases 1–4; the home club retains the gate in phases 5–8; the final gate belongs to the CBF.
 
+**Implementation note:** a pure tie-resolution rules engine is now available and tested for single-match and two-leg phases. It is not yet connected to persisted career fixtures or the UI.
+
 ## Integration requirements
 
 1. Keep the existing same-division cup explicitly labelled as a simulated career cup; do not silently rename it Copa do Brasil.
