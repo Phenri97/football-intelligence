@@ -37,6 +37,40 @@ class ReactiveMatchEngineTest {
     }
 
     @Test
+    fun liveScoreAndTypedLedgerRemainConsistentAtFullTime() {
+        val squad = team()
+        val initial = ReactiveMatchEngine.start(
+            "Rival FC", 61.0, home = true, seed = 2468,
+            startingLineup = squad.startingLineup,
+            opponentLineup = (1..11).map { "Rival $it" }
+        )
+        val finished = (1..110).fold(initial) { match, _ ->
+            if (match.finished) match else ReactiveMatchEngine.advance(match, squad)
+        }
+        val ledger = finished.typedLedgerState!!
+
+        assertEquals(finished.homeGoals, ledger.homeGoals)
+        assertEquals(finished.awayGoals, ledger.awayGoals)
+        assertEquals(finished.events.size, finished.typedEventCursor)
+        assertEquals(finished.typedEvents.size.toLong(), ledger.lastSequence)
+    }
+
+    @Test
+    fun liveAwayFixtureProjectsVenueSidesWithoutSwappingManagedScore() {
+        val squad = team()
+        val initial = ReactiveMatchEngine.start(
+            "Rival FC", 61.0, home = false, seed = 1357,
+            startingLineup = squad.startingLineup,
+            opponentLineup = (1..11).map { "Rival $it" }
+        )
+        val advanced = (1..45).fold(initial) { match, _ -> ReactiveMatchEngine.advance(match, squad) }
+        val ledger = advanced.typedLedgerState!!
+
+        assertEquals(advanced.awayGoals, ledger.homeGoals)
+        assertEquals(advanced.homeGoals, ledger.awayGoals)
+    }
+
+    @Test
     fun matchEventAlertHeadlinesAreClubRelativeRegardlessOfVenue() {
         assertEquals("GOL DO SEU TIME", LiveMatchEvent(12, "GOAL_HOME", "Gol").notificationHeadline())
         assertEquals("GOL DO ADVERSÁRIO", LiveMatchEvent(12, "GOAL_AWAY", "Gol").notificationHeadline())
