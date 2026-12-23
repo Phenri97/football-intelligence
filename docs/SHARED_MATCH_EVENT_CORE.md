@@ -20,14 +20,14 @@
 
 ## Important boundary
 
-This is a **domain foundation, not yet the shared match engine**. Existing `MatchEngine.play`, `ReactiveMatchEngine.advance` and parallel fixture simulation are not yet routed through this ledger. Existing live save schema and UI still use their compatibility models. No parity claim is made.
+This is an **incremental shared event core, not yet the fully unified match engine**. Parallel fixture goals use the seeded generator/reducer. The live engine now bridges supported legacy commentary events into the typed reducer and persists its event cursor/ledger, while retaining the existing live event-generation branch. `MatchEngine.play` remains a separate batch simulation. No cross-mode parity claim is made.
 
 ## Next integration slices
 
-1. Adapt the live minute loop to consume and reduce a bounded event batch while preserving current stoppage/phase UX.
+1. Replace the live engine's legacy random event branch with the seeded shared generator, retaining tactical probability inputs and stoppage UX.
 2. Adapt fast simulation to consume the same source and reducer, then project career/player/report effects once.
 3. Add same-seed live/fast/parallel parity, restore/replay, and idempotent finalization tests.
-4. Migrate legacy string events and saves additively; do not discard existing history.
+4. Migrate remaining legacy string events additively; do not discard existing history.
 
 ## Acceptance constraints
 
@@ -44,5 +44,5 @@ This is a **domain foundation, not yet the shared match engine**. Existing `Matc
 - Android Alpha Build CI #513 passed for head `11ef226165d0c4396dbb03d8fa8f186b5e4dbcc5`.
 - Android Alpha Build CI #526 passed tests and debug APK build for head `8500ba1e5564e31dbbb8cbd7573b7691aa987de9`.
 - CI #544 exposed a Kotlin source corruption in the club-theme refactor. All 15 affected `toString()` calls were restored.
-- The visual-identity changes, seeded event generator, parallel fixture integration and save migration are newer than #544. They await the next complete CI run.
+- The visual-identity changes, seeded event generator, parallel fixture integration, live typed-event bridge and save migrations are newer than #544. They await the next complete CI run.
 - Physical-device QA remains open.
