@@ -49,3 +49,8 @@ Make the phone screen feel like a football control room: show the most decision-
 - Formation and tactical-approach changes surface immediate feedback in the same compact alert surface.
 - Restored matches initialize the last-seen event key from saved history to avoid replaying an old alert after app relaunch.
 - Automated CI covers compilation and career simulation tests; hands-on visual QA on narrow Android screens and accessibility sizes remains outstanding.
+## Match alert precision and CI stall recovery
+
+- In-match penalty events now say `PÊNALTI PARA SEU TIME` or `PÊNALTI PARA O ADVERSÁRIO`; only `PENALTY_SHOOTOUT` is labeled as a shootout decision.
+- The Android CI job now has a 35-minute ceiling. Gradle test and APK-build tasks are interrupted after 9 minutes without completion and retried up to three times; ordinary test/build failures still fail immediately.
+- This recovery applies to the Gradle test/build commands, not to all GitHub Actions infrastructure steps or the assistant's ongoing development session. GitHub scheduled watchdog workflows run only from the repository's default branch, so a fully automatic cross-run watchdog cannot be activated on this unmerged beta branch without changing the default branch.
