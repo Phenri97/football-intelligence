@@ -343,7 +343,7 @@ object CareerSeasonEngine {
                 state.careerFixtures.filter { it.competitionId == "league" }
                     .flatMap { listOf(it.home, it.away) }.distinct()
             }
-            createImportedLeague(state.clubName, leagueTeams)
+            createImportedLeague(state.clubName, leagueTeams, state.careerLeagueTwoRounds)
         } else {
             createLeague(state.clubName, nextDivision) + createCup(state.clubName, nextDivision)
         }
