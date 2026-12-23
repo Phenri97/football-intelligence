@@ -23,12 +23,13 @@ data class DatabaseTeam(
     val divisionNumber: Int = 0, val divisionName: String = "", val leagueName: String = "",
     val competitionTeamCount: Int = 0, val competitionTwoRounds: Boolean = true,
     val promotionPlaces: Int = 0, val relegatedPlaces: Int = 0,
-    val competitionConfigured: Boolean = false
+    val competitionConfigured: Boolean = false, val advancedCompetitionFormat: Boolean = false
 )
 
 data class DatabaseDivision(
     val number: Int, val name: String, val teams: Int, val twoRounds: Boolean,
-    val relegated: Int, val promoted: Int = 0
+    val relegated: Int, val promoted: Int = 0,
+    val groups: Int = 0, val knockoutTeams: Int = 0
 )
 data class DatabaseLeague(val code: String, val name: String, val divisions: List<DatabaseDivision>, val stateLeague: Boolean = false)
 
@@ -69,7 +70,7 @@ object FootballDatabaseRepository {
                         t.optString("primaryColor", "#55D98A"), t.optString("secondaryColor", "#FFFFFF"),
                         t.optInt("divisionNumber"), t.optString("divisionName"), t.optString("leagueName"),
                         t.optInt("competitionTeamCount"), t.optBoolean("competitionTwoRounds", true),
-                        t.optInt("promotionPlaces"), t.optInt("relegatedPlaces"), t.optBoolean("competitionConfigured"))
+                        t.optInt("promotionPlaces"), t.optInt("relegatedPlaces"), t.optBoolean("competitionConfigured"), t.optBoolean("advancedCompetitionFormat"))
                 },
                 (0 until leagues.length()).mapNotNull { i ->
                     val l = leagues.optJSONObject(i) ?: return@mapNotNull null
@@ -78,7 +79,8 @@ object FootballDatabaseRepository {
                         (0 until divisions.length()).mapNotNull { d ->
                             val item = divisions.optJSONObject(d) ?: return@mapNotNull null
                             DatabaseDivision(item.optInt("number"), item.optString("name"),
-                                item.optInt("teams"), item.optBoolean("twoRounds"), item.optInt("relegated"), item.optInt("promoted"))
+                                item.optInt("teams"), item.optBoolean("twoRounds"), item.optInt("relegated"), item.optInt("promoted"),
+                                item.optInt("groups"), item.optInt("knockoutTeams"))
                         }, l.optBoolean("stateLeague"))
                 },
                 root.optInt("identityVersion", 0)
@@ -170,6 +172,7 @@ object FootballDatabaseRepository {
                     .put("leagueName", team.leagueName).put("competitionTeamCount", team.competitionTeamCount)
                     .put("competitionTwoRounds", team.competitionTwoRounds).put("promotionPlaces", team.promotionPlaces)
                     .put("relegatedPlaces", team.relegatedPlaces).put("competitionConfigured", team.competitionConfigured)
+                    .put("advancedCompetitionFormat", team.advancedCompetitionFormat)
                     .put("players", JSONArray().apply { team.players.forEach { p ->
                         put(JSONObject().put("name", p.name).put("position", p.position).put("age", p.age)
                             .put("country", p.country).put("potential", p.potential).put("starter", p.starter)
@@ -180,7 +183,8 @@ object FootballDatabaseRepository {
                 put(JSONObject().put("code", league.code).put("name", league.name).put("stateLeague", league.stateLeague)
                     .put("divisions", JSONArray().apply { league.divisions.forEach { d ->
                         put(JSONObject().put("number", d.number).put("name", d.name).put("teams", d.teams)
-                            .put("twoRounds", d.twoRounds).put("relegated", d.relegated).put("promoted", d.promoted))
+                            .put("twoRounds", d.twoRounds).put("relegated", d.relegated).put("promoted", d.promoted)
+                            .put("groups", d.groups).put("knockoutTeams", d.knockoutTeams))
                     } }))
             } })
         File(context.filesDir, DB_FILE).writeText(json.toString())
@@ -215,7 +219,8 @@ object FootballDatabaseRepository {
             competitionTwoRounds = division.twoRounds,
             promotionPlaces = division.promoted,
             relegatedPlaces = division.relegated,
-            competitionConfigured = true
+            competitionConfigured = true,
+            advancedCompetitionFormat = division.groups > 0 || division.knockoutTeams > 0
         )
     }
 
@@ -252,7 +257,8 @@ object FootballDatabaseRepository {
             DatabaseDivision(fields["division"]?.toIntOrNull() ?: index + 1,
                 fields["division_name"] ?: fields["name"] ?: fields["format"] ?: "Divisão ${index + 1}",
                 fields["teams"]?.toIntOrNull() ?: 0, fields["two_rounds"].equals("true", true),
-                fields["relegated"]?.toIntOrNull() ?: 0, fields["promotion_places"]?.toIntOrNull() ?: 0)
+                fields["relegated"]?.toIntOrNull() ?: 0, fields["promotion_places"]?.toIntOrNull() ?: 0,
+                fields["groups"]?.toIntOrNull() ?: 0, fields["knockout_teams"]?.toIntOrNull() ?: 0)
         }
         return DatabaseLeague(code, name, divisions, state)
     }
