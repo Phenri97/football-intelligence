@@ -293,6 +293,8 @@ object ReactiveMatchEngine {
         var awayGoals = activeMatch.awayGoals
         var homeReds = activeMatch.homeRedCards
         var awayReds = activeMatch.awayRedCards
+        val opponentDismissed = activeMatch.opponentDismissedNames.toMutableSet()
+        val opponentYellow = activeMatch.opponentYellowCards.toMutableMap()
         var clubShots = activeMatch.clubShots
         var opponentShots = activeMatch.opponentShots
         var clubShotsOnTarget = activeMatch.clubShotsOnTarget
@@ -357,8 +359,12 @@ object ReactiveMatchEngine {
                 events += LiveMatchEvent(minute, "RED_HOME", "$clockMinute' Expulsão para ${offender?.name ?: team.clubName}.", offender?.name)
             }
             random.nextDouble() < 0.0018 -> {
-                awayReds++
-                events += LiveMatchEvent(minute, "RED_AWAY", "$clockMinute' Expulsão para ${activeMatch.opponent}.")
+                val offender = activeMatch.opponentLineup.firstOrNull { it !in opponentDismissed }
+                if (offender != null) {
+                    awayReds++
+                    opponentDismissed += offender
+                    events += LiveMatchEvent(minute, "RED_AWAY", "$clockMinute' Expulsão para $offender, ${activeMatch.opponent}.", offender)
+                }
             }
             random.nextDouble() < 0.018 -> {
                 val booked = starters.randomOrNull(random)
@@ -370,9 +376,27 @@ object ReactiveMatchEngine {
                     events += LiveMatchEvent(minute, "YELLOW_HOME", "$clockMinute' Cartão amarelo para ${booked?.name ?: team.clubName}.", booked?.name)
                 }
             }
+            random.nextDouble() < 0.018 -> {
+                val booked = activeMatch.opponentLineup.filter { it !in opponentDismissed }.randomOrNull(random)
+                if (booked != null) {
+                    val nextYellow = (opponentYellow[booked] ?: 0) + 1
+                    opponentYellow[booked] = nextYellow
+                    events += LiveMatchEvent(minute, "YELLOW_AWAY", "$clockMinute' Cartão amarelo para $booked, ${activeMatch.opponent}.", booked)
+                    if (nextYellow >= 2) {
+                        awayReds++
+                        opponentDismissed += booked
+                        events += LiveMatchEvent(minute, "RED_AWAY", "$clockMinute' Segundo amarelo e expulsão para $booked.", booked)
+                    }
+                }
+            }
             random.nextDouble() < injuryRisk(team) -> {
                 val injured = starters.randomOrNull(random)
                 events += LiveMatchEvent(minute, "INJURY", "$clockMinute' Atendimento médico para ${injured?.name ?: team.clubName}.", injured?.name)
+            }
+            random.nextDouble() < injuryRisk(team) -> {
+                val injured = activeMatch.opponentLineup.filter { it !in opponentDismissed }.randomOrNull(random)
+                if (injured != null) events += LiveMatchEvent(minute, "INJURY_AWAY",
+                    "$clockMinute' Atendimento médico para $injured, ${activeMatch.opponent}.", injured)
             }
         }
         if (roll >= goalChance + opponentChance) {
@@ -406,9 +430,11 @@ object ReactiveMatchEngine {
         activeNames.forEach { name -> updatedMinutes[name] = ((updatedMinutes[name] ?: 0) + 1).coerceAtMost(120) }
         val participants = (activeMatch.participants + activeNames).distinct()
         val finalSentOffNames = events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
-        val finalLineup = activeMatch.activeLineup.ifEmpty { team.startingLineup }.filterNot { it in finalSentOffNames }
+        val finalInjuredNames = events.filter { it.kind == "INJURY" }.mapNotNull { it.playerName }.toSet()
+        val finalLineup = activeMatch.activeLineup.ifEmpty { team.startingLineup }
+            .filterNot { it in finalSentOffNames || it in finalInjuredNames }
         val stoppage = random.nextDouble() < 0.12 || events.any {
-            it.minute == minute && it.kind in setOf("INJURY", "RED_HOME", "RED_AWAY", "FOUL_HOME", "FOUL_AWAY", "CORNER_HOME", "CORNER_AWAY", "PENALTY_HOME", "PENALTY_AWAY")
+            it.minute == minute && it.kind in setOf("INJURY", "INJURY_AWAY", "RED_HOME", "RED_AWAY", "YELLOW_HOME", "YELLOW_AWAY", "FOUL_HOME", "FOUL_AWAY", "CORNER_HOME", "CORNER_AWAY", "PENALTY_HOME", "PENALTY_AWAY")
         }
         val periodLimit = when (activeMatch.phase) {
             "FIRST_HALF" -> 47
@@ -426,12 +452,13 @@ object ReactiveMatchEngine {
                 isAggregateLevel(activeMatch, homeGoals, awayGoals) -> "PENALTIES"
             else -> "FINISHED"
         }
-        return activeMatch.copy(
+        val candidate = activeMatch.copy(
             minute = minute, periodMinute = periodMinute, phase = nextPhase, activeLineup = finalLineup,
             isStoppage = stoppage || nextPhase in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME", "PENALTIES", "FINISHED"),
             homeGoals = homeGoals, awayGoals = awayGoals,
             homeRedCards = homeReds, awayRedCards = awayReds, events = events,
-            participants = participants, playerMinutes = updatedMinutes,
+            participants = participants, opponentDismissedNames = opponentDismissed.toList(),
+            opponentYellowCards = opponentYellow, playerMinutes = updatedMinutes,
             clubShots = clubShots, opponentShots = opponentShots,
             clubShotsOnTarget = clubShotsOnTarget, opponentShotsOnTarget = opponentShotsOnTarget,
             clubPossessionMinutes = clubPossessionMinutes, opponentPossessionMinutes = opponentPossessionMinutes,
@@ -440,6 +467,19 @@ object ReactiveMatchEngine {
             seed = activeMatch.seed + 1, finished = nextPhase == "FINISHED",
             opponentApproach = opponentPlan.approach, opponentPressing = opponentPlan.pressing,
             opponentCoachNote = opponentPlan.reason)
+        val integrity = LiveMatchIntegrityAdapter.evaluate(candidate, team)
+        if (integrity.requiresAbandonment) {
+            val side = integrity.teamsBelowMinimum.first()
+            candidate.copy(
+                phase = "ABANDONED",
+                finished = true,
+                isStoppage = true,
+                abandonmentPending = true,
+                abandonedTeam = if (side == MatchTeamSide.MANAGED) team.clubName else match.opponent,
+                events = candidate.events + LiveMatchEvent(minute, "MATCH_ABANDONED",
+                    "PARTIDA ABANDONADA: ${if (side == MatchTeamSide.MANAGED) team.clubName else match.opponent} ficou com menos de ${integrity.minimumPlayers} jogadores.")
+            )
+        } else candidate
     }
 
     /** homeGoals/awayGoals are always the managed club and its opponent, regardless of venue. */
