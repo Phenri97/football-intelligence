@@ -117,6 +117,30 @@ class CareerSeasonEngineTest {
     }
 
     @Test
+    fun singleRoundImportedCompetitionFormatSurvivesSeasonRollover() {
+        val names = listOf("Country A", "Country B", "Country C", "Country D")
+        var state = AlphaGameState.initial().startNewCareer(
+            ClubOption("Country A", 64, 2_000_000L, 18_000),
+            "Manager",
+            importedLeagueTeams = names,
+            careerDivisionOverride = "GLOBAL-ENG-2",
+            importedLeagueTwoRounds = false,
+            careerCompetitionNameOverride = "English Championship • 2nd Division",
+            careerCompetitionConfiguredOverride = true
+        )
+        state.careerFixtures.filter { it.competitionId == "league" }.forEach { fixture ->
+            state = CareerSeasonEngine.recordResult(state, fixture, 1, 0)
+        }
+
+        val next = CareerSeasonEngine.finishSeason(state).first
+
+        assertFalse(next.careerLeagueTwoRounds)
+        assertEquals("English Championship • 2nd Division", next.careerCompetitionName)
+        assertTrue(next.careerCompetitionConfigured)
+        assertEquals(6, next.careerFixtures.count { it.competitionId == "league" })
+    }
+
+    @Test
     fun nextFixtureAlwaysBelongsToTheManagedClub() {
         val state = newCareer()
         val fixture = CareerSeasonEngine.nextFixture(state)
