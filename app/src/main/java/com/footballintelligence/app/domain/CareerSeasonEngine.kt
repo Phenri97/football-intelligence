@@ -79,7 +79,7 @@ object CareerSeasonEngine {
         twoRounds: Boolean = true
     ): List<CareerFixture> {
         val teams = (listOf(userClub) + importedClubNames.filter { it.isNotBlank() && it != userClub })
-            .distinct().take(32).toMutableList()
+            .distinct().take(48).toMutableList()
         if (teams.size < 2) return emptyList()
         if (teams.size % 2 != 0) teams.add("BYE")
         val count = teams.size
