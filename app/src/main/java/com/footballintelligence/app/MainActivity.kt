@@ -761,7 +761,11 @@ fun FootballIntelligenceApp() {
                                         val rosterLabel = databaseClub?.let {
                                             if (it.players.size >= 18) "${it.players.size} atletas" else "elenco curto • ${it.players.size} atletas"
                                         } ?: "elenco gerado"
-                                        Text("$divisionText • $rosterLabel • Força ${club.strength}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                                        val ranking = Brazil2027Data.ranking(club.name)
+                                        val rankingLabel = ranking?.let { "RNC #${it.position} • ${it.points} pts" }.orEmpty()
+                                        Text(listOf(divisionText, rosterLabel, rankingLabel, "Força ${club.strength}")
+                                            .filter { it.isNotBlank() }.joinToString(" • "),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                                     }
                                     Checkbox(checked = selectedClub.name == club.name, onCheckedChange = { checked -> if (checked) selectedClub = club }, modifier = Modifier.size(38.dp))
                                 }
@@ -2183,7 +2187,9 @@ fun FootballIntelligenceApp() {
                                             Text(team.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                             Text("${team.leagueName.ifBlank { countryLabel(team.country) }} • ${divisionLabelFor(team)} • ${squadStatus}",
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
-                                            Text("${team.players.size} atletas • ${team.players.count { it.starter }} titulares • ${team.players.count { it.worldClass }} elite • reputação ${team.reputation}/5 • ${if (team.coach.isBlank()) "técnico pendente" else team.coach}",
+                                            val ranking = if (team.country.equals("BRA", true)) Brazil2027Data.ranking(team.name) else null
+                                            val rankingLabel = ranking?.let { "RNC #${it.position} • ${it.points} pts" } ?: "RNC não listado"
+                                            Text("${team.players.size} atletas • ${team.players.count { it.starter }} titulares • ${team.players.count { it.worldClass }} elite • reputação ${team.reputation}/5 • $rankingLabel • ${if (team.coach.isBlank()) "técnico pendente" else team.coach}",
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                                             Text("${team.stadium.ifBlank { "Estádio não informado" }} • ${if (team.capacity > 0) "${team.capacity} lugares" else "capacidade pendente"}",
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
