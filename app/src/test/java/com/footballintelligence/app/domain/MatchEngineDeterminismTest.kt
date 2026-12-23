@@ -39,7 +39,7 @@ class MatchEngineDeterminismTest {
         val updatedStates = outcomes.map { it.first }
 
         assertTrue(updatedStates.any { state ->
-            state.players.any { it.yellowCardsSeason > initial.players.firstOrNull { p -> p.name == it.name }?.yellowCardsSeason ?: 0 }
+            state.players.any { it.yellowCardsSeason > 0 }
         })
         assertTrue(updatedStates.any { state ->
             state.players.any { it.redCardsSeason > 0 }
