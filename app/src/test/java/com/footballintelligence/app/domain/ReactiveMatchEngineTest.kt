@@ -465,7 +465,7 @@ class ReactiveMatchEngineTest {
         val match = ReactiveMatchEngine.start("Rival", 60.0, true, startingLineup = lineup)
             .copy(isStoppage = true)
         val first = ReactiveMatchEngine.requestSubstitution(match, squad, lineup.first(), bench.name).first
-        val rejected = ReactiveMatchEngine.requestSubstitution(first, squad, bench, lineup.first())
+        val rejected = ReactiveMatchEngine.requestSubstitution(first, squad, bench.name, lineup.first())
         assertTrue(rejected.second.contains("não pode retornar"))
         assertEquals(1, rejected.first.substitutionsUsed)
     }
