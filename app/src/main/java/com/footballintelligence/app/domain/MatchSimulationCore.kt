@@ -7,7 +7,7 @@ package com.footballintelligence.app.domain
 enum class MatchSide { HOME, AWAY }
 
 enum class MatchPeriod {
-    FIRST_HALF, HALF_TIME, SECOND_HALF, EXTRA_TIME_FIRST_HALF,
+    FIRST_HALF, HALF_TIME, SECOND_HALF, EXTRA_TIME_BREAK, EXTRA_TIME_FIRST_HALF,
     EXTRA_TIME_HALF_TIME, EXTRA_TIME_SECOND_HALF, PENALTIES, FINISHED
 }
 
@@ -192,12 +192,13 @@ object MatchEventReducer {
             }
             MatchEventType.SUBSTITUTION -> {
                 val isExtraTime = event.period in setOf(
+                    MatchPeriod.EXTRA_TIME_BREAK,
                     MatchPeriod.EXTRA_TIME_FIRST_HALF,
                     MatchPeriod.EXTRA_TIME_HALF_TIME,
                     MatchPeriod.EXTRA_TIME_SECOND_HALF
                 )
                 val isInterval = event.period in setOf(
-                    MatchPeriod.HALF_TIME, MatchPeriod.EXTRA_TIME_HALF_TIME
+                    MatchPeriod.HALF_TIME, MatchPeriod.EXTRA_TIME_BREAK, MatchPeriod.EXTRA_TIME_HALF_TIME
                 )
                 val maxSubstitutions = input.rules.regulationSubstitutions +
                     if (isExtraTime) input.rules.extraTimeAdditionalSubstitutions else 0
