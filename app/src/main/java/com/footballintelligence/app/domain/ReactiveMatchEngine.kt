@@ -27,6 +27,19 @@ data class LiveMatchState(
 
 /** Incremental offline simulation: kickoff starts at 0-0; each advance resolves one minute. */
 object ReactiveMatchEngine {
+    /** Players dismissed during the live match cannot be replaced as if they were still on the pitch. */
+    fun substitutionEligibleStarters(match: LiveMatchState, team: AlphaGameState): List<Player> {
+        val dismissedNames = match.events.asSequence()
+            .filter { it.kind == "RED_HOME" }
+            .mapNotNull { it.playerName }
+            .toSet()
+        return team.players.filter { player ->
+            player.name in team.startingLineup &&
+                player.name !in dismissedNames &&
+                player.injuryDays <= 0 && player.suspensionMatches <= 0 && player.fitness >= 40
+        }
+    }
+
     fun injuryRisk(team: AlphaGameState): Double =
         ((0.004 + team.pressingIntensity / 10_000.0) /
             (1.0 + team.medicalCenterLevel * 0.18) /

@@ -155,6 +155,20 @@ class ReactiveMatchEngineTest {
         assertEquals(0, updated.players.first { it.name == player.name }.suspensionMatches)
     }
 
+    @Test
+    fun dismissedPlayerCannotBeSelectedAsSubstitutionOutgoing() {
+        val squad = team().normalizeLineup()
+        val dismissed = squad.startingLineup.first()
+        val match = ReactiveMatchEngine.start("Rival", 60.0, true).copy(
+            events = listOf(LiveMatchEvent(35, "RED_HOME", "Expulsão", dismissed))
+        )
+
+        val eligible = ReactiveMatchEngine.substitutionEligibleStarters(match, squad)
+
+        assertFalse(eligible.any { it.name == dismissed })
+        assertEquals(10, eligible.size)
+    }
+
     @Test fun substituteAlsoReceivesAppearanceAndGoalCredit() {
         val original = team()
         val outgoing = original.players.first()
