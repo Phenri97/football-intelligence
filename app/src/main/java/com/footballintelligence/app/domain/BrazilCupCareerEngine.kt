@@ -89,9 +89,9 @@ object BrazilCupCareerEngine {
             pairings.forEachIndexed { index, pairing ->
                 val tieId = "CBR27-P$phase-T$index"
                 add(CareerFixture(competitionId, phase, phase * 3, pairing.home, pairing.away,
-                    tieId = tieId, leg = 1))
+                    tieId = tieId, leg = 1, neutralVenue = phase == 9))
                 if (legs == 2) add(CareerFixture(competitionId, phase, phase * 3 + 1,
-                    pairing.away, pairing.home, tieId = tieId, leg = 2))
+                    pairing.away, pairing.home, tieId = tieId, leg = 2, neutralVenue = phase == 9))
             }
         }
     }
