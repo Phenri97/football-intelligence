@@ -90,6 +90,82 @@ class CareerSeasonEngineTest {
         assertEquals(1, state.careerFixtures.count { it.competitionId == "cup" && it.round == 3 })
         assertTrue(state.careerFixtures.any { it.competitionId == "cup" && it.round == 3 && (it.home == state.clubName || it.away == state.clubName) })
     }
+
+    @Test
+    fun newCareerEntersTheOfficialBrazilCupAtTheClubSpecificPhase() {
+        val flamengo = CareerSeasonEngine.clubs.first { it.name == "Flamengo" }
+        val state = AlphaGameState.initial().startNewCareer(flamengo, "Treinador")
+        val brazilCup = state.careerFixtures.filter {
+            it.competitionId == BrazilCupCareerEngine.competitionId
+        }
+
+        assertEquals(5, brazilCup.minOf { it.round })
+        assertEquals(5, brazilCup.maxOf { it.round })
+        assertEquals(32, brazilCup.size) // 16 ties, two legs each.
+        assertTrue(brazilCup.any { it.home == state.clubName || it.away == state.clubName })
+        assertTrue(state.careerFixtures.filter {
+            it.competitionId == BrazilCupCareerEngine.competitionId
+        }.all { it.played.not() })
+    }
+
+    @Test
+    fun nonQualifiedClubReceivesACompletedSimulatedCupInsteadOfInventedEntry() {
+        val nonEntrant = CareerSeasonEngine.clubs.first {
+            it.name !in CopaDoBrasil2027.entries.map { entry -> entry.club }
+        }
+        val state = AlphaGameState.initial().startNewCareer(nonEntrant, "Treinador")
+        val brazilCup = state.careerFixtures.filter {
+            it.competitionId == BrazilCupCareerEngine.competitionId
+        }
+
+        assertEquals(157, brazilCup.size)
+        assertTrue(brazilCup.all { it.played })
+        assertTrue(brazilCup.none { it.home == state.clubName || it.away == state.clubName })
+    }
+
+    @Test
+    fun twoLegBrazilCupTieAdvancesOnlyAfterBothLegsAndResolvesOnPenalties() {
+        val flamengo = CareerSeasonEngine.clubs.first { it.name == "Flamengo" }
+        var state = AlphaGameState.initial().startNewCareer(flamengo, "Treinador")
+        val userTie = state.careerFixtures.filter {
+            it.competitionId == BrazilCupCareerEngine.competitionId &&
+                it.round == 5 && (it.home == state.clubName || it.away == state.clubName)
+        }.sortedBy { it.leg }
+        assertEquals(2, userTie.size)
+
+        state = CareerSeasonEngine.recordResult(state, userTie[0], 1, 0)
+        assertTrue(state.careerFixtures.none {
+            it.competitionId == BrazilCupCareerEngine.competitionId && it.round == 6
+        })
+
+        val secondLeg = userTie[1]
+        state = CareerSeasonEngine.recordResult(state, secondLeg, 1, 0, penaltyWinner = state.clubName)
+        val resolvedTie = state.careerFixtures.filter { it.tieId == userTie[0].tieId }
+        assertTrue(resolvedTie.all { it.tieWinner == state.clubName })
+        assertEquals(16, state.careerFixtures.count {
+            it.competitionId == BrazilCupCareerEngine.competitionId && it.round == 6
+        })
+    }
+
+    @Test
+    fun singleMatchBrazilCupTieUsesPenaltiesAndCreatesTheNextPhase() {
+        val sport = CareerSeasonEngine.clubs.first { it.name == "Sport" }
+        var state = AlphaGameState.initial().startNewCareer(sport, "Treinador")
+        val fixture = state.careerFixtures.first {
+            it.competitionId == BrazilCupCareerEngine.competitionId && it.round == 3 &&
+                (it.home == state.clubName || it.away == state.clubName)
+        }
+
+        state = CareerSeasonEngine.recordResult(state, fixture, 1, 1, penaltyWinner = state.clubName)
+        assertEquals(state.clubName, state.careerFixtures.first {
+            it.competitionId == BrazilCupCareerEngine.competitionId &&
+                it.round == 3 && it.tieId == fixture.tieId
+        }.tieWinner)
+        assertEquals(12, state.careerFixtures.count {
+            it.competitionId == BrazilCupCareerEngine.competitionId && it.round == 4
+        })
+    }
+
     @Test
     fun missingSquadIsGeneratedWithPlausibleNamesAndExplicitProvenance() {
         val club = CareerSeasonEngine.clubs.first()
