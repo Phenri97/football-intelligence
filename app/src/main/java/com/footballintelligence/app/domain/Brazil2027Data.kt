@@ -123,10 +123,10 @@ object Brazil2027Data {
     fun ranking(name: String): BrazilClubRankingRecord? {
         val aliases = mapOf(
             "vasco" to "vascodagama",
-            "atleticoparanaense" to "athleticopr",
+            "athleticoparanaense" to "athleticopr",
             "atleticomineiro" to "atleticomg",
             "atleticogoianiense" to "atleticogo",
-            "americaminerio" to "americamg",
+            "americamineiro" to "americamg",
             "bragantino" to "redbullbragantino",
             "nacional" to "nacionalam",
             "ypiranga" to "ypirangars",
