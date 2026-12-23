@@ -481,7 +481,7 @@ data class AlphaGameState(
                 potential = (rating + random.nextInt(4, 19)).coerceAtMost(90),
                 fitness = random.nextInt(82, 97), morale = random.nextInt(58, 81),
                 marketValue = (rating * rating * 1_500L).coerceAtLeast(90_000L),
-                generated = true, sourceLabel = "ELENCO DO JOGO")
+                generated = true, sourceLabel = "SIMULADO • MOTOR")
         }
         val imported = importedPlayers.filter { it.name.isNotBlank() }.distinctBy { it.name }.take(30)
             .map { it.copy(sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO", generated = false) }

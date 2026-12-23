@@ -48,6 +48,8 @@ class GameStateStoreTest {
             playerMinutes = mapOf(base.players.first().name to 47, base.players.last().name to 15),
             aggregateClubGoals = 2,
             aggregateOpponentGoals = 1,
+            opponentApproach = "Defensiva", opponentPressing = 38,
+            opponentCoachNote = "Protegendo a vantagem.",
             events = listOf(
                 LiveMatchEvent(12, "GOAL_HOME", "Gol do clube", base.players.first().name),
                 LiveMatchEvent(35, "RED_HOME", "Expulsão", base.players[1].name)

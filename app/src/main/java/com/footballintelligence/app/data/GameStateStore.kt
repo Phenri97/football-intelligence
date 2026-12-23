@@ -126,6 +126,8 @@ object GameStateStore {
             put("clubFouls", current.clubFouls); put("opponentFouls", current.opponentFouls)
             put("playerMinutes", JSONObject().apply { current.playerMinutes.forEach { (name, minutes) -> put(name, minutes) } })
             put("aggregateClubGoals", current.aggregateClubGoals); put("aggregateOpponentGoals", current.aggregateOpponentGoals)
+            put("opponentApproach", current.opponentApproach); put("opponentPressing", current.opponentPressing)
+            put("opponentCoachNote", current.opponentCoachNote)
             put("events", JSONArray().apply { current.events.forEach { event ->
                 put(JSONObject().apply {
                     put("minute", event.minute); put("kind", event.kind); put("description", event.description)
@@ -203,7 +205,10 @@ object GameStateStore {
             clubFouls = saved.optInt("clubFouls", 0), opponentFouls = saved.optInt("opponentFouls", 0),
             playerMinutes = readPlayerMinutes(saved.optJSONObject("playerMinutes")),
             aggregateClubGoals = saved.optInt("aggregateClubGoals", 0).coerceAtLeast(0),
-            aggregateOpponentGoals = saved.optInt("aggregateOpponentGoals", 0).coerceAtLeast(0)
+            aggregateOpponentGoals = saved.optInt("aggregateOpponentGoals", 0).coerceAtLeast(0),
+            opponentApproach = saved.optString("opponentApproach", "Equilibrada"),
+            opponentPressing = saved.optInt("opponentPressing", 50).coerceIn(0, 100),
+            opponentCoachNote = saved.optString("opponentCoachNote", "")
         )
     }
 
