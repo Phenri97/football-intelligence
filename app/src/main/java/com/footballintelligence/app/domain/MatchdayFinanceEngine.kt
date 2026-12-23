@@ -38,8 +38,7 @@ object MatchdayFinanceEngine {
         val homeCapacity = if (isHome) state.stadiumCapacity.coerceAtLeast(1) else
             CareerSeasonEngine.clubs.firstOrNull { it.name == opponentName }?.stadium ?: 8_000
         val ticketPrice = if (isHome) state.averageTicketPrice.coerceAtLeast(0) else 45L
-        val attendance = if (neutralVenue) (homeCapacity * attendanceRate).toInt()
-            else (homeCapacity * attendanceRate).toInt()
+        val attendance = (homeCapacity * attendanceRate).toInt()
         val grossGate = attendance.toLong() * ticketPrice
         val homeOperatingCosts = if (grossGate > 0L) (grossGate * 0.18).toLong() + 85_000L else 0L
         val netGate = (grossGate - homeOperatingCosts).coerceAtLeast(0L)
@@ -61,7 +60,8 @@ object MatchdayFinanceEngine {
             append("FINANÇAS DA PARTIDA\\n")
             append("Público estimado: ${nf.format(attendance)} • Bilheteria bruta: R$ ${nf.format(grossGate)}\\n")
             append("Receita do clube: R$ ${nf.format(gateIncome)} (${sharePercent}% da renda líquida)\\n")
-            append("Viagem/operação: R$ ${nf.format(travelCosts)} • Folha semanal: R$ ${nf.format(weeklyPayroll)}\\n")
+            append("Custos do estádio (antes da divisão): R$ ${nf.format(homeOperatingCosts)}\\n")
+            append("Viagem: R$ ${nf.format(travelCosts)} • Folha semanal: R$ ${nf.format(weeklyPayroll)}\\n")
             append("Saldo do dia: ${if (net >= 0) "+" else "-"}R$ ${nf.format(kotlin.math.abs(net))}")
         }
         return updated to report
