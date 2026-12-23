@@ -1,6 +1,7 @@
 package com.footballintelligence.app.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -76,6 +77,16 @@ class MatchdayFinanceEngineTest {
         assertEquals(state.totalRevenue, updated.totalRevenue)
         assertEquals(state.cash, updated.cash)
         assertTrue(report.contains("0% da renda líquida"))
+    }
+
+    @Test
+    fun financeReportUsesRealLineBreaksInsteadOfLiteralEscapes() {
+        val state = career()
+        val (_, report) = MatchdayFinanceEngine.settle(state, isHome = true, opponentStrength = 60.0)
+
+        assertTrue(report.lines().size >= 6)
+        assertFalse(report.contains("\\n"))
+        assertTrue(report.startsWith("FINANÇAS DA PARTIDA\nPúblico estimado:"))
     }
 
     @Test
