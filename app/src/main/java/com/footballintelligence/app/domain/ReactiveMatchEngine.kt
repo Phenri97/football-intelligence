@@ -64,7 +64,12 @@ data class LiveMatchState(
     val aggregateOpponentGoals: Int = 0,
     val opponentApproach: String = "Equilibrada",
     val opponentPressing: Int = 50,
-    val opponentCoachNote: String = ""
+    val opponentCoachNote: String = "",
+    val typedFixtureId: String = "",
+    val typedSeed: Long = seed.toLong(),
+    val typedEventCursor: Int = -1,
+    val typedEvents: List<MatchEvent> = emptyList(),
+    val typedLedgerState: MatchLedgerState? = null
 )
 
 /** Incremental offline simulation: kickoff starts at 0-0; each advance resolves one minute. */
