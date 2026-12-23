@@ -141,6 +141,11 @@ object GameStateStore {
             put("aggregateClubGoals", current.aggregateClubGoals); put("aggregateOpponentGoals", current.aggregateOpponentGoals)
             put("opponentApproach", current.opponentApproach); put("opponentPressing", current.opponentPressing)
             put("opponentCoachNote", current.opponentCoachNote)
+            put("typedFixtureId", current.typedFixtureId)
+            put("typedSeed", current.typedSeed)
+            put("typedEventCursor", current.typedEventCursor)
+            put("typedEvents", writeTypedEvents(current.typedEvents))
+            current.typedLedgerState?.let { put("typedLedgerState", writeTypedLedger(it)) }
             put("events", JSONArray().apply { current.events.forEach { event ->
                 put(JSONObject().apply {
                     put("minute", event.minute); put("kind", event.kind); put("description", event.description)
@@ -249,7 +254,12 @@ object GameStateStore {
             aggregateOpponentGoals = saved.optInt("aggregateOpponentGoals", 0).coerceAtLeast(0),
             opponentApproach = saved.optString("opponentApproach", "Equilibrada"),
             opponentPressing = saved.optInt("opponentPressing", 50).coerceIn(0, 100),
-            opponentCoachNote = saved.optString("opponentCoachNote", "")
+            opponentCoachNote = saved.optString("opponentCoachNote", ""),
+            typedFixtureId = saved.optString("typedFixtureId", ""),
+            typedSeed = saved.optLong("typedSeed", saved.optInt("seed", 73421).toLong()),
+            typedEventCursor = saved.optInt("typedEventCursor", -1),
+            typedEvents = readTypedEvents(saved.optJSONArray("typedEvents")),
+            typedLedgerState = readTypedLedger(saved.optJSONObject("typedLedgerState"))
         )
     }
 
@@ -475,4 +485,85 @@ private fun readParallelMatches(array: JSONArray?): List<ParallelFixtureState> =
             ledgerState = ledger
         ))
     }
+}
+
+
+private fun writeTypedEvents(events: List<MatchEvent>) = JSONArray().apply {
+    events.forEach { event ->
+        put(JSONObject().apply {
+            put("eventId", event.eventId)
+            put("sequence", event.sequence)
+            put("minute", event.minute)
+            put("period", event.period.name)
+            put("type", event.type.name)
+            if (event.side != null) put("side", event.side.name)
+            if (event.participantId != null) put("participantId", event.participantId)
+            if (event.relatedParticipantId != null) put("relatedParticipantId", event.relatedParticipantId)
+            put("detail", event.detail)
+        })
+    }
+}
+
+private fun readTypedEvents(array: JSONArray?): List<MatchEvent> = buildList {
+    if (array == null) return@buildList
+    for (index in 0 until array.length()) {
+        val event = array.optJSONObject(index) ?: continue
+        val eventId = event.optString("eventId")
+        val sequence = event.optLong("sequence", 0L)
+        val period = runCatching { MatchPeriod.valueOf(event.optString("period")) }.getOrNull() ?: continue
+        val type = runCatching { MatchEventType.valueOf(event.optString("type")) }.getOrNull() ?: continue
+        val side = if (event.has("side")) runCatching { MatchSide.valueOf(event.optString("side")) }.getOrNull() else null
+        if (eventId.isBlank() || sequence <= 0L) continue
+        add(MatchEvent(
+            eventId, sequence, event.optInt("minute"), period, type, side,
+            event.optString("participantId").takeIf { event.has("participantId") },
+            event.optString("relatedParticipantId").takeIf { event.has("relatedParticipantId") },
+            event.optString("detail", "")
+        ))
+    }
+}
+
+private fun writeTypedLedger(ledger: MatchLedgerState) = JSONObject().apply {
+    put("lastSequence", ledger.lastSequence)
+    put("appliedEventIds", JSONArray(ledger.appliedEventIds.toList()))
+    put("homeGoals", ledger.homeGoals)
+    put("awayGoals", ledger.awayGoals)
+    put("yellowCards", JSONObject().apply { ledger.yellowCards.forEach { (id, count) -> put(id, count) } })
+    put("dismissedParticipantIds", JSONArray(ledger.dismissedParticipantIds.toList()))
+    put("injuredParticipantIds", JSONArray(ledger.injuredParticipantIds.toList()))
+    put("substitutedOutParticipantIds", JSONArray(ledger.substitutedOutParticipantIds.toList()))
+    put("activeParticipantIds", JSONArray(ledger.activeParticipantIds.toList()))
+    put("substitutionsUsed", ledger.substitutionsUsed)
+    put("substitutionWindowMinutes", JSONArray(ledger.substitutionWindowMinutes.toList()))
+    put("lastMinute", ledger.lastMinute)
+    put("abandoned", ledger.abandoned)
+}
+
+private fun readTypedLedger(saved: JSONObject?): MatchLedgerState? = saved?.let { item ->
+    val yellowCards = buildMap {
+        val cards = item.optJSONObject("yellowCards")
+        if (cards != null) {
+            val keys = cards.keys()
+            while (keys.hasNext()) {
+                val id = keys.next()
+                put(id, cards.optInt(id, 0).coerceAtLeast(0))
+            }
+        }
+    }
+    val windows = item.optJSONArray("substitutionWindowMinutes")
+    MatchLedgerState(
+        lastSequence = item.optLong("lastSequence", 0L).coerceAtLeast(0L),
+        appliedEventIds = readParallelStrings(item.optJSONArray("appliedEventIds")).toSet(),
+        homeGoals = item.optInt("homeGoals", 0).coerceAtLeast(0),
+        awayGoals = item.optInt("awayGoals", 0).coerceAtLeast(0),
+        yellowCards = yellowCards,
+        dismissedParticipantIds = readParallelStrings(item.optJSONArray("dismissedParticipantIds")).toSet(),
+        injuredParticipantIds = readParallelStrings(item.optJSONArray("injuredParticipantIds")).toSet(),
+        substitutedOutParticipantIds = readParallelStrings(item.optJSONArray("substitutedOutParticipantIds")).toSet(),
+        activeParticipantIds = readParallelStrings(item.optJSONArray("activeParticipantIds")).toSet(),
+        substitutionsUsed = item.optInt("substitutionsUsed", 0).coerceAtLeast(0),
+        substitutionWindowMinutes = (0 until (windows?.length() ?: 0)).map { windows!!.optInt(it) }.toSet(),
+        lastMinute = item.optInt("lastMinute", 0).coerceAtLeast(0),
+        abandoned = item.optBoolean("abandoned", false)
+    )
 }
