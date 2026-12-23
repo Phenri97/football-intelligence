@@ -15,6 +15,21 @@ class FootballDatabaseRepositoryTest {
     }
 
     @Test
+    fun importedPlayerPreservesStarterStarAndWorldClassFlags() {
+        val player = FootballDatabaseRepository.parseDatabasePlayerRow(
+            listOf("Player Name", "FW", "L", "24", "BRA", "9", "true", "true", "true", "pace", "finishing")
+        )!!
+
+        assertEquals("Player Name", player.name)
+        assertEquals("FW", player.position)
+        assertEquals("L", player.side)
+        assertTrue(player.starter)
+        assertTrue(player.star)
+        assertTrue(player.worldClass)
+        assertEquals(9, player.potential)
+    }
+
+    @Test
     fun importedClubIsLinkedToItsCountryAndConfiguredDivision() {
         val team = DatabaseTeam(
             id = "arsenal", name = "Arsenal", country = "ENG", state = "",
