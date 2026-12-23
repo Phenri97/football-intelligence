@@ -34,6 +34,7 @@ Pull request: #13 (open; not merged into main)
 - Connected all four club facilities to gameplay: training center affects senior growth, academy level affects youth growth, medical level reduces injury risk, and pitch quality improves home control while reducing injury risk.
 - Added per-player minutes to live match state and save recovery; outgoing starters, substitutes and dismissed players now accumulate distinct playing time, and post-match fitness loss scales with minutes played.
 - Added idempotent player-stat settlement keyed to fixture identity and avoided persisting a finished live match as an intermediate state.
+- Removed a duplicated imported-competition panel from the Liga screen and corrected the More navigation selected-state mapping; audited all assigned tab destinations against screen branches with no missing route cases.
 
 ## Validation
 
