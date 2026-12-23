@@ -140,7 +140,8 @@ object FootballDatabaseRepository {
                 fields["state"].orEmpty(), fields["level"]?.toIntOrNull() ?: 0,
                 fields["reputation"]?.toIntOrNull() ?: 0, fields["stadium.name"].orEmpty(),
                 fields["stadium.capacity"]?.toIntOrNull() ?: 0, fields["coach.name"].orEmpty(),
-                parts["crest"].orEmpty(), parts["kit"].orEmpty(), parts["kit2"].orEmpty(), players)
+                parts["crest"].orEmpty(), parts["kit"].orEmpty(), parts["kit2"].orEmpty(), players,
+                clubColors.first, clubColors.second)
         }.sortedWith(compareBy<DatabaseTeam> { it.country }.thenBy { it.name })
 
         val leagues = buildList {
