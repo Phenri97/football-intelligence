@@ -120,6 +120,15 @@ object GameStateStore {
             } })
             put("substitutionsUsed", current.substitutionsUsed); put("participants", JSONArray().apply { current.participants.forEach { put(it) } })
             put("opponentLineup", JSONArray(current.opponentLineup))
+            put("matchRules", JSONObject().apply {
+                put("regulationSubstitutions", current.matchRules.regulationSubstitutions)
+                put("regulationSubstitutionWindows", current.matchRules.regulationSubstitutionWindows)
+                put("extraTimeAdditionalSubstitutions", current.matchRules.extraTimeAdditionalSubstitutions)
+                put("extraTimeAdditionalWindows", current.matchRules.extraTimeAdditionalWindows)
+                put("minimumPlayers", current.matchRules.minimumPlayers)
+                put("concussionSubstitutionsEnabled", current.matchRules.concussionSubstitutionsEnabled)
+                put("returnSubstitutionsEnabled", current.matchRules.returnSubstitutionsEnabled)
+            })
             put("opponentDismissedNames", JSONArray(current.opponentDismissedNames))
             put("opponentYellowCards", JSONObject().apply { current.opponentYellowCards.forEach { (name, count) -> put(name, count) } })
             put("abandonmentPending", current.abandonmentPending); put("abandonedTeam", current.abandonedTeam)
@@ -200,9 +209,20 @@ object GameStateStore {
             penaltyOpponentScore = saved.optInt("penaltyOpponentScore", 0).coerceAtLeast(0),
             penaltyRoundsTaken = saved.optInt("penaltyRoundsTaken", 0).coerceAtLeast(0),
             penaltyHistory = readStrings(saved.optJSONArray("penaltyHistory")),
-            substitutionsUsed = saved.optInt("substitutionsUsed", 0).coerceIn(0, 5),
+            substitutionsUsed = saved.optInt("substitutionsUsed", 0).coerceIn(0, 11),
             participants = readStrings(saved.optJSONArray("participants")),
             opponentLineup = readStrings(saved.optJSONArray("opponentLineup")),
+            matchRules = saved.optJSONObject("matchRules")?.let { rules ->
+                CompetitionMatchRules(
+                    regulationSubstitutions = rules.optInt("regulationSubstitutions", 5),
+                    regulationSubstitutionWindows = rules.optInt("regulationSubstitutionWindows", 3),
+                    extraTimeAdditionalSubstitutions = rules.optInt("extraTimeAdditionalSubstitutions", 1),
+                    extraTimeAdditionalWindows = rules.optInt("extraTimeAdditionalWindows", 1),
+                    minimumPlayers = rules.optInt("minimumPlayers", 7),
+                    concussionSubstitutionsEnabled = rules.optBoolean("concussionSubstitutionsEnabled", false),
+                    returnSubstitutionsEnabled = rules.optBoolean("returnSubstitutionsEnabled", false)
+                )
+            } ?: CompetitionMatchRules(),
             opponentDismissedNames = readStrings(saved.optJSONArray("opponentDismissedNames")),
             opponentYellowCards = buildMap {
                 val cards = saved.optJSONObject("opponentYellowCards")
