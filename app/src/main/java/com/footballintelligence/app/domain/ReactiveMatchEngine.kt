@@ -168,7 +168,7 @@ object ReactiveMatchEngine {
         val decided = if (round < 5) clubScore > opponentScore + remaining || opponentScore > clubScore + remaining
             else round >= 5 && clubScore != opponentScore
         val line = "Cobrança " + round + ": " + (if (clubScored) "GOL" else "PERDEU") + " • adversário: " + (if (opponentScored) "GOL" else "PERDEU")
-        match.copy(
+        return match.copy(
             penaltyClubScore = clubScore, penaltyOpponentScore = opponentScore, penaltyRoundsTaken = round,
             penaltyHistory = match.penaltyHistory + line,
             events = match.events + LiveMatchEvent(match.minute, "PENALTY_SHOOTOUT", line, shooter?.name),

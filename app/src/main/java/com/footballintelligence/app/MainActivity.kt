@@ -170,10 +170,6 @@ fun FootballIntelligenceApp() {
     var selectedIncomingName by remember { mutableStateOf("") }
     var outgoingMenuOpen by remember { mutableStateOf(false) }
     var incomingMenuOpen by remember { mutableStateOf(false) }
-    var selectedOutgoingName by remember { mutableStateOf("") }
-    var selectedIncomingName by remember { mutableStateOf("") }
-    var outgoingMenuOpen by remember { mutableStateOf(false) }
-    var incomingMenuOpen by remember { mutableStateOf(false) }
     var selectedCompetition by remember(state.importedCompetitions) { mutableStateOf(state.importedCompetitions.firstOrNull().orEmpty()) }
     var competitionMenu by remember { mutableStateOf(false) }
     fun startSelectedCareer() {
