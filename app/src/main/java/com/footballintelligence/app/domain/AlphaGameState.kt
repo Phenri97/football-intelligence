@@ -471,7 +471,8 @@ data class AlphaGameState(
         importedPlayers: List<Player> = emptyList(),
         importedRivals: List<RivalClub> = emptyList(),
         importedLeagueTeams: List<String> = emptyList(),
-        careerDivisionOverride: String? = null
+        careerDivisionOverride: String? = null,
+        importedLeagueTwoRounds: Boolean = true
     ): AlphaGameState {
         val positions = listOf("GOL","GOL","LD","LD","ZAG","ZAG","ZAG","ZAG","LE","LE","VOL","VOL","MC","MC","MC","MEI","MEI","PE","PE","PD","ATA","ATA")
         val firstNames = listOf("Adriano","Alan","André","Arthur","Bruno","Caio","Carlos","Daniel","Davi","Diego","Eduardo","Felipe","Gabriel","Gustavo","Henrique","Igor","João","Lucas","Marcos","Matheus","Murilo","Rafael","Renan","Thiago","Vinícius","Wesley")
@@ -496,7 +497,7 @@ data class AlphaGameState(
         val youthPlayer = Player(youthName, "MEI", 48 + random.nextInt(0, 9), 17,
             potential = 76 + random.nextInt(0, 13), generated = true)
         val fixtures = if (importedLeagueTeams.size >= 2) {
-            CareerSeasonEngine.createImportedLeague(club.name, importedLeagueTeams)
+            CareerSeasonEngine.createImportedLeague(club.name, importedLeagueTeams, importedLeagueTwoRounds)
         } else {
             CareerSeasonEngine.createLeague(club.name) + CareerSeasonEngine.createCup(club.name) +
                 BrazilCupCareerEngine.create(club.name, seed = club.name.hashCode())
