@@ -488,7 +488,7 @@ object ReactiveMatchEngine {
         val integrity = LiveMatchIntegrityAdapter.evaluate(typedCandidate, team, typedCandidate.matchRules)
         return if (integrity.requiresAbandonment) {
             val side = integrity.teamsBelowMinimum.first()
-            typedCandidate.copy(
+            val abandoned = typedCandidate.copy(
                 phase = "ABANDONED",
                 finished = true,
                 isStoppage = true,
@@ -497,6 +497,7 @@ object ReactiveMatchEngine {
                 events = typedCandidate.events + LiveMatchEvent(minute, "MATCH_ABANDONED",
                     "PARTIDA ABANDONADA: ${if (side == MatchTeamSide.MANAGED) team.clubName else match.opponent} ficou com menos de ${integrity.minimumPlayers} jogadores.")
             )
+            LiveMatchTypedEventBridge.apply(typedCandidate, abandoned, team)
         } else typedCandidate
     }
 
