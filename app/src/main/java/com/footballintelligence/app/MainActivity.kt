@@ -480,11 +480,31 @@ fun FootballIntelligenceApp() {
                                                         !it.played && it != fixture
                                                 }.map { ParallelFixtureEngine.start(it, matchReadyState) }
                                                 showRoundDetails = false
+                                                val previousLeg = if (fixture.competitionId == BrazilCupCareerEngine.competitionId && fixture.leg == 2) {
+                                                    matchReadyState.careerFixtures.firstOrNull {
+                                                        it.competitionId == BrazilCupCareerEngine.competitionId &&
+                                                            it.tieId == fixture.tieId && it.leg == 1 && it.played
+                                                    }
+                                                } else null
+                                                val aggregateClubGoals = previousLeg?.let {
+                                                    if (it.home == state.clubName) it.homeGoals ?: 0 else it.awayGoals ?: 0
+                                                } ?: 0
+                                                val aggregateOpponentGoals = previousLeg?.let {
+                                                    if (it.home == state.clubName) it.awayGoals ?: 0 else it.homeGoals ?: 0
+                                                } ?: 0
+                                                val knockoutMatch = when {
+                                                    fixture.competitionId == "cup" -> true
+                                                    fixture.competitionId == BrazilCupCareerEngine.competitionId ->
+                                                        fixture.round !in 5..8 || fixture.leg == 2
+                                                    else -> false
+                                                }
                                                 val startedMatch = ReactiveMatchEngine.start(
                                                     opponent, CareerSeasonEngine.opponentStrength(state, opponent), home,
                                                     seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue,
-                                                    knockout = fixture.competitionId == "cup" || fixture.competitionId == BrazilCupCareerEngine.competitionId,
-                                                    startingLineup = matchReadyState.startingLineup
+                                                    knockout = knockoutMatch,
+                                                    startingLineup = matchReadyState.startingLineup,
+                                                    aggregateClubGoals = aggregateClubGoals,
+                                                    aggregateOpponentGoals = aggregateOpponentGoals
                                                 ).copy(participants = matchReadyState.startingLineup)
                                                 pendingMatchState = matchReadyState
                                                 liveMatch = startedMatch
