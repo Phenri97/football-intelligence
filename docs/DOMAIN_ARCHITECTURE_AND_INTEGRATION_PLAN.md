@@ -127,6 +127,8 @@ Source, license, timestamp and confidence remain in internal provenance metadata
 
 The global database is a source for career creation, rosters, club identity and transfer discovery. Imported/community, official, estimated and simulated content must retain their provenance internally. The player experiences a coherent football world rather than a provenance dashboard.
 
+Club visual identity is also domain data: the imported primary/secondary colors, crest and home kit are resolved once from the selected database club and consumed by the application theme, match presentation, club profile and tactical pitch. Missing image files use graceful fallbacks; the interface must not replace an available crest with an initial-letter badge. Legacy imported database JSON without color metadata is versioned and prompts a one-time ZIP refresh.
+
 ## 9. UX and navigation contract
 
 - Primary navigation remains compact: Home, Squad, Tactics, Market, More.
@@ -221,3 +223,16 @@ No full build, CI pass, APK artifact or device QA is claimed in this document.
 - Tests added for imported global league schedules, global career fixture setup, both-team integrity counts, injured-player replacement, competition-specific substitution limits and save round-tripping.
 - The exact reviewed v26 ZIP is still not bundled under app/src/main/assets/: the connector can commit text blobs but cannot transfer the 31.5 MB local binary directly in this workflow. Manual ZIP import and persistent local storage remain functional. Do not claim automatic first-launch installation until that asset is actually packaged.
 - The live and batch simulation engines still have separate event generators. Full shared-generator/reducer unification remains an explicit architectural gate, not silently considered complete.
+
+
+## Implementation checkpoint — club identity and shared parallel events
+
+- The v26 importer now reads the club `colors` array, persists primary/secondary colors and writes an identity metadata version. Existing imported JSON without that version is detected and prompts the user to refresh the ZIP once.
+- The active club's dominant color now drives the Material theme's primary color and tinted dark surfaces; the secondary club color is used as the secondary accent.
+- Imported crest PNGs now render in the career selector, dashboard/header, club profile, live match, round scoreboard and rival/job club rows. Initials remain only as a fallback when the pack has no crest.
+- The tactical pitch uses the imported home-kit PNG for each player marker when available; the previous marker remains the fallback.
+- Added `SeededMatchEventGenerator`, a fixture-seeded event source that returns typed events with stable fixture-scoped IDs and deterministic participant selection.
+- `ParallelFixtureEngine` now sends its goal outcomes through `SeededMatchEventGenerator` and `MatchEventReducer`. The ledger and typed event history are persisted with the career save, fixing the previous omission of `parallelMatches` from save serialization.
+- Live and batch engines are still legacy generators and remain the next integration gates. No full cross-mode parity is claimed.
+- The v26 ZIP is still not bundled in the APK. A legacy install must re-import the same ZIP to refresh the new visual metadata.
+- CI #544 failed on source corruption introduced by an automated token replacement in MainActivity; the affected Kotlin `toString()` calls were restored. Visual identity and shared parallel-event changes are awaiting a new complete CI run.
