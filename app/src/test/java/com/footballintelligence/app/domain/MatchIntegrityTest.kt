@@ -97,3 +97,14 @@ class MatchIntegrityTest {
             rules
         )
     }
+
+
+    @Test
+    fun matchPhaseTransitionsRejectImpossibleLifecycleJumps() {
+        assertTrue(MatchPhaseTransitions.canTransition(MatchPhase.PRE_MATCH, MatchPhase.FIRST_HALF))
+        assertTrue(MatchPhaseTransitions.canTransition(MatchPhase.SECOND_HALF, MatchPhase.EXTRA_TIME_BREAK))
+        assertTrue(MatchPhaseTransitions.canTransition(MatchPhase.ABANDONED, MatchPhase.AWAITING_COMPETITION_DECISION))
+        assertFalse(MatchPhaseTransitions.canTransition(MatchPhase.FIRST_HALF, MatchPhase.POST_MATCH))
+        assertFalse(MatchPhaseTransitions.canTransition(MatchPhase.COMMITTED, MatchPhase.FIRST_HALF))
+        assertTrue(MatchPhaseTransitions.isTerminal(MatchPhase.COMMITTED))
+    }
