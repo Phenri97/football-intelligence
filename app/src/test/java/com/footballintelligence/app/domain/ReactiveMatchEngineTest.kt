@@ -335,11 +335,13 @@ class ReactiveMatchEngineTest {
         val initialLineup = squad.startingLineup
         val outgoing = initialLineup.first()
         val incoming = squad.players.first { it.name !in initialLineup && it.fitness >= 40 }
-        var match = ReactiveMatchEngine.start("Rival", 60.0, true, seed = 9876)
+        var match = ReactiveMatchEngine.start("Rival", 60.0, true, seed = 9876, startingLineup = initialLineup)
             .copy(participants = initialLineup)
         repeat(10) { match = ReactiveMatchEngine.advance(match, squad) }
-        val changedLineup = squad.copy(startingLineup = initialLineup.filterNot { it == outgoing } + incoming.name)
-        repeat(5) { match = ReactiveMatchEngine.advance(match, changedLineup) }
+        match = match.copy(isStoppage = false)
+        val request = ReactiveMatchEngine.requestSubstitution(match, squad, outgoing, incoming.name)
+        match = request.first.copy(isStoppage = true)
+        repeat(5) { match = ReactiveMatchEngine.advance(match, squad) }
 
         assertEquals(10, match.playerMinutes[outgoing])
         assertEquals(5, match.playerMinutes[incoming.name])
