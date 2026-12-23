@@ -542,7 +542,8 @@ fun FootballIntelligenceApp() {
                             Text("Escolha quem começa. Atletas lesionados, suspensos ou com condição abaixo de 40 não podem iniciar; vagas restantes são completadas automaticamente.", color = muted, fontSize = 12.sp)
                             Text("Titulares escolhidos: ${state.startingLineup.size.coerceAtMost(11)}/11", color = Color.White, fontWeight = FontWeight.Bold)
                             Text("ADERÊNCIA ATUAL À FORMAÇÃO: ${ReactiveMatchEngine.formationFitScore(state)}%", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                            Text("A escalação automática respeita as linhas do esquema selecionado e prioriza atletas aptos em cada setor.", color = muted, fontSize = 10.sp)
+                            Text("Toque nos atletas da lista para montar o time. A mesa mostra a distribuição real dos titulares no campo.", color = muted, fontSize = 10.sp)
+                            TacticalPitchBoard(state)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = {
                                     val best = LineupOptimizer.bestStartingEleven(state)
@@ -900,6 +901,7 @@ fun FootballIntelligenceApp() {
                             Text("PLANO DE JOGO", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text("As escolhas abaixo alteram a simulação: produção ofensiva, proteção defensiva, faltas e desgaste físico.", color = muted)
                             Text("Formação: ${state.formation}", color = Color.White, fontWeight = FontWeight.Bold)
+                            TacticalPitchBoard(state)
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach { shape ->
                                     if (state.formation == shape) Button(onClick = { state = state.copy(formation = shape) }) { Text(shape) }
@@ -1385,6 +1387,79 @@ fun FootballIntelligenceApp() {
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun TacticalPitchBoard(state: AlphaGameState) {
+    val starters = state.players.filter { it.name in state.startingLineup }
+    val lines = state.formation.split("-").mapNotNull { it.toIntOrNull() }.take(3)
+    val defenders = starters.filter { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.DEFENDER }.sortedByDescending { it.rating }
+    val midfielders = starters.filter { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.MIDFIELDER }.sortedByDescending { it.rating }
+    val attackers = starters.filter { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.ATTACKER }.sortedByDescending { it.rating }
+    val goalkeeper = starters.firstOrNull { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.GOALKEEPER }
+    val rows = listOf(
+        Triple("ATAQUE", lines.getOrNull(2) ?: 3, attackers),
+        Triple("MEIO-CAMPO", lines.getOrNull(1) ?: 3, midfielders),
+        Triple("DEFESA", lines.getOrNull(0) ?: 4, defenders)
+    )
+    Surface(
+        color = Color(0xFF174B32),
+        shape = MaterialTheme.shapes.large,
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF5C9B70)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text("MESA TÁTICA • ${state.formation}", color = Color(0xFFD8F3DF), fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x667FC697)))
+            TacticalPlayerMarker(goalkeeper, "GOL")
+            rows.forEach { (label, slots, players) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(label, color = Color(0xFFB7DCC2), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        repeat(slots.coerceIn(1, 5)) { index ->
+                            TacticalPlayerMarker(players.getOrNull(index), when (label) {
+                                "ATAQUE" -> "ATA"; "MEIO-CAMPO" -> "MEI"; else -> "DEF"
+                            })
+                        }
+                    }
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x667FC697)))
+            Text("TITULARES NO CAMPO: ${starters.size}/11", color = if (starters.size == 11) Color(0xFFB8F2C7) else Color(0xFFFFD58A), fontWeight = FontWeight.Black, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun TacticalPlayerMarker(player: Player?, role: String) {
+    Column(
+        modifier = Modifier.widthIn(min = 48.dp, max = 76.dp).padding(horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Surface(
+            color = if (player == null) Color(0xFF315C43) else Color(0xFFE7F4E9),
+            shape = MaterialTheme.shapes.medium,
+            border = androidx.compose.foundation.BorderStroke(1.dp, if (player == null) Color(0xFF8AB99A) else Color(0xFFB7E5C2)),
+            modifier = Modifier.size(34.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(if (player == null) "+" else player.position, color = if (player == null) Color.White else Color(0xFF174B32), fontSize = 10.sp, fontWeight = FontWeight.Black)
+            }
+        }
+        Text(
+            player?.name?.substringBefore(" ") ?: "VAGA",
+            color = Color.White,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+        Text(if (player == null) role else "OVR ${player.rating}", color = Color(0xFFB7DCC2), fontSize = 7.sp)
     }
 }
 
