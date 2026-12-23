@@ -2,11 +2,38 @@ package com.footballintelligence.app.domain
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReactiveMatchEngineTest {
     private fun team() = AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Teste")
+
+    @Test
+    fun exhaustedSubstitutionWindowsRejectNewStoppageButAllowSameWindowBatch() {
+        val state = team()
+        val players = state.players
+        val lineup = players.take(11).map { it.name }
+        val bench = players.drop(11).take(3)
+        val atLimit = LiveMatchState(
+            opponent = "Rival",
+            opponentStrength = 60.0,
+            home = true,
+            minute = 70,
+            phase = "SECOND_HALF",
+            activeLineup = lineup,
+            substitutionWindowsUsed = 3,
+            lastSubstitutionWindowMinute = 65
+        )
+        val rejected = ReactiveMatchEngine.requestSubstitution(atLimit.copy(isStoppage = true), state, lineup[0], bench[0].name)
+        assertSame(atLimit.copy(isStoppage = true), rejected.first)
+        assertTrue(rejected.second.contains("janelas"))
+
+        val sameWindow = atLimit.copy(isStoppage = true, lastSubstitutionWindowMinute = 70)
+        val accepted = ReactiveMatchEngine.requestSubstitution(sameWindow, state, lineup[0], bench[0].name)
+        assertEquals(4, accepted.first.substitutionWindowsUsed)
+        assertTrue(accepted.second.contains("Substituição realizada"))
+    }
 
     @Test
     fun matchEventAlertHeadlinesAreClubRelativeRegardlessOfVenue() {
