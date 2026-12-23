@@ -1132,7 +1132,11 @@ fun FootballIntelligenceApp() {
                             Text("AGENDA • TEMPORADA ${state.seasonYear}", color = green, fontWeight = FontWeight.Black)
                             Text("Rodada atual: ${state.seasonWeek}", color = muted)
                             Text("Partidas concluídas: ${state.careerFixtures.count { it.played }} de ${state.careerFixtures.size}", color = Color.White)
-                            Text("Divisão atual: Série ${state.careerDivision}", color = green, fontWeight = FontWeight.Bold)
+                            Text(
+                                if (state.careerDivision.startsWith("GLOBAL-")) "Liga nacional simulada • ${state.careerDivision.removePrefix("GLOBAL-").removeSuffix("-SIMULATED")}"
+                                else "Divisão atual: Série ${state.careerDivision}",
+                                color = green, fontWeight = FontWeight.Bold
+                            )
                             if (CareerSeasonEngine.isSeasonComplete(state)) {
                                 Button(onClick = {
                                     val result = CareerSeasonEngine.finishSeason(state)
