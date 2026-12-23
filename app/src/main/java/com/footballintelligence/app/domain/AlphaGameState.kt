@@ -90,6 +90,7 @@ data class AlphaGameState(
 ) {
     /** Advances contract and loan clocks only when the career calendar advances. */
     fun advanceCalendarWeeks(weeks: Int): AlphaGameState {
+        if (activeMatch != null) return this
         if (weeks <= 0) return this
         val nextCareerDay = careerDay + weeks * 7
         val monthsElapsed = (nextCareerDay / 30) - (careerDay / 30)
@@ -233,6 +234,7 @@ data class AlphaGameState(
     }
     val goalDifference get() = goalsFor - goalsAgainst
     fun upgradeFacility(facility: String): Pair<AlphaGameState, String> {
+        if (activeMatch != null) return this to "Melhorias estruturais ficam disponíveis após a partida."
         val current = when (facility) {
             "training" -> trainingCenterLevel
             "academy" -> academyLevel
@@ -261,6 +263,7 @@ data class AlphaGameState(
     fun cashLabel() = "R$ " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(cash)
     fun withImportedData(fixtures: List<ImportedFixture>, competitions: List<String>, updatedAt: String) = copy(importedFixtures = fixtures, importedCompetitions = competitions, dataUpdatedAt = updatedAt)
     fun createYouth(): Pair<AlphaGameState, String> {
+        if (activeMatch != null) return this to "A gestão da base fica disponível após a partida."
         if (youth.size >= 8) return this to "Categorias de base cheias. Promova ou dispense um atleta antes de buscar outro."
         val scoutingFee = 75_000L
         if (cash < scoutingFee) return this to "Saldo insuficiente para observar um novo jovem. Custo: R$ ${scoutingFee / 1000} mil."
@@ -292,6 +295,7 @@ data class AlphaGameState(
     }
 
     fun releaseYouth(playerName: String): Pair<AlphaGameState, String> {
+        if (activeMatch != null) return this to "A gestão da base fica disponível após a partida."
         val prospect = youth.firstOrNull { it.name == playerName }
             ?: return this to "Jovem não encontrado na base."
         val message = "${prospect.name} deixou as categorias de base."
@@ -302,6 +306,7 @@ data class AlphaGameState(
     }
 
     fun promoteYouth(playerName: String): Pair<AlphaGameState, String> {
+        if (activeMatch != null) return this to "A gestão da base fica disponível após a partida."
         val prospect = youth.firstOrNull { it.name == playerName } ?: return this to "Jovem não encontrado na base."
         if (prospect.age < 16) return this to "O atleta ainda não tem idade para assinar contrato profissional. A promoção é permitida a partir dos 16 anos."
         if (players.size >= 30) return this to "Elenco principal cheio. Libere uma vaga antes da promoção."
