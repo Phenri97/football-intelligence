@@ -127,6 +127,19 @@ class GameStateStoreTest {
     }
 
     @Test
+    fun legacyActiveMatchReceivesSafeOpponentLineupAndDefaultRules() {
+        val restored = GameStateStore.decode(
+            """{"clubName":"Legacy FC","cash":12345,"players":[],"youth":[],"activeMatch":{"opponent":"Old Rival","minute":20,"home":true}}"""
+        )
+        val match = restored.activeMatch!!
+        assertEquals(11, match.opponentLineup.size)
+        assertEquals(5, match.matchRules.regulationSubstitutions)
+        assertEquals(3, match.matchRules.regulationSubstitutionWindows)
+        assertEquals(7, match.matchRules.minimumPlayers)
+        assertFalse(match.abandonmentPending)
+    }
+
+    @Test
     fun missingPrimarySaveCanRecoverFromBackup() {
         val result = SaveRecovery.recover(null, "valid-backup") { raw ->
             if (raw == "valid-backup") "recovered career" else null
