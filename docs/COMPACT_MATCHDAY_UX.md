@@ -41,3 +41,11 @@ Make the phone screen feel like a football control room: show the most decision-
 - Menu destinations use recognizable domain icons, reducing repeated explanatory copy and improving scan speed.
 - The compact action strip is a set of direct navigation actions, not a horizontal carousel; all four actions remain visible on the phone width.
 - This pass is a structural density improvement, not a claim of completed visual QA. Small-screen, large-font, landscape and screen-reader checks remain required.
+## Match event alerts — beta iteration
+
+- Added a compact, dismissible in-match alert for goals, dismissals, injuries, substitutions, yellow cards, penalty shootouts and major chances.
+- The alert distinguishes home and away events using the managed club's home/away status, so a goal or dismissal is not attributed to the wrong side when playing away.
+- The alert offers a one-tap shortcut to the tactical pause while the match remains active; normal match flow and the existing event log remain available.
+- Formation and tactical-approach changes surface immediate feedback in the same compact alert surface.
+- Restored matches initialize the last-seen event key from saved history to avoid replaying an old alert after app relaunch.
+- Automated CI covers compilation and career simulation tests; hands-on visual QA on narrow Android screens and accessibility sizes remains outstanding.
