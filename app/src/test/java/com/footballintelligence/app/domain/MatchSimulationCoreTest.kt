@@ -19,6 +19,59 @@ class MatchSimulationCoreTest {
     )
 
     @Test
+    fun seededGeneratorProducesTheSameEventForTheSameFixtureTick() {
+        val profile = MatchEventGenerationProfile(homeGoalProbability = 1.0)
+
+        val first = SeededMatchEventGenerator.generate(
+            input, MatchLedgerState.initial(input), 12, MatchPeriod.FIRST_HALF, profile
+        )
+        val replay = SeededMatchEventGenerator.generate(
+            input, MatchLedgerState.initial(input), 12, MatchPeriod.FIRST_HALF, profile
+        )
+
+        assertEquals(first, replay)
+        assertEquals("fixture-1:1", first?.eventId)
+        assertEquals(MatchEventType.GOAL, first?.type)
+        assertEquals(MatchSide.HOME, first?.side)
+        assertEquals("home-9", first?.participantId)
+    }
+
+    @Test
+    fun generatedTypedEventCanBeAppliedByTheSharedReducer() {
+        val profile = MatchEventGenerationProfile(awayGoalProbability = 1.0)
+        val event = SeededMatchEventGenerator.generate(
+            input, MatchLedgerState.initial(input), 29, MatchPeriod.FIRST_HALF, profile
+        ) ?: error("A probability of one must produce an event")
+
+        val result = MatchEventReducer.reduce(MatchLedgerState.initial(input), event, input)
+
+        assertTrue(result is MatchEventReduction.Applied)
+        assertEquals(1, (result as MatchEventReduction.Applied).state.awayGoals)
+    }
+
+    @Test
+    fun generatorDoesNotEmitPlayerEventsWithoutAnEligibleActor() {
+        val noActiveHome = MatchLedgerState.initial(input).copy(
+            activeParticipantIds = setOf("away-4")
+        )
+        val event = SeededMatchEventGenerator.generate(
+            input, noActiveHome, 12, MatchPeriod.FIRST_HALF,
+            MatchEventGenerationProfile(homeGoalProbability = 1.0)
+        )
+
+        assertEquals(null, event)
+    }
+
+    @Test
+    fun generatorRejectsImpossibleProbabilityProfiles() {
+        val invalid = runCatching {
+            MatchEventGenerationProfile(homeGoalProbability = 0.8, awayGoalProbability = 0.4)
+        }
+
+        assertTrue(invalid.isFailure)
+    }
+
+    @Test
     fun reducerReplaysScoreAndDisciplineFromTypedLedger() {
         val events = listOf(
             MatchEvent("e1", 1, 12, MatchPeriod.FIRST_HALF, MatchEventType.GOAL, MatchSide.HOME, "home-9"),
