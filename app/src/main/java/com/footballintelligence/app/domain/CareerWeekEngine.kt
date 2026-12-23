@@ -3,6 +3,7 @@ package com.footballintelligence.app.domain
 /** Coordinates world systems that must advance together with the career calendar. */
 object CareerWeekEngine {
     fun advance(state: AlphaGameState, weeks: Int): AlphaGameState {
+        if (state.activeMatch != null) return state
         if (weeks <= 0) return state
         var updated = state
         repeat(weeks) {
