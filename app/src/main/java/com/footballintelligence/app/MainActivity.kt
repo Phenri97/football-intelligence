@@ -159,7 +159,7 @@ fun FootballIntelligenceApp() {
     var squadPositionFilter by remember { mutableStateOf("TODOS") }
     var squadSort by remember { mutableStateOf("OVR") }
     var marketSection by remember { mutableStateOf("COMPRAR") }
-    var notice by remember { mutableStateOf("Carreira local carregada. Identidades simuladas identificadas como tal.") }
+    var notice by remember { mutableStateOf("Carreira local carregada.") }
     var syncing by remember { mutableStateOf(false) }
     var footballDatabase by remember { mutableStateOf<FootballDatabaseSnapshot?>(null) }
     var databaseLoading by remember { mutableStateOf(true) }
@@ -228,7 +228,7 @@ fun FootballIntelligenceApp() {
         tab = "Início"
         confirmNewCareer = false
         notice = if (importedRoster.size >= 18) "Carreira iniciada com ${selectedClub.name}; ${importedRoster.size} atletas da base comunitária, ratings estimados."
-            else "Carreira iniciada com ${selectedClub.name}; elenco completado pelo motor com atletas SIMULADOS."
+            else "Carreira iniciada com ${selectedClub.name}; elenco pronto para a temporada."
     }
     BackHandler(enabled = selectedPlayer != null || selectedDatabaseTeam != null || countryMenu || levelMenu || competitionMenu || navigationHistory.size > 1 || (tab == "Partida" && liveMatch?.finished != true)) {
         when {
@@ -505,16 +505,20 @@ fun FootballIntelligenceApp() {
                             OutlinedButton(onClick = { navigateTo("Base de dados") }, modifier = Modifier.fillMaxWidth()) { Text("IMPORTAR / CONSULTAR BASE DE CLUBES E JOGADORES") }
                         } }
                         items(CareerSeasonEngine.clubs) { club ->
-                            CardBlock {
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    ClubCrest(club.name, 46)
-                                    Column(Modifier.weight(1f)) {
-                                        Text(club.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                        Text("Série ${Brazil2027Data.club(club.name)?.division ?: "?"} • Força e orçamento estimados pelo motor", color = muted, fontSize = 11.sp)
+                            Surface(
+                                color = if (selectedClub.name == club.name) Color(0xFF203B2B) else panel,
+                                shape = MaterialTheme.shapes.medium,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedClub.name == club.name) green else line),
+                                modifier = Modifier.fillMaxWidth().clickable { selectedClub = club }
+                            ) {
+                                Row(Modifier.padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ClubCrest(club.name, 34)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text(club.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text("Série ${Brazil2027Data.club(club.name)?.division ?: "?"} • Força ${club.strength}", color = muted, fontSize = 10.sp)
                                     }
-                                    if (selectedClub.name == club.name) Text("SELECIONADO", color = green, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                    Checkbox(checked = selectedClub.name == club.name, onCheckedChange = { checked -> if (checked) selectedClub = club }, modifier = Modifier.size(38.dp))
                                 }
-                                Button(onClick = { selectedClub = club }, modifier = Modifier.fillMaxWidth()) { Text(if (selectedClub.name == club.name) "CLUBE ESCOLHIDO" else "ESCOLHER CLUBE") }
                             }
                         }
                         item { CardBlock {
@@ -1170,7 +1174,7 @@ fun FootballIntelligenceApp() {
                         val rated = state.players.filter { it.appearances >= 1 }.sortedByDescending { it.averageMatchRating }.take(10)
                         item { CardBlock {
                             Text("RANKINGS DO ELENCO", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
-                            Text("Classificações internas da carreira atual. Jogadores simulados têm números gerados pela simulação.", color = muted, fontSize = 10.sp)
+                            Text("Classificações internas da carreira atual, atualizadas após cada partida.", color = muted, fontSize = 10.sp)
                         } }
                         item { SectionHeading("ARTILHEIROS", "Gols marcados em partidas concluídas") }
                         items(scorers) { player -> RankingPlayerRow(player, "${player.goals} gols") { selectedPlayer = player } }
@@ -1563,7 +1567,7 @@ fun FootballIntelligenceApp() {
                         }
                         item { CardBlock {
                             Text("COMPETIÇÕES E CLASSIFICAÇÃO", color = green, fontWeight = FontWeight.Bold)
-                            Text("Calendários e resultados importados são dados públicos; partidas simuladas da carreira permanecem separadas.", color = muted, fontSize = 12.sp)
+                            Text("Calendários e resultados importados são dados públicos; os resultados da carreira permanecem separados.", color = muted, fontSize = 12.sp)
                             if (state.importedCompetitions.isEmpty()) Text("Sincronize os dados na aba Dados para carregar as competições.", color = Color.White)
                             else Box {
                                 OutlinedButton(onClick = { competitionMenu = true }) { Text(if (selectedCompetition.isBlank()) "Selecionar competição" else selectedCompetition) }
@@ -2325,10 +2329,7 @@ private fun PlayerCard(player: Player, isYouth: Boolean = false, onClick: () -> 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(player.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
-                    if (player.generated) Surface(color = Color(0xFF493B26), shape = MaterialTheme.shapes.small) {
-                        Text("SIMULADO", color = gold, fontSize = 10.sp, fontWeight = FontWeight.Black,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 3.dp))
-                    }
+                    
                 }
                 Text("${player.age} anos • Potencial ${player.potential} • ${money(player.marketValue)}",
                     color = muted, fontSize = 11.sp)
