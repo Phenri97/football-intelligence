@@ -169,3 +169,12 @@ The project is not considered finished until:
 - Android CI now interrupts a Gradle test or APK build command after 9 minutes and retries that task up to three times only for timeout exit code 124. Non-timeout failures are surfaced immediately.
 - The build job has a 35-minute overall ceiling. This is bounded recovery for Gradle tasks, not an always-on watchdog for every GitHub infrastructure step or for assistant work between chat turns.
 - Validation for this workflow and alert-label update is running on the current beta PR head.
+
+## Seven-persona structural review — grouped beta package
+
+- Added `docs/SEVEN_PERSONA_PRODUCT_AUDIT.md` with seven role-based reviews, critical findings, implemented changes, remaining audit backlog, and validation policy.
+- Career-only operations (retirement, sale, renewal, recruitment, loan signing, transfer-bid decisions, youth administration, facility upgrades, and calendar advancement) are now blocked or deferred while a live match is active. Player-profile sale/retirement controls and incoming-bid popups are hidden until the match ends.
+- The tactical board now uses the shared formation model; 4-2-3-1 is rendered as 4 defenders, 5 midfielders and 1 striker rather than dropping the final line. It renders explicit ordered slots, OVR/strength and energy, drag-and-drop and tap-to-swap, and click-to-replace from the squad list. Live replacements use the existing legal substitution engine.
+- Home and post-match views now share a structured, compact match-report panel instead of displaying the raw report string in two unrelated layouts.
+- Substitution menus show OVR and energy to improve selection context.
+- Automated regression coverage was added for career-action isolation and formation slot counts. This package is intentionally batched; CI/build and manual Android UX validation remain pending until the package is complete.
