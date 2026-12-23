@@ -158,6 +158,46 @@ object MatchDisciplineEngine {
     }
 }
 
+
+/** Adapter that evaluates the real live-match state without changing legacy save identity. */
+object LiveMatchIntegrityAdapter {
+    fun evaluate(
+        match: LiveMatchState,
+        team: AlphaGameState,
+        rules: CompetitionMatchRules = CompetitionMatchRules()
+    ): MatchIntegritySnapshot {
+        val managedLineup = match.activeLineup.ifEmpty { team.startingLineup }.toSet()
+        val managedDismissed = match.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
+        val managedInjured = match.events.filter { it.kind == "INJURY" }.mapNotNull { it.playerName }.toSet()
+        val managedYellow = match.events.filter { it.kind == "YELLOW_HOME" }.mapNotNull { it.playerName }
+            .groupingBy { it }.eachCount()
+        val managed = team.players.map { player ->
+            val status = when {
+                player.name in managedDismissed -> MatchParticipation.DISMISSED
+                player.name in managedInjured -> MatchParticipation.INJURED_UNABLE_TO_CONTINUE
+                player.name in match.substitutedOutNames -> MatchParticipation.SUBSTITUTED
+                player.name in managedLineup -> MatchParticipation.ON_FIELD
+                else -> MatchParticipation.NOT_ENTERED
+            }
+            MatchParticipantState("managed:${player.name}", MatchTeamSide.MANAGED, status,
+                yellowCards = managedYellow[player.name] ?: 0,
+                straightRed = match.events.any { it.kind == "RED_HOME" && it.playerName == player.name &&
+                    !it.description.contains("Segundo amarelo", true) })
+        }
+        val opponentInjured = match.events.filter { it.kind == "INJURY_AWAY" }.mapNotNull { it.playerName }.toSet()
+        val opponent = match.opponentLineup.distinct().map { name ->
+            val status = when {
+                name in match.opponentDismissedNames -> MatchParticipation.DISMISSED
+                name in opponentInjured -> MatchParticipation.INJURED_UNABLE_TO_CONTINUE
+                else -> MatchParticipation.ON_FIELD
+            }
+            MatchParticipantState("opponent:$name", MatchTeamSide.OPPONENT, status,
+                yellowCards = match.opponentYellowCards[name] ?: 0)
+        }
+        return MatchIntegrityEvaluator.evaluate(managed + opponent, rules)
+    }
+}
+
 /**
  * Shoot-out order: all currently eligible players must take one kick before any player repeats.
  * Equalising the two teams' eligible numbers is a separate pre-shootout operation governed by Law 10.
