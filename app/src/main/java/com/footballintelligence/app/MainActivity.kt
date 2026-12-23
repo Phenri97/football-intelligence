@@ -211,6 +211,21 @@ fun FootballIntelligenceApp() {
     }
     var managerDraft by remember { mutableStateOf("Treinador da casa") }
     var selectedClub by remember { mutableStateOf(CareerSeasonEngine.clubs.first()) }
+    var careerClubSearch by remember { mutableStateOf("") }
+    val careerClubOptions = remember(footballDatabase) {
+        val imported = footballDatabase?.teams.orEmpty().map { team ->
+            val brazilian = CareerSeasonEngine.clubs.firstOrNull {
+                canonicalClubKey(it.name) == canonicalClubKey(team.name)
+            }
+            val strength = brazilian?.strength ?: (42 + team.reputation * 7 +
+                (26 - team.level).coerceIn(1, 25) / 4).coerceIn(40, 88)
+            ClubOption(team.name, strength,
+                brazilian?.budget ?: (strength.toLong() * strength * 4_000L).coerceAtLeast(750_000L),
+                team.capacity.takeIf { it > 0 } ?: brazilian?.stadium ?: 8_000)
+        }
+        (CareerSeasonEngine.clubs + imported).distinctBy { canonicalClubKey(it.name) }
+            .sortedBy { it.name.lowercase() }
+    }
     val restoredActiveMatch = remember {
         state.activeMatch?.let { saved ->
             if (saved.periodMinute == 0 && saved.minute > 0 && saved.phase == "FIRST_HALF") {
@@ -258,7 +273,15 @@ fun FootballIntelligenceApp() {
         val careerClub = selectedClub.copy(
             stadium = importedTeam?.capacity?.takeIf { it > 0 } ?: selectedClub.stadium
         )
-        state = state.startNewCareer(careerClub, managerDraft, importedRoster, importedRivals)
+        val globalLeagueTeams = if (importedTeam != null && !importedTeam.country.equals("BRA", true)) {
+            footballDatabase?.teams.orEmpty()
+                .filter { it.country == importedTeam.country && it.level == importedTeam.level }
+                .map { it.name }.distinct()
+        } else emptyList()
+        val divisionLabel = importedTeam?.takeIf { !it.country.equals("BRA", true) }
+            ?.let { "GLOBAL-${it.country}-${it.level}" }
+        state = state.startNewCareer(careerClub, managerDraft, importedRoster, importedRivals,
+            importedLeagueTeams = globalLeagueTeams, careerDivisionOverride = divisionLabel)
         navigationHistory = listOf("Início")
         tab = "Início"
         confirmNewCareer = false
@@ -537,9 +560,17 @@ fun FootballIntelligenceApp() {
                             Text("NOVA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
                             Text("Escolha entre clubes participantes do futebol brasileiro de 2027. Força, orçamento e atletas gerados pelo motor são estimativas de jogo; não são avaliações ou dados financeiros oficiais.", color = muted, fontSize = 12.sp)
                             OutlinedTextField(value = managerDraft, onValueChange = { managerDraft = it }, label = { Text("Nome do treinador") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedButton(onClick = { navigateTo("Base de dados") }, modifier = Modifier.fillMaxWidth()) { Text("IMPORTAR / CONSULTAR BASE DE CLUBES E JOGADORES") }
+                            OutlinedButton(onClick = { navigateTo("Base de dados") }, modifier = Modifier.fillMaxWidth()) { Text("CONSULTAR BASE GLOBAL DE CLUBES E JOGADORES") }
+                            OutlinedTextField(value = careerClubSearch, onValueChange = { careerClubSearch = it },
+                                label = { Text("Buscar clube ou país") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            Text("${careerClubOptions.size} clubes disponíveis no catálogo local", color = muted, fontSize = 10.sp)
                         } }
-                        items(CareerSeasonEngine.clubs) { club ->
+                        items(careerClubOptions.filter { club ->
+                            careerClubSearch.isBlank() ||
+                                club.name.contains(careerClubSearch, true) ||
+                                (footballDatabase?.teams?.firstOrNull { canonicalClubKey(it.name) == canonicalClubKey(club.name) }
+                                    ?.country?.contains(careerClubSearch, true) == true)
+                        }) { club ->
                             Surface(
                                 color = if (selectedClub.name == club.name) Color(0xFF203B2B) else panel,
                                 shape = MaterialTheme.shapes.medium,
@@ -550,7 +581,12 @@ fun FootballIntelligenceApp() {
                                     ClubCrest(club.name, 34)
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                         Text(club.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                        Text("Série ${Brazil2027Data.club(club.name)?.division ?: "?"} • Força ${club.strength}", color = muted, fontSize = 10.sp)
+                                        val databaseClub = footballDatabase?.teams?.firstOrNull {
+                                            canonicalClubKey(it.name) == canonicalClubKey(club.name)
+                                        }
+                                        val divisionText = Brazil2027Data.club(club.name)?.division?.let { "Série $it" }
+                                            ?: databaseClub?.let { "${it.country} • Nível ${it.level}" } ?: "Catálogo carreira"
+                                        Text("$divisionText • Força ${club.strength}", color = muted, fontSize = 10.sp)
                                     }
                                     Checkbox(checked = selectedClub.name == club.name, onCheckedChange = { checked -> if (checked) selectedClub = club }, modifier = Modifier.size(38.dp))
                                 }
