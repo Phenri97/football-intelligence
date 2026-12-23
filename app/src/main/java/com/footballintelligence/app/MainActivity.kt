@@ -978,6 +978,7 @@ fun FootballIntelligenceApp() {
                         items(state.careerFixtures.filter { it.competitionId == state.activeCompetitionId }.sortedBy { it.matchDay }) { fixture ->
                             Text("Rodada ${fixture.matchDay} • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}" + (fixture.winnerOnPenalties?.let { " • Pênaltis: $it" } ?: ""), color = Color.White, fontSize = 11.sp)
                         }
+                        item { CardBlock {
                             Text("COMPETIÇÕES E CLASSIFICAÇÃO", color = green, fontWeight = FontWeight.Bold)
                             Text("Calendários e resultados importados são dados públicos; partidas simuladas da carreira permanecem separadas.", color = muted, fontSize = 12.sp)
                             if (state.importedCompetitions.isEmpty()) Text("Sincronize os dados na aba Dados para carregar as competições.", color = Color.White)
