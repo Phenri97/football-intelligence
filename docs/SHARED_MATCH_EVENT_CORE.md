@@ -11,10 +11,12 @@
 - `MatchEvent`: typed event envelope with stable event ID, monotonic sequence, minute, period, side, actor and related participant.
 - `MatchLedgerState`: replay projection for score, cautions, dismissals, injuries, substitutions, event chronology and abandonment.
 - `MatchEventReducer`: pure reducer with sequence/minute validation, participant/side validation, idempotent duplicate handling and replay support.
+- `SeededMatchEventGenerator`: deterministic, mode-independent event selection from a fixture seed, tick, active participants and probability profile. Event IDs and sequence are fixture-scoped.
 - The ledger initializes active participants from the immutable starter snapshot; dismissals and injuries remove players from active participation, and substitutions atomically replace the outgoing participant with an eligible incoming participant.
 - Discipline hardening: a second-yellow event requires exactly one prior caution; two ordinary yellow events also dismiss the player. Participant events require an explicit side, and penalty outcomes require a kicker.
 - Substitution rules are enforced in the ledger: total changes, distinct substitution windows, half-time windows, configured extra-time allowance and return-substitution eligibility.
-- Unit tests cover replay, score/discipline projection, duplicate idempotency, sequence and minute rejection, side mismatch, penalty validation, injury replacement, substitution limits/windows, extra-time allowance and return-substitution rules.
+- Unit tests cover replay, score/discipline projection, duplicate idempotency, sequence and minute rejection, side mismatch, penalty validation, injury replacement, substitution limits/windows, extra-time allowance, return-substitution rules and deterministic event generation.
+- Parallel rival fixtures now generate their goal events through the shared typed generator/reducer. Their typed event history and ledger projection are persisted and restored through the career save.
 
 ## Important boundary
 
@@ -22,12 +24,10 @@ This is a **domain foundation, not yet the shared match engine**. Existing `Matc
 
 ## Next integration slices
 
-1. Add a seeded, fixture-scoped event source that produces typed events from the same immutable input.
-2. Adapt the live minute loop to consume and reduce a bounded event batch while preserving current stoppage/phase UX.
-3. Adapt fast simulation to consume the same source and reducer, then project career/player/report effects once.
-4. Route parallel fixtures through the same source/reducer and persist seed + ledger cursor.
-5. Add same-seed live/fast/parallel parity, restore/replay, and idempotent finalization tests.
-6. Migrate legacy string events and saves additively; do not discard existing history.
+1. Adapt the live minute loop to consume and reduce a bounded event batch while preserving current stoppage/phase UX.
+2. Adapt fast simulation to consume the same source and reducer, then project career/player/report effects once.
+3. Add same-seed live/fast/parallel parity, restore/replay, and idempotent finalization tests.
+4. Migrate legacy string events and saves additively; do not discard existing history.
 
 ## Acceptance constraints
 
