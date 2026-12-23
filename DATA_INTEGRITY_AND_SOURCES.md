@@ -84,12 +84,12 @@ A base manual v27 acrescenta metadados de divisão nacional para clubes brasilei
 - Quando um atleta confirmado não existe na base, permitir uma inclusão de identidade/posição/idade com atributos neutros provisórios, documentando explicitamente que overall/potencial/traços não são dados oficiais.
 
 ### Atualizações aplicadas
-- Eduardo (37) e Carlos Eduardo (30): Mirassol para Novorizontino.
+- Eduardo (37), Carlos Eduardo (30) e Neto Moura (30): Mirassol para Novorizontino.
 - André Luis (32): Mirassol para Vila Nova.
 - Lucas Rian (26): São Bernardo para Náutico.
 - Enzo Bizzotto (23, meio-campista) incluído no Náutico e Emerson Vagalume (27, meio-campista) incluído no Guarani com atributos neutros provisórios.
 - Sávio já estava no Santa Cruz na v26 e não foi duplicado.
-- Fernandinho, Thiaguinho e Lucas Barbosa permanecem pendentes por divergência de identidade/origem ou ausência de oficialização no corte.
+- Fernandinho, Thiaguinho, Marco Antônio e Lucas Barbosa permanecem pendentes por divergência de identidade/origem ou ausência de oficialização no corte.
 
 ### Ranking e divisões brasileiras
 - CBF RNC 2027: guardar posição e pontos como indicador de desempenho histórico do clube. Não converter automaticamente pontos RNC em overall de jogador ou força de elenco.
