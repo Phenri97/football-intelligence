@@ -595,7 +595,13 @@ class ReactiveMatchEngineTest {
         val result = (1..10).fold(initial) { match, _ -> ReactiveMatchEngine.advance(match, squad) }
 
         assertEquals(11, result.playerMinutes.size)
-        assertTrue(squad.startingLineup.all { result.playerMinutes[it] == 10 })
+        val interruptedPlayers = result.events
+            .filter { it.kind == "INJURY" || it.kind == "RED_HOME" }
+            .mapNotNull { it.playerName }
+            .toSet()
+        val uninterruptedPlayers = squad.startingLineup - interruptedPlayers
+        assertTrue(uninterruptedPlayers.all { result.playerMinutes[it] == 10 })
+        assertTrue(interruptedPlayers.all { (result.playerMinutes[it] ?: 0) in 1..10 })
     }
 
     @Test
