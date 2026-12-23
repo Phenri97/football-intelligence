@@ -44,6 +44,29 @@ object ReactiveMatchEngine {
         }
     }
 
+    fun tacticalAttackModifier(approach: String): Double = when (approach) {
+        "Ofensiva" -> 5.0
+        "Defensiva" -> -4.0
+        "Contra-ataque" -> 1.5
+        else -> 0.0
+    }
+
+    /** Risk transferred to the opponent's chances by the managed club's tactical posture. */
+    fun tacticalRiskModifier(approach: String): Double = when (approach) {
+        "Ofensiva" -> 0.006
+        "Defensiva" -> -0.006
+        "Contra-ataque" -> -0.002
+        else -> 0.0
+    }
+
+    private fun normalizedPositionGroup(position: String): String = when (position.uppercase()) {
+        "GOL", "GK", "GOALKEEPER" -> "GOL"
+        "ZAG", "LE", "LD", "LAT", "DEF", "ZAGUEIRO", "CB", "LB", "RB", "DEFENDER" -> "DEF"
+        "VOL", "MC", "MEI", "MID", "DM", "CM", "AM", "MF", "MIDFIELDER" -> "MID"
+        "PE", "PD", "ATA", "ATT", "ST", "FW", "LW", "RW", "FORWARD", "WINGER" -> "ATT"
+        else -> "ATT"
+    }
+
     fun injuryRisk(team: AlphaGameState): Double =
         ((0.004 + team.pressingIntensity / 10_000.0) /
             (1.0 + team.medicalCenterLevel * 0.18) /
@@ -58,10 +81,10 @@ object ReactiveMatchEngine {
         if (lines.size < 3 || lines.any { it <= 0 }) return 100
         val available = team.players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
         val starters = available.filter { it.name in team.startingLineup }.ifEmpty { available.take(11) }.take(11)
-        val goalkeepers = starters.count { it.position == "GOL" }
-        val defenders = starters.count { it.position in listOf("ZAG", "LE", "LD") }
-        val midfielders = starters.count { it.position in listOf("VOL", "MC", "MEI") }
-        val forwards = starters.count { it.position in listOf("PE", "PD", "ATA") }
+        val goalkeepers = starters.count { normalizedPositionGroup(it.position) == "GOL" }
+        val defenders = starters.count { normalizedPositionGroup(it.position) == "DEF" }
+        val midfielders = starters.count { normalizedPositionGroup(it.position) == "MID" }
+        val forwards = starters.count { normalizedPositionGroup(it.position) == "ATT" }
         val expectedDefenders = lines.first()
         val expectedForwards = lines.last()
         val expectedMidfielders = lines.drop(1).dropLast(1).sum()
@@ -90,19 +113,15 @@ object ReactiveMatchEngine {
         val attackPool = starters.filter { it.position in listOf("PE", "PD", "ATA", "MEI") }.ifEmpty { starters }
         val averageRating = starters.map { it.rating * (0.7 + it.fitness / 330.0) }.average().takeIf { it.isFinite() } ?: 55.0
         val homeAdvantage = if (match.home) 2.8 else 0.0
-        val tacticalAttack = when (team.tacticalApproach) {
-            "Ofensiva" -> 5.0
-            "Defensiva" -> -4.0
-            "Contra-ataque" -> 1.5
-            else -> 0.0
-        }
+        val tacticalAttack = tacticalAttackModifier(team.tacticalApproach)
+        val tacticalRisk = tacticalRiskModifier(team.tacticalApproach)
         val pressingRisk = (team.pressingIntensity - 50) / 100.0
         val formationPenalty = (100 - formationFitScore(team)) / 10.0
         val attackEdge = averageRating + homeAdvantage + tacticalAttack - formationPenalty -
             match.opponentStrength + redCardAttackEdge(match)
         val goalChance = (0.018 + attackEdge / 1800.0 + pressingRisk * 0.012).coerceIn(0.006, 0.075)
         val opponentChance = (0.021 - attackEdge / 2200.0 + pressingRisk * 0.009 +
-            formationPenalty / 700.0).coerceIn(0.006, 0.075)
+            formationPenalty / 700.0 + tacticalRisk).coerceIn(0.006, 0.075)
         val events = match.events.toMutableList()
         var homeGoals = match.homeGoals
         var awayGoals = match.awayGoals
@@ -124,7 +143,7 @@ object ReactiveMatchEngine {
             pitchBonus + if (match.home) 0.025 else -0.025).coerceIn(-0.12, 0.12)
         if (random.nextDouble() < 0.5 + possessionBias) clubPossessionMinutes++ else opponentPossessionMinutes++
         val clubShotChance = (0.08 + attackEdge / 1800.0 + pitchBonus * 0.35).coerceIn(0.04, 0.15)
-        val opponentShotChance = (0.08 - attackEdge / 2200.0).coerceIn(0.04, 0.15)
+        val opponentShotChance = (0.08 - attackEdge / 2200.0 + tacticalRisk).coerceIn(0.04, 0.15)
         val roll = random.nextDouble()
         when {
             roll < goalChance -> {

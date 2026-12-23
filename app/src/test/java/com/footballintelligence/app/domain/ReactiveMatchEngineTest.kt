@@ -246,6 +246,34 @@ class ReactiveMatchEngineTest {
     }
 
     @Test
+    fun tacticalApproachesTradeAttackForDefensiveRisk() {
+        val balancedAttack = ReactiveMatchEngine.tacticalAttackModifier("Equilibrada")
+        val balancedRisk = ReactiveMatchEngine.tacticalRiskModifier("Equilibrada")
+
+        assertTrue(ReactiveMatchEngine.tacticalAttackModifier("Ofensiva") > balancedAttack)
+        assertTrue(ReactiveMatchEngine.tacticalRiskModifier("Ofensiva") > balancedRisk)
+        assertTrue(ReactiveMatchEngine.tacticalAttackModifier("Defensiva") < balancedAttack)
+        assertTrue(ReactiveMatchEngine.tacticalRiskModifier("Defensiva") < balancedRisk)
+        assertTrue(ReactiveMatchEngine.tacticalRiskModifier("Contra-ataque") < balancedRisk)
+    }
+
+    @Test
+    fun formationFitRecognizesCommonEnglishPositionAliases() {
+        val base = team()
+        val positions = listOf("GK", "CB", "CB", "LB", "RB", "DM", "CM", "AM", "LW", "RW", "ST")
+        val eleven = base.players.take(11).mapIndexed { index, player ->
+            player.copy(position = positions[index])
+        }
+        val aligned = base.copy(
+            players = eleven + base.players.drop(11),
+            startingLineup = eleven.map { it.name },
+            formation = "4-3-3"
+        )
+
+        assertEquals(100, ReactiveMatchEngine.formationFitScore(aligned))
+    }
+
+    @Test
     fun formationFitRewardsAStartingElevenThatMatchesTheSelectedShape() {
         val base = team()
         val positions = listOf("GOL", "ZAG", "ZAG", "LE", "LD", "VOL", "MC", "MEI", "PE", "PD", "ATA")
