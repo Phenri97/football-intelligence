@@ -206,7 +206,7 @@ object LiveMatchTypedEventBridge {
     private fun period(phase: String): MatchPeriod = when (phase) {
         "HALF_TIME" -> MatchPeriod.HALF_TIME
         "SECOND_HALF" -> MatchPeriod.SECOND_HALF
-        "EXTRA_TIME_BREAK" -> MatchPeriod.EXTRA_TIME_HALF_TIME
+        "EXTRA_TIME_BREAK" -> MatchPeriod.EXTRA_TIME_BREAK
         "EXTRA_TIME_FIRST_HALF" -> MatchPeriod.EXTRA_TIME_FIRST_HALF
         "EXTRA_TIME_HALF_TIME" -> MatchPeriod.EXTRA_TIME_HALF_TIME
         "EXTRA_TIME_SECOND_HALF" -> MatchPeriod.EXTRA_TIME_SECOND_HALF
