@@ -163,20 +163,7 @@ object FootballDatabaseRepository {
             leagueFiles.forEach { (code, raw) -> add(parseLeague(code, raw, false)) }
             stateFiles.forEach { (code, raw) -> add(parseLeague(code.uppercase(), raw, true)) }
         }.sortedWith(compareBy<DatabaseLeague> { it.stateLeague }.thenBy { it.name })
-        val teams = parsedTeams.map { team ->
-            val league = leagues.firstOrNull { !it.stateLeague && it.code.equals(team.country, true) }
-            val division = league?.divisions?.firstOrNull { it.number == team.level }
-            if (division == null) team else team.copy(
-                divisionNumber = division.number,
-                divisionName = division.divisionName,
-                leagueName = league.name,
-                competitionTeamCount = division.teams,
-                competitionTwoRounds = division.twoRounds,
-                promotionPlaces = division.promoted,
-                relegatedPlaces = division.relegated,
-                competitionConfigured = true
-            )
-        }
+        val teams = parsedTeams.map { attachLeagueMetadata(it, leagues) }
         require(teams.isNotEmpty()) { "O ZIP não contém a estrutura Brasfoot Next esperada (clubs/*/club.toml)." }
         val snapshot = FootballDatabaseSnapshot("2027.26", teams, leagues, identityVersion = 2)
         val json = JSONObject().put("version", snapshot.version).put("identityVersion", snapshot.identityVersion)
@@ -205,6 +192,21 @@ object FootballDatabaseRepository {
             } })
         File(context.filesDir, DB_FILE).writeText(json.toString())
         return snapshot
+    }
+
+    internal fun attachLeagueMetadata(team: DatabaseTeam, leagues: List<DatabaseLeague>): DatabaseTeam {
+        val league = leagues.firstOrNull { !it.stateLeague && it.code.equals(team.country, true) }
+        val division = league?.divisions?.firstOrNull { it.number == team.level } ?: return team
+        return team.copy(
+            divisionNumber = division.number,
+            divisionName = division.divisionName,
+            leagueName = league.name,
+            competitionTeamCount = division.teams,
+            competitionTwoRounds = division.twoRounds,
+            promotionPlaces = division.promoted,
+            relegatedPlaces = division.relegated,
+            competitionConfigured = true
+        )
     }
 
     internal fun parseClubColors(raw: String): Pair<String, String> {
