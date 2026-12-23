@@ -389,6 +389,24 @@ data class AlphaGameState(
             managerInbox = (managerInbox + "Contrato renovado: $playerName por $months meses.").takeLast(30)) to
             "Renovação concluída: $playerName recebe ${money(offeredMonthlyWage)}/mês por $months meses."
     }
+    fun retirePlayer(playerName: String): Pair<AlphaGameState, String> {
+        val player = players.firstOrNull { it.name == playerName }
+            ?: return this to "Jogador não encontrado no elenco."
+        if (loanedPlayers.any { it.player.name == playerName })
+            return this to "Atleta emprestado deve retornar ao clube de origem antes de encerrar a carreira."
+        if (players.size <= 1) return this to "O clube precisa manter ao menos um jogador no elenco."
+        val record = TransferOffer("RETIRE-$careerDay-${player.name.hashCode()}", player.name, clubName, 0L, "APOSENTADO")
+        val message = "${player.name} anunciou sua aposentadoria aos ${player.age} anos. Histórico preservado: ${player.careerAppearances} jogos, ${player.careerGoals} gols e ${player.careerAssists} assistências."
+        val updated = copy(
+            players = players.filterNot { it.name == playerName },
+            startingLineup = startingLineup - playerName,
+            monthlyWageBill = (monthlyWageBill - player.monthlyWage).coerceAtLeast(0L),
+            incomingBids = incomingBids.filterNot { it.playerName == playerName },
+            transferHistory = transferHistory + record,
+            managerInbox = (listOf(message) + managerInbox).take(30)
+        ).normalizeLineup()
+        return updated to "Aposentadoria registrada para ${player.name}. O histórico de carreira foi preservado."
+    }
     fun sellPlayer(playerName: String, price: Long): Pair<AlphaGameState, String> {
         val player = players.firstOrNull { it.name == playerName } ?: return this to "Jogador não encontrado no elenco."
         if (price <= 0L) return this to "Informe um valor de venda válido."
