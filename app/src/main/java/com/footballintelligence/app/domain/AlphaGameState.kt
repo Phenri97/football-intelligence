@@ -468,7 +468,9 @@ data class AlphaGameState(
         club: ClubOption,
         manager: String,
         importedPlayers: List<Player> = emptyList(),
-        importedRivals: List<RivalClub> = emptyList()
+        importedRivals: List<RivalClub> = emptyList(),
+        importedLeagueTeams: List<String> = emptyList(),
+        careerDivisionOverride: String? = null
     ): AlphaGameState {
         val positions = listOf("GOL","GOL","LD","LD","ZAG","ZAG","ZAG","ZAG","LE","LE","VOL","VOL","MC","MC","MC","MEI","MEI","PE","PE","PD","ATA","ATA")
         val firstNames = listOf("Adriano","Alan","André","Arthur","Bruno","Caio","Carlos","Daniel","Davi","Diego","Eduardo","Felipe","Gabriel","Gustavo","Henrique","Igor","João","Lucas","Marcos","Matheus","Murilo","Rafael","Renan","Thiago","Vinícius","Wesley")
@@ -492,12 +494,17 @@ data class AlphaGameState(
         val youthName = names.next()
         val youthPlayer = Player(youthName, "MEI", 48 + random.nextInt(0, 9), 17,
             potential = 76 + random.nextInt(0, 13), generated = true)
-        val fixtures = CareerSeasonEngine.createLeague(club.name) + CareerSeasonEngine.createCup(club.name) +
-            BrazilCupCareerEngine.create(club.name, seed = club.name.hashCode())
+        val fixtures = if (importedLeagueTeams.size >= 2) {
+            CareerSeasonEngine.createImportedLeague(club.name, importedLeagueTeams)
+        } else {
+            CareerSeasonEngine.createLeague(club.name) + CareerSeasonEngine.createCup(club.name) +
+                BrazilCupCareerEngine.create(club.name, seed = club.name.hashCode())
+        }
         return AlphaGameState(club.name, club.budget, 0, 0, 0, 0, 0, 0, 0, 72, roster,
             listOf(youthPlayer), stadiumCapacity = club.stadium, monthlyWageBill = roster.sumOf { it.monthlyWage },
             managerName = manager.ifBlank { "Treinador da casa" }, careerStarted = true,
-            careerFixtures = fixtures, activeCompetitionId = "league", careerDivision = (Brazil2027Data.club(club.name)?.division ?: "D"),
+            careerFixtures = fixtures, activeCompetitionId = "league",
+            careerDivision = careerDivisionOverride ?: (Brazil2027Data.club(club.name)?.division ?: "D"),
             rivalClubs = importedRivals.filterNot { it.name == club.name }.ifEmpty {
                 RivalClubAI.initialClubs().filterNot { it.name == club.name }
             })
