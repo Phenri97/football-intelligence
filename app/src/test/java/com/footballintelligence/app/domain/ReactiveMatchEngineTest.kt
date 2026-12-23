@@ -56,6 +56,37 @@ class ReactiveMatchEngineTest {
     }
 
     @Test
+    fun liveCardsDismissalsAndInjuriesUseTheSharedSeededEventStream() {
+        val squad = team()
+        fun simulate(seed: Int): LiveMatchState {
+            var match = ReactiveMatchEngine.start(
+                "Rival FC", 61.0, home = true, seed = seed,
+                startingLineup = squad.startingLineup,
+                opponentLineup = (1..11).map { "Rival $it" }
+            )
+            repeat(100) {
+                if (!match.finished) match = ReactiveMatchEngine.advance(match, squad)
+            }
+            return match
+        }
+
+        val matches = (1..24).map(::simulate)
+        val events = matches.flatMap { it.typedEvents }
+
+        assertTrue("The shared stream should produce cautions", events.any { it.type == MatchEventType.YELLOW_CARD })
+        assertTrue("The shared stream should produce direct dismissals", events.any { it.type == MatchEventType.RED_CARD })
+        assertTrue("The shared stream should produce injuries", events.any { it.type == MatchEventType.INJURY })
+        matches.forEach { match ->
+            val ledger = match.typedLedgerState!!
+            assertEquals(match.events.size, match.typedEventCursor)
+            assertEquals(match.typedEvents.size.toLong(), ledger.lastSequence)
+            assertEquals(match.homeGoals, ledger.homeGoals)
+            assertEquals(match.awayGoals, ledger.awayGoals)
+        }
+        assertEquals(matches[10].typedEvents, simulate(11).typedEvents)
+    }
+
+    @Test
     fun liveAwayFixtureProjectsVenueSidesWithoutSwappingManagedScore() {
         val squad = team()
         val initial = ReactiveMatchEngine.start(
