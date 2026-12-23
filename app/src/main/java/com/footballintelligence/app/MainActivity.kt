@@ -926,9 +926,38 @@ fun FootballIntelligenceApp() {
                         if (tacticalPause) item { CardBlock {
                             Text("JOGO PAUSADO • " + pauseReason, color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             Text("Ajuste a equipe e confirme para retomar. A partida permanece salva neste ponto.", color = muted, fontSize = 11.sp)
-                            TacticalPitchBoard((pendingMatchState ?: state).copy(
-                                startingLineup = liveMatch?.activeLineup?.ifEmpty { (pendingMatchState ?: state).startingLineup } ?: (pendingMatchState ?: state).startingLineup
-                            )) { selectedPlayer = it }
+                            val liveLineup = liveMatch?.activeLineup?.ifEmpty { (pendingMatchState ?: state).startingLineup } ?: (pendingMatchState ?: state).startingLineup
+                            if (selectedTacticalSlot >= 0) Text("POSIÇÃO ${selectedTacticalSlot + 1} SELECIONADA • toque em outro titular para trocar", color = gold, fontSize = 10.sp)
+                            TacticalPitchBoard(
+                                state = (pendingMatchState ?: state).copy(startingLineup = liveLineup),
+                                onPlayerClick = { selectedPlayer = it },
+                                onSlotTap = { index, player ->
+                                    if (selectedTacticalSlot < 0) selectedTacticalSlot = index
+                                    else if (selectedTacticalSlot == index) { selectedTacticalSlot = -1; selectedPlayer = player }
+                                    else {
+                                        val names = liveLineup.toMutableList()
+                                        if (selectedTacticalSlot in names.indices && index in names.indices) {
+                                            val temp = names[selectedTacticalSlot]; names[selectedTacticalSlot] = names[index]; names[index] = temp
+                                            val updated = liveMatch?.copy(activeLineup = names)
+                                            liveMatch = updated
+                                            pendingMatchState = (pendingMatchState ?: state).copy(startingLineup = names, activeMatch = updated)
+                                            state = state.copy(startingLineup = names, activeMatch = updated)
+                                        }
+                                        selectedTacticalSlot = -1
+                                    }
+                                },
+                                onSwapSlots = { from, to ->
+                                    val names = liveLineup.toMutableList()
+                                    if (from in names.indices && to in names.indices) {
+                                        val temp = names[from]; names[from] = names[to]; names[to] = temp
+                                        val updated = liveMatch?.copy(activeLineup = names)
+                                        liveMatch = updated
+                                        pendingMatchState = (pendingMatchState ?: state).copy(startingLineup = names, activeMatch = updated)
+                                        state = state.copy(startingLineup = names, activeMatch = updated)
+                                        selectedTacticalSlot = -1
+                                    }
+                                }
+                            )
                             Button(onClick = {
                                 tacticalPause = false
                                 matchRunning = true
@@ -992,7 +1021,37 @@ fun FootballIntelligenceApp() {
                             }
                             Text("ADERÊNCIA À FORMAÇÃO: ${ReactiveMatchEngine.formationFitScore(state)}%", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             Text("Selecione os jogadores abaixo. Toque em um atleta no campo para abrir seu perfil.", color = muted, fontSize = 10.sp)
-                            TacticalPitchBoard(state) { selectedPlayer = it }
+                            if (selectedTacticalSlot >= 0) Text("POSIÇÃO ${selectedTacticalSlot + 1} SELECIONADA • toque em outro titular ou escolha um atleta abaixo", color = gold, fontSize = 10.sp)
+                            TacticalPitchBoard(
+                                state = state,
+                                onPlayerClick = { selectedPlayer = it },
+                                onSlotTap = { index, player ->
+                                    if (selectedTacticalSlot < 0) {
+                                        selectedTacticalSlot = index
+                                        notice = "Posição selecionada: ${player.position}. Toque em outro atleta para trocar ou escolha alguém da lista."
+                                    } else if (selectedTacticalSlot == index) {
+                                        selectedTacticalSlot = -1
+                                        selectedPlayer = player
+                                    } else {
+                                        val names = state.startingLineup.toMutableList()
+                                        if (selectedTacticalSlot in names.indices && index in names.indices) {
+                                            val temp = names[selectedTacticalSlot]; names[selectedTacticalSlot] = names[index]; names[index] = temp
+                                            state = state.copy(startingLineup = names)
+                                            notice = "Posições trocadas. O atleta pode atuar improvisado na nova função."
+                                        }
+                                        selectedTacticalSlot = -1
+                                    }
+                                },
+                                onSwapSlots = { from, to ->
+                                    val names = state.startingLineup.toMutableList()
+                                    if (from in names.indices && to in names.indices) {
+                                        val temp = names[from]; names[from] = names[to]; names[to] = temp
+                                        state = state.copy(startingLineup = names)
+                                        selectedTacticalSlot = -1
+                                        notice = "Movimentação tática aplicada."
+                                    }
+                                }
+                            )
                             Text("FILTRAR ATLETAS", color = green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("TODOS", "GOL", "DEF", "MEI", "ATA").forEach { filter ->
@@ -1028,10 +1087,21 @@ fun FootballIntelligenceApp() {
                                         else if (player.suspensionMatches > 0) Text("Suspenso: ${player.suspensionMatches} partida(s)", color = Color(0xFFFFA58D), fontSize = 10.sp)
                                         else if (player.fitness < 40) Text("Condição física insuficiente", color = gold, fontSize = 10.sp)
                                     }
-                                    OutlinedButton(enabled = !unavailable && (chosen || state.startingLineup.size < 11), onClick = {
-                                        val next = if (chosen) state.startingLineup - player.name else state.startingLineup + player.name
-                                        val result = state.setStartingLineup(next); state = result.first; notice = result.second
-                                    }) { Text(if (chosen) "TITULAR" else "ESCALAR") }
+                                    OutlinedButton(enabled = !unavailable && (chosen || state.startingLineup.size < 11 || selectedTacticalSlot in state.startingLineup.indices), onClick = {
+                                        if (selectedTacticalSlot in state.startingLineup.indices) {
+                                            val names = state.startingLineup.toMutableList()
+                                            val existing = names.indexOf(player.name)
+                                            val previous = names[selectedTacticalSlot]
+                                            if (existing >= 0) names[existing] = previous
+                                            names[selectedTacticalSlot] = player.name
+                                            state = state.copy(startingLineup = names)
+                                            selectedTacticalSlot = -1
+                                            notice = "${player.name} atribuído à posição selecionada. Improvisação permitida."
+                                        } else {
+                                            val next = if (chosen) state.startingLineup - player.name else state.startingLineup + player.name
+                                            val result = state.setStartingLineup(next); state = result.first; notice = result.second
+                                        }
+                                    }) { Text(if (selectedTacticalSlot in state.startingLineup.indices) "SUBSTITUIR POSIÇÃO" else if (chosen) "TITULAR" else "ESCALAR") }
                                 }
                             }
                         }
@@ -1782,7 +1852,7 @@ fun FootballIntelligenceApp() {
     }
     val currentBid = state.incomingBids.firstOrNull()
     val currentBidKey = currentBid?.let { "${it.playerName}|${it.buyingClub}|${it.fee}" }.orEmpty()
-    if (currentBid != null && currentBidKey != dismissedBidKey) {
+    if (currentBid != null && currentBidKey != dismissedBidKey && state.activeMatch == null) {
         AlertDialog(
             onDismissRequest = { dismissedBidKey = currentBidKey },
             containerColor = panel,
@@ -1946,7 +2016,7 @@ fun FootballIntelligenceApp() {
                             }) { Text("LIBERAR VAGA") }
                         }
                     }
-                    if (!isYouthPlayer && state.players.any { it.name == player.name }) {
+                    if (!isYouthPlayer && state.players.any { it.name == player.name } && state.activeMatch == null) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             OutlinedButton(onClick = {
                                 val result = state.sellPlayer(player.name, player.marketValue.coerceAtLeast(1L))
