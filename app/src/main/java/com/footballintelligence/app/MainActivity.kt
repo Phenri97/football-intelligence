@@ -663,8 +663,8 @@ fun FootballIntelligenceApp() {
                                             ClubCrest(state.clubName, 50, currentDatabaseClub?.crestPath.orEmpty())
                                         }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            DashboardMetric("PONTOS", state.points.function toString() { [native code] }(), Modifier.weight(1f))
-                                            DashboardMetric("JOGOS", state.played.function toString() { [native code] }(), Modifier.weight(1f))
+                                            DashboardMetric("PONTOS", state.points.toString(), Modifier.weight(1f))
+                                            DashboardMetric("JOGOS", state.played.toString(), Modifier.weight(1f))
                                             DashboardMetric("MORAL", "${state.morale}%", Modifier.weight(1f))
                                         }
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -729,9 +729,9 @@ fun FootballIntelligenceApp() {
                         }
                         item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                DashboardMetric("VITÓRIAS", state.wins.function toString() { [native code] }(), Modifier.weight(1f), Color(0xFF193B2A))
-                                DashboardMetric("EMPATES", state.draws.function toString() { [native code] }(), Modifier.weight(1f), MaterialTheme.colorScheme.surfaceVariant)
-                                DashboardMetric("DERROTAS", state.losses.function toString() { [native code] }(), Modifier.weight(1f), Color(0xFF3A2925))
+                                DashboardMetric("VITÓRIAS", state.wins.toString(), Modifier.weight(1f), Color(0xFF193B2A))
+                                DashboardMetric("EMPATES", state.draws.toString(), Modifier.weight(1f), MaterialTheme.colorScheme.surfaceVariant)
+                                DashboardMetric("DERROTAS", state.losses.toString(), Modifier.weight(1f), Color(0xFF3A2925))
                             }
                         }
                         item {
@@ -915,8 +915,8 @@ fun FootballIntelligenceApp() {
                                                     val awayGoals = if (fixture.played) fixture.awayGoals else score?.third
                                                     ImportedFixture(
                                                         competition = fixture.competitionId,
-                                                        round = fixture.round.function toString() { [native code] }(),
-                                                        date = fixture.matchDay.function toString() { [native code] }(),
+                                                        round = fixture.round.toString(),
+                                                        date = fixture.matchDay.toString(),
                                                         home = fixture.home,
                                                         away = fixture.away,
                                                         homeGoals = homeGoals,
@@ -1375,7 +1375,7 @@ fun FootballIntelligenceApp() {
                                     Text(listing.player.name, color = Color.White, fontWeight = FontWeight.Bold)
                                     Text("${listing.player.position} • ${listing.player.age} anos • OVR ${listing.player.rating} • potencial ${listing.player.potential}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text("Clube: ${listing.sellingClub} • Pedido: ${money(listing.askingPrice)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    var value by remember(listing.id) { mutableStateOf(listing.askingPrice.function toString() { [native code] }()) }
+                                    var value by remember(listing.id) { mutableStateOf(listing.askingPrice.toString()) }
                                     OutlinedTextField(
                                         value = value,
                                         onValueChange = { newValue -> if (newValue.all { it.isDigit() }) value = newValue },
@@ -1413,7 +1413,7 @@ fun FootballIntelligenceApp() {
                                     }
                                     if (scoutingClubName == rival.name) {
                                         RivalClubAI.roster(rival).forEach { scouted ->
-                                            var offerText by remember(rival.name, scouted.name) { mutableStateOf((scouted.marketValue * 118 / 100).function toString() { [native code] }()) }
+                                            var offerText by remember(rival.name, scouted.name) { mutableStateOf((scouted.marketValue * 118 / 100).toString()) }
                                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                                 Column(Modifier.weight(1f)) {
                                                     Text(scouted.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -1482,7 +1482,7 @@ fun FootballIntelligenceApp() {
                                         }
                                         TextButton(enabled = state.players.size > 11, onClick = {
                                             loanCandidate = squadPlayer; loanDestination = ""; loanMonths = 6
-                                            loanMonthlyFee = (squadPlayer.monthlyWage * 0.5).toLong().coerceAtLeast(1L).function toString() { [native code] }()
+                                            loanMonthlyFee = (squadPlayer.monthlyWage * 0.5).toLong().coerceAtLeast(1L).toString()
                                         }) { Text("EMPRESTAR") }
                                     }
                                 }
@@ -2004,14 +2004,14 @@ fun FootballIntelligenceApp() {
                                     OutlinedButton(onClick = { levelMenu = true }) { Text("NÍVEL: $databaseLevel", fontSize = 10.sp) }
                                     DropdownMenu(expanded = levelMenu, onDismissRequest = { levelMenu = false }) {
                                         DropdownMenuItem(text = { Text("Todos os níveis") }, onClick = { databaseLevel = "TODOS"; levelMenu = false })
-                                        levels.forEach { level -> DropdownMenuItem(text = { Text("Nível $level") }, onClick = { databaseLevel = level.function toString() { [native code] }(); levelMenu = false }) }
+                                        levels.forEach { level -> DropdownMenuItem(text = { Text("Nível $level") }, onClick = { databaseLevel = level.toString(); levelMenu = false }) }
                                     }
                                 }
                             } }
                             val filtered = footballDatabase!!.teams.filter {
                                 (databaseSearch.isBlank() || it.name.contains(databaseSearch, true) || it.country.contains(databaseSearch, true)) &&
                                     (databaseCountry == "TODOS" || it.country == databaseCountry) &&
-                                    (databaseLevel == "TODOS" || it.level.function toString() { [native code] }() == databaseLevel)
+                                    (databaseLevel == "TODOS" || it.level.toString() == databaseLevel)
                             }
                             item { Text("${filtered.size} clubes encontrados", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp) }
                             items(filtered) { team ->
@@ -2462,7 +2462,7 @@ private fun MatchReportPanel(report: String, compact: Boolean = false) {
 @Composable
 private fun PlayerStat(label: String, value: Int) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value.function toString() { [native code] }(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
+        Text(value.toString(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
     }
 }
@@ -2492,7 +2492,7 @@ private fun DatabaseCrest(path: String, name: String) {
                 modifier = Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
         } else {
             Box(contentAlignment = Alignment.Center) {
-                Text(name.split(" ").take(2).mapNotNull { it.firstOrNull()?.function toString() { [native code] }() }.joinToString("").uppercase(),
+                Text(name.split(" ").take(2).mapNotNull { it.firstOrNull()?.toString() }.joinToString("").uppercase(),
                     color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, fontSize = 15.sp)
             }
         }
@@ -2576,7 +2576,7 @@ private fun PlayerCard(player: Player, isYouth: Boolean = false, onClick: () -> 
                 shape = MaterialTheme.shapes.medium, modifier = Modifier.size(50.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(player.rating.function toString() { [native code] }(), color = if (player.rating >= 75) MaterialTheme.colorScheme.secondary else Color.White,
+                        Text(player.rating.toString(), color = if (player.rating >= 75) MaterialTheme.colorScheme.secondary else Color.White,
                             fontWeight = FontWeight.Black, fontSize = 19.sp)
                         Text(player.position, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Black)
                     }
