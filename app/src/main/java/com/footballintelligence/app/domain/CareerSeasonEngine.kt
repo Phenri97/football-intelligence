@@ -18,7 +18,9 @@ object CareerSeasonEngine {
         "league" to CompetitionRules("Campeonato Brasileiro • Modo carreira", "Formato conforme divisão selecionada", promotionPlaces = 0, relegationPlaces = 4,
             rulesSummary = "Modo carreira: Série A e B em turno e returno; Série C em turno único; Série D em grupo regional simulado de seis clubes. Ao fim da temporada: A rebaixa quatro; B promove quatro e rebaixa quatro; C promove quatro e rebaixa quatro; D promove quatro. Formatos simplificados de carreira, não substituem os regulamentos oficiais. O catálogo de clubes parte da base 2027 e as temporadas seguintes são simulações. Ratings e orçamento são estimativas do motor."),
         "cup" to CompetitionRules("Copa da Divisão (simulada)", "Eliminatória • jogo único", promotionPlaces = 0, relegationPlaces = 0,
-            rulesSummary = "Copa paralela simulada com clubes da mesma divisão. Não representa a Copa do Brasil oficial, que possui 128 classificados e fases de entrada distintas.")
+            rulesSummary = "Copa paralela simulada com clubes da mesma divisão. Não representa a Copa do Brasil oficial, que possui 128 classificados e fases de entrada distintas."),
+        BrazilCupCareerEngine.competitionId to CompetitionRules("Copa do Brasil 2027", "128 clubes • nove fases • jogos únicos e ida/volta", promotionPlaces = 0, relegationPlaces = 0,
+            rulesSummary = "Estrutura e fases de entrada baseadas no REC da CBF 2027. Sorteios e resultados são simulados pelo jogo; a participação dos clubes está sujeita à confirmação.")
     )
 
     private fun divisionOf(clubName: String): String = Brazil2027Data.club(clubName)?.division ?: "D"
@@ -153,7 +155,11 @@ object CareerSeasonEngine {
 
     fun recordResult(state: AlphaGameState, fixture: CareerFixture, homeGoals: Int, awayGoals: Int, penaltyWinner: String? = null): AlphaGameState {
         if (fixture.played || state.careerFixtures.none { it == fixture && !it.played }) return state
-        val resolvedPenaltyWinner = penaltyWinner ?: if (fixture.competitionId == "cup" && homeGoals == awayGoals) listOf(fixture.home, fixture.away).random() else null
+        val requiresSingleMatchPenalties = fixture.competitionId == "cup" ||
+            (fixture.competitionId == BrazilCupCareerEngine.competitionId &&
+                BrazilCup2027Engine.legsPerTie(fixture.round) == 1)
+        val resolvedPenaltyWinner = penaltyWinner ?: if (requiresSingleMatchPenalties && homeGoals == awayGoals)
+            listOf(fixture.home, fixture.away).random() else null
         val revised = state.careerFixtures.map {
             if (it == fixture) it.copy(homeGoals = homeGoals, awayGoals = awayGoals, winnerOnPenalties = resolvedPenaltyWinner) else it
         }
@@ -224,11 +230,14 @@ object CareerSeasonEngine {
         val penaltyReport = recordedUserFixture?.winnerOnPenalties?.let { winner ->
             "\\nPÊNALTIS: $winner venceu a disputa e avançou."
         }.orEmpty()
-        return advancedCalendar.copy(
+        val updatedState = advancedCalendar.copy(
             careerFixtures = progressed,
             seasonWeek = nextWeek,
             lastMatchReport = advancedCalendar.lastMatchReport + "\\n" + settled.second + penaltyReport
         )
+        return if (fixture.competitionId == BrazilCupCareerEngine.competitionId) {
+            BrazilCupCareerEngine.afterResult(updatedState, fixture.round)
+        } else updatedState
     }
 
     fun isSeasonComplete(state: AlphaGameState): Boolean {
@@ -236,7 +245,10 @@ object CareerSeasonEngine {
         val clubLeagueFixtures = league.filter { it.home == state.clubName || it.away == state.clubName }
         val cup = state.careerFixtures.filter { it.competitionId == "cup" }
         val clubCupFixtures = cup.filter { it.home == state.clubName || it.away == state.clubName }
-        val cupComplete = cup.isEmpty() || (clubCupFixtures.isNotEmpty() && clubCupFixtures.all { it.played })
+        val simulatedCupComplete = cup.isEmpty() || (clubCupFixtures.isNotEmpty() && clubCupFixtures.all { it.played })
+        val brazilCup = state.careerFixtures.filter { it.competitionId == BrazilCupCareerEngine.competitionId }
+        val brazilCupComplete = brazilCup.isEmpty() || brazilCup.all { it.played }
+        val cupComplete = simulatedCupComplete && brazilCupComplete
         // A corrupted or incomplete save must not finish a season based only on other clubs' results.
         return league.isNotEmpty() && clubLeagueFixtures.isNotEmpty() &&
             league.all { it.played } && cupComplete && state.activeMatch == null
@@ -259,8 +271,12 @@ object CareerSeasonEngine {
             else -> "foi rebaixado para a Série $nextDivision"
         }
         val clubStanding = standings.firstOrNull { it.team == state.clubName }
-        val userCupFixtures = state.careerFixtures.filter { it.competitionId == "cup" && (it.home == state.clubName || it.away == state.clubName) }
-        val cupFinalRound = state.careerFixtures.filter { it.competitionId == "cup" }.maxOfOrNull { it.round } ?: 0
+        val brazilCupFixtures = state.careerFixtures.filter { it.competitionId == BrazilCupCareerEngine.competitionId }
+        val outcomeCompetitionId = if (brazilCupFixtures.isNotEmpty()) BrazilCupCareerEngine.competitionId else "cup"
+        val userCupFixtures = state.careerFixtures.filter {
+            it.competitionId == outcomeCompetitionId && (it.home == state.clubName || it.away == state.clubName)
+        }
+        val cupFinalRound = state.careerFixtures.filter { it.competitionId == outcomeCompetitionId }.maxOfOrNull { it.round } ?: 0
         val userLastCup = userCupFixtures.maxByOrNull { it.round }
         val userWonCupFinal = userLastCup != null && userLastCup.round == cupFinalRound && (
             userLastCup.winnerOnPenalties == state.clubName ||
@@ -273,6 +289,8 @@ object CareerSeasonEngine {
             userLastCup == null -> "Sem participação"
             userWonCupFinal -> "Campeão"
             userLastCup.round == cupFinalRound -> "Vice-campeão"
+            outcomeCompetitionId == BrazilCupCareerEngine.competitionId ->
+                "Eliminado na fase ${userLastCup.round}"
             userLastCup.round == 1 -> "Eliminado nas quartas"
             userLastCup.round == 2 -> "Eliminado na semifinal"
             else -> "Eliminado"
