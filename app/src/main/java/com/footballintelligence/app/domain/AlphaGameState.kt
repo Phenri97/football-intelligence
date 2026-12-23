@@ -28,7 +28,9 @@ data class Player(
     val careerGoals: Int = 0, val careerAssists: Int = 0,
     val sourceLabel: String = if (generated) "SIMULADO • MOTOR" else "BASE COMUNITÁRIA",
     val minutesPlayedSeason: Int = 0,
-    val careerMinutesPlayed: Int = 0
+    val careerMinutesPlayed: Int = 0,
+    val brazilCupYellowCards: Int = 0,
+    val brazilCupSuspensionMatches: Int = 0
 )
 data class CareerFixture(
     val competitionId: String, val round: Int, val matchDay: Int, val home: String, val away: String,
@@ -139,7 +141,11 @@ data class AlphaGameState(
     }
 
     fun normalizeLineup(): AlphaGameState {
-        val eligible = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
+        val eligible = players.filter {
+            it.injuryDays <= 0 && it.suspensionMatches <= 0 &&
+                (activeCompetitionId != BrazilCupCareerEngine.competitionId || it.brazilCupSuspensionMatches <= 0) &&
+                it.fitness >= 40
+        }
         val eligibleNames = eligible.map { it.name }.toSet()
         val retained = startingLineup.filter { it in eligibleNames }.distinct().take(11)
         val optimized = LineupOptimizer.bestStartingEleven(this, retained)
@@ -151,10 +157,15 @@ data class AlphaGameState(
         participants: List<String>,
         events: List<LiveMatchEvent>,
         matchId: String = "",
-        playerMinutes: Map<String, Int> = emptyMap()
+        playerMinutes: Map<String, Int> = emptyMap(),
+        competitionId: String = "league"
     ): AlphaGameState {
         if (matchId.isNotBlank() && matchId == lastFinalizedMatchId) return this
-        val available = players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
+        val isBrazilCup = competitionId == BrazilCupCareerEngine.competitionId
+        val available = players.filter {
+            it.injuryDays <= 0 && it.suspensionMatches <= 0 &&
+                (!isBrazilCup || it.brazilCupSuspensionMatches <= 0) && it.fitness >= 40
+        }
         val minutesPlayed = when {
             playerMinutes.isNotEmpty() -> playerMinutes.filterValues { it > 0 }
             participants.isNotEmpty() -> participants.distinct().associateWith { 90 }
@@ -164,8 +175,14 @@ data class AlphaGameState(
         val revised = players.map { player ->
             // The player was unavailable during this fixture; one completed match serves the suspension.
             val recoveredSuspensions = (player.suspensionMatches - 1).coerceAtLeast(0)
+            val recoveredBrazilCupSuspensions = if (isBrazilCup)
+                (player.brazilCupSuspensionMatches - 1).coerceAtLeast(0)
+            else player.brazilCupSuspensionMatches
             if (player.name !in starters) {
-                player.copy(suspensionMatches = recoveredSuspensions)
+                player.copy(
+                    suspensionMatches = recoveredSuspensions,
+                    brazilCupSuspensionMatches = recoveredBrazilCupSuspensions
+                )
             } else {
                 val scored = events.count { it.kind == "GOAL_HOME" && it.playerName == player.name }
                 val assisted = events.count { it.kind == "GOAL_HOME" && it.assistName == player.name }
@@ -175,8 +192,14 @@ data class AlphaGameState(
                 val playedMinutes = (minutesPlayed[player.name] ?: 0).coerceIn(1, 120)
                 val fitnessLoss = ((playedMinutes * 8 + 89) / 90).coerceIn(1, 11)
                 val nextAppearances = player.appearances + 1
-                val nextYellowCards = player.yellowCardsSeason + yellows
-                val yellowSuspension = if (nextYellowCards / 5 > player.yellowCardsSeason / 5) 1 else 0
+                val nextYellowCards = if (isBrazilCup) player.yellowCardsSeason else player.yellowCardsSeason + yellows
+                val yellowSuspension = if (!isBrazilCup && nextYellowCards / 5 > player.yellowCardsSeason / 5) 1 else 0
+                val nextBrazilCupYellowCards = if (isBrazilCup) player.brazilCupYellowCards + yellows else player.brazilCupYellowCards
+                val brazilCupYellowSuspension = if (isBrazilCup &&
+                    nextBrazilCupYellowCards / BrazilCup2027Engine.yellowCardsForSuspension >
+                    player.brazilCupYellowCards / BrazilCup2027Engine.yellowCardsForSuspension) 1 else 0
+                val brazilCupMatchSuspension = if (isBrazilCup)
+                    maxOf(reds, brazilCupYellowSuspension) else 0
                 val matchRating = (6.2 + scored * 1.25 + assisted * 0.75 - yellows * 0.15 - reds * 1.0 +
                     (player.rating - 60) / 100.0).coerceIn(4.0, 10.0)
                 player.copy(
@@ -184,7 +207,11 @@ data class AlphaGameState(
                     injuryDays = if (injuries > 0) maxOf(player.injuryDays, 7) else player.injuryDays,
                     yellowCardsSeason = nextYellowCards,
                     redCardsSeason = player.redCardsSeason + reds,
-                    suspensionMatches = recoveredSuspensions + reds + yellowSuspension,
+                    suspensionMatches = if (isBrazilCup) recoveredSuspensions else recoveredSuspensions + reds + yellowSuspension,
+                    brazilCupYellowCards = nextBrazilCupYellowCards,
+                    brazilCupSuspensionMatches = if (isBrazilCup)
+                        player.brazilCupSuspensionMatches + brazilCupMatchSuspension
+                    else recoveredBrazilCupSuspensions,
                     appearances = nextAppearances,
                     goals = player.goals + scored,
                     assists = player.assists + assisted,
