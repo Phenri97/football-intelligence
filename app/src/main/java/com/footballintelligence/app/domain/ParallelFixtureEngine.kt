@@ -26,6 +26,18 @@ data class ParallelFixtureState(
 )
 
 object ParallelFixtureEngine {
+    fun displayTime(match: ParallelFixtureState): String = when (match.phase) {
+        "HALF_TIME" -> if (match.periodMinute > 45) "45+" + (match.periodMinute - 45) + "'" else "INTERVALO"
+        "EXTRA_TIME_BREAK" -> if (match.periodMinute > 45) "90+" + (match.periodMinute - 45) + "'" else "90'"
+        "EXTRA_TIME_HALF_TIME" -> if (match.periodMinute > 15) "105+" + (match.periodMinute - 15) + "'" else "105'"
+        "FINISHED" -> "FIM"
+        "FIRST_HALF" -> if (match.periodMinute <= 45) match.periodMinute.toString() + "'" else "45+" + (match.periodMinute - 45) + "'"
+        "SECOND_HALF" -> if (match.periodMinute <= 45) (45 + match.periodMinute).toString() + "'" else "90+" + (match.periodMinute - 45) + "'"
+        "EXTRA_TIME_FIRST_HALF" -> if (match.periodMinute <= 15) (90 + match.periodMinute).toString() + "'" else "105+" + (match.periodMinute - 15) + "'"
+        "EXTRA_TIME_SECOND_HALF" -> if (match.periodMinute <= 15) (105 + match.periodMinute).toString() + "'" else "120+" + (match.periodMinute - 15) + "'"
+        else -> match.minute.toString() + "'"
+    }
+
     fun start(fixture: CareerFixture, state: AlphaGameState): ParallelFixtureState =
         ParallelFixtureState(
             competitionId = fixture.competitionId,

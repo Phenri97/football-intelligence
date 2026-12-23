@@ -13,9 +13,9 @@ Make the phone screen feel like a football control room: show the most decision-
 - Reduced global card padding and internal vertical spacing to expose more content per viewport.
 - Reduced quick-action tile height and typography while preserving a 56dp minimum interactive surface.
 - Reduced the live-match minute display so score, context and matchday information can share the first screen.
-- Added a horizontal matchday score strip to the live match screen. It displays every fixture in the current career round at once through a horizontally scrollable broadcast-style ticker.
-- Added a provisional league table during the match, recalculated from completed career fixtures plus the current round's in-progress projected scores. The managed club is highlighted.
-- The provisional scores are presentation-only projections. They are not written to the career save; only the actual managed match result is committed by the career engine. This avoids silently changing rival results or season history.
+- Added a compact matchday scoreboard with every fixture in the current round, live score, match clock and final status. Rows fit the phone width without horizontal scrolling.
+- Added a provisional league table during the match, recalculated from completed results plus live parallel fixture scores. The managed club is highlighted and remains visible even when outside the top six.
+- Rival fixtures now run on a persisted parallel simulation clock. Their results are written to the career fixture list when they finish; any remaining parallel fixtures are completed before the managed match result is committed.
 - Kept knockout competitions out of the provisional league table because a points table is not meaningful for cup ties.
 
 ## Interaction and visual principles
@@ -23,11 +23,11 @@ Make the phone screen feel like a football control room: show the most decision-
 2. Prefer compact rows and inline controls over stacks of large cards.
 3. Use progressive disclosure for tactical controls: show the full tactical board only at a tactical pause.
 4. Keep critical live data above long-form commentary and optional detail.
-5. Distinguish actual completed results from provisional live projections.
+5. Distinguish completed results from live match clocks and provisional standings.
 6. Use consistent spacing, text hierarchy, and clear active-state contrast.
 7. Keep bottom navigation for compact phone layouts; do not combine it with a navigation rail.
 
 ## Follow-up validation
-- Verify the matchday ticker with a full league round, fewer fixtures, and cup fixtures.
-- Verify provisional table ordering after goals, draws and completed earlier rounds.
+- Verify the compact matchday scoreboard with a full league round, fewer fixtures, and cup fixtures.
+- Verify provisional table ordering after goals, draws, parallel results and completed earlier rounds.
 - Check narrow widths, landscape, large font scale, touch target size and Android Back behavior on a physical device.
