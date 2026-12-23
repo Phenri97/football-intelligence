@@ -18,6 +18,7 @@ data class BrazilCupLegResult(
 object BrazilCup2027Engine {
     const val source = "CBF REC Copa do Brasil 2027, dated 2026-12-10"
     const val rankingSource = "CBF RNC 2027 Masculino, published 2026-12-07"
+    const val yellowCardsForSuspension = 3
 
     // RNC ranks 1–33 are enough to identify the top 16 seeds among the 32 phase-5 entrants.
     private val rncRankByClub = mapOf(
