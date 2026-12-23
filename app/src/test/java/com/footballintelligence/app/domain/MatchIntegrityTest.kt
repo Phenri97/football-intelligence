@@ -85,3 +85,15 @@ class MatchIntegrityTest {
         )
     }
 }
+
+
+    @Test(expected = IllegalArgumentException::class)
+    fun playerCannotBeRegisteredForBothTeams() {
+        MatchIntegrityEvaluator.evaluate(
+            listOf(
+                MatchParticipantState("same", MatchTeamSide.MANAGED, MatchParticipation.ON_FIELD),
+                MatchParticipantState("same", MatchTeamSide.OPPONENT, MatchParticipation.ON_FIELD)
+            ),
+            rules
+        )
+    }
