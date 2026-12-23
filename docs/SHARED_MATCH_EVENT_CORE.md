@@ -9,11 +9,12 @@
 - `MatchSimulationInput`: immutable fixture snapshot with stable fixture/club IDs, seed, participant IDs, venue sides and a competition-rule snapshot.
 - `MatchParticipant`: match-scoped identity. Display names are explicitly non-authoritative.
 - `MatchEvent`: typed event envelope with stable event ID, monotonic sequence, minute, period, side, actor and related participant.
-- `MatchLedgerState`: replay projection for score, cautions, dismissals, injuries, substitutions and abandonment.
-- `MatchEventReducer`: pure reducer with sequence validation, participant/side validation, idempotent duplicate handling and replay support.
-- The ledger initializes the active eleven from the immutable participant snapshot; dismissals and injuries remove players from active participation, and substitutions atomically replace the outgoing participant with an eligible incoming participant. Return substitutions are controlled by the snapshotted competition rules.
-- Unit tests cover replay, score/discipline projection, duplicate idempotency, out-of-order rejection, side mismatch and substitution lifecycle.
-- Reducer and test hardening after the first draft also verifies active-lineup projection and prevents dismissed/injured/substituted participants from acting again.
+- `MatchLedgerState`: replay projection for score, cautions, dismissals, injuries, substitutions, event chronology and abandonment.
+- `MatchEventReducer`: pure reducer with sequence/minute validation, participant/side validation, idempotent duplicate handling and replay support.
+- The ledger initializes active participants from the immutable starter snapshot; dismissals and injuries remove players from active participation, and substitutions atomically replace the outgoing participant with an eligible incoming participant.
+- Discipline hardening: a second-yellow event requires exactly one prior caution; two ordinary yellow events also dismiss the player. Participant events require an explicit side, and penalty outcomes require a kicker.
+- Substitution rules are enforced in the ledger: total changes, distinct substitution windows, half-time windows, configured extra-time allowance and return-substitution eligibility.
+- Unit tests cover replay, score/discipline projection, duplicate idempotency, sequence and minute rejection, side mismatch, penalty validation, injury replacement, substitution limits/windows, extra-time allowance and return-substitution rules.
 
 ## Important boundary
 
@@ -31,12 +32,16 @@ This is a **domain foundation, not yet the shared match engine**. Existing `Matc
 ## Acceptance constraints
 
 - One fixture participant ID cannot represent two players or two sides.
-- Event sequence is strictly monotonic; replay of an already applied event is a no-op.
+- Event sequence and minute are monotonic; replay of an already applied event is a no-op.
 - Venue side is not equivalent to managed/opponent identity.
-- Dismissed/substituted participants cannot act again in the same fixture.
+- Dismissed/substituted participants cannot act again in the same fixture; injured participants can only be removed through a legal replacement flow.
+- Competition substitution totals and windows are enforced from the fixture's rule snapshot.
 - The event ledger becomes the source for score, discipline, injury, participation and match report projections.
 - UI strings remain presentation only and never determine domain state.
 
 ## Validation
 
-The preceding head `11ef226165d0c4396dbb03d8fa8f186b5e4dbcc5` passed Android CI run #513, including career simulation tests and debug APK build. The typed core and tests were added after #513. Run #516 for the initial core draft was cancelled when additional commits arrived; a fresh CI run for the hardened participant lifecycle is required before treating it as validated. Physical-device QA remains open.
+- Android Alpha Build CI #513 passed for head `11ef226165d0c4396dbb03d8fa8f186b5e4dbcc5`.
+- Android Alpha Build CI #526 passed tests and debug APK build for head `8500ba1e5564e31dbbb8cbd7573b7691aa987de9`.
+- Further reducer and test hardening was committed after #526. Those newest changes have not yet been run through CI; they are grouped for the next integration validation milestone rather than triggering a build for every small adjustment.
+- Physical-device QA remains open.
