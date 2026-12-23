@@ -119,6 +119,10 @@ object GameStateStore {
                 put(JSONObject().apply { put("outgoing", request.outgoing); put("incoming", request.incoming) })
             } })
             put("substitutionsUsed", current.substitutionsUsed); put("participants", JSONArray().apply { current.participants.forEach { put(it) } })
+            put("opponentLineup", JSONArray(current.opponentLineup))
+            put("opponentDismissedNames", JSONArray(current.opponentDismissedNames))
+            put("opponentYellowCards", JSONObject().apply { current.opponentYellowCards.forEach { (name, count) -> put(name, count) } })
+            put("abandonmentPending", current.abandonmentPending); put("abandonedTeam", current.abandonedTeam)
             put("clubShots", current.clubShots); put("opponentShots", current.opponentShots)
             put("clubShotsOnTarget", current.clubShotsOnTarget); put("opponentShotsOnTarget", current.opponentShotsOnTarget)
             put("clubPossessionMinutes", current.clubPossessionMinutes); put("opponentPossessionMinutes", current.opponentPossessionMinutes)
@@ -198,6 +202,21 @@ object GameStateStore {
             penaltyHistory = readStrings(saved.optJSONArray("penaltyHistory")),
             substitutionsUsed = saved.optInt("substitutionsUsed", 0).coerceIn(0, 5),
             participants = readStrings(saved.optJSONArray("participants")),
+            opponentLineup = readStrings(saved.optJSONArray("opponentLineup")),
+            opponentDismissedNames = readStrings(saved.optJSONArray("opponentDismissedNames")),
+            opponentYellowCards = buildMap {
+                val cards = saved.optJSONObject("opponentYellowCards")
+                if (cards != null) {
+                    val keys = cards.keys()
+                    while (keys.hasNext()) {
+                        val name = keys.next()
+                        val count = cards.optInt(name, 0).coerceAtLeast(0)
+                        if (count > 0) put(name, count)
+                    }
+                }
+            },
+            abandonmentPending = saved.optBoolean("abandonmentPending", false),
+            abandonedTeam = saved.optString("abandonedTeam", ""),
             clubShots = saved.optInt("clubShots", 0), opponentShots = saved.optInt("opponentShots", 0),
             clubShotsOnTarget = saved.optInt("clubShotsOnTarget", 0), opponentShotsOnTarget = saved.optInt("opponentShotsOnTarget", 0),
             clubPossessionMinutes = saved.optInt("clubPossessionMinutes", 0), opponentPossessionMinutes = saved.optInt("opponentPossessionMinutes", 0),
