@@ -427,6 +427,7 @@ object ReactiveMatchEngine {
                 events += LiveMatchEvent(minute, "YELLOW_$sideKind",
                     "$clockMinute' Cartão amarelo para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.",
                     generatedPlayer)
+                if (!generatedIsManaged) opponentYellow[generatedPlayer] = previousBookings + 1
                 if (previousBookings >= 1) {
                     if (generatedIsManaged) homeReds++ else {
                         awayReds++
@@ -434,8 +435,6 @@ object ReactiveMatchEngine {
                     }
                     events += LiveMatchEvent(minute, "RED_$sideKind",
                         "$clockMinute' Segundo amarelo e expulsão para $generatedPlayer.", generatedPlayer)
-                } else if (!generatedIsManaged) {
-                    opponentYellow[generatedPlayer] = previousBookings + 1
                 }
             }
             typedEvent?.type == MatchEventType.RED_CARD && generatedPlayer != null -> {
