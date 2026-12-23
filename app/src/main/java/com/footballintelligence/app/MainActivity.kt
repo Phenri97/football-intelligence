@@ -543,9 +543,26 @@ fun FootballIntelligenceApp() {
                             Text("ESCALAÇÃO DO JOGO", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text("Escolha quem começa. Atletas lesionados, suspensos ou com condição abaixo de 40 não podem iniciar; vagas restantes são completadas automaticamente.", color = muted, fontSize = 12.sp)
                             Text("Titulares escolhidos: ${state.startingLineup.size.coerceAtMost(11)}/11", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("FORMAÇÃO", color = green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "5-3-2").forEach { shape ->
+                                    FilterChip(
+                                        selected = state.formation == shape,
+                                        onClick = { state = state.copy(formation = shape) },
+                                        label = { Text(shape, fontSize = 10.sp) }
+                                    )
+                                }
+                            }
                             Text("ADERÊNCIA À FORMAÇÃO: ${ReactiveMatchEngine.formationFitScore(state)}%", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             Text("Selecione os jogadores abaixo. Toque em um atleta no campo para abrir seu perfil.", color = muted, fontSize = 10.sp)
                             TacticalPitchBoard(state) { selectedPlayer = it }
+                            Text("FILTRAR ATLETAS", color = green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("TODOS", "GOL", "DEF", "MEI", "ATA").forEach { filter ->
+                                    FilterChip(selected = squadPositionFilter == filter, onClick = { squadPositionFilter = filter },
+                                        label = { Text(filter, fontSize = 9.sp) })
+                                }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = {
                                     val best = LineupOptimizer.bestStartingEleven(state)
@@ -554,7 +571,15 @@ fun FootballIntelligenceApp() {
                                 OutlinedButton(onClick = { state = state.copy(startingLineup = emptyList()); notice = "Seleção manual limpa; escalação automática será usada." }) { Text("AUTOMÁTICA") }
                             }
                         } }
-                        items(state.players) { player ->
+                        items(state.players.filter { player ->
+                            squadPositionFilter == "TODOS" || when (squadPositionFilter) {
+                                "GOL" -> positionGroup(player.position) == PlayerPositionClassifier.GOALKEEPER
+                                "DEF" -> positionGroup(player.position) == PlayerPositionClassifier.DEFENDER
+                                "MEI" -> positionGroup(player.position) == PlayerPositionClassifier.MIDFIELDER
+                                "ATA" -> positionGroup(player.position) == PlayerPositionClassifier.ATTACKER
+                                else -> true
+                            }
+                        }) { player ->
                             val chosen = player.name in state.startingLineup
                             val unavailable = player.fitness < 40 || player.injuryDays > 0 || player.suspensionMatches > 0
                             CardBlock {
