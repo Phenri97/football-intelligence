@@ -420,13 +420,14 @@ fun FootballIntelligenceApp() {
                                 Text("JOGO PARADO • ${pauseReason}", color = gold, fontWeight = FontWeight.Bold)
                                 Text("FORMAÇÃO", color = green, fontWeight = FontWeight.Bold)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf("4-3-3", "4-4-2", "3-5-2", "4-2-3-1").forEach { shape ->
+                                    listOf("4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "5-3-2").forEach { shape ->
                                         FilterChip(selected = state.formation == shape, onClick = {
                                             state = state.copy(formation = shape)
                                             pendingMatchState = pendingMatchState?.copy(formation = shape)
                                         }, label = { Text(shape) })
                                     }
                                 }
+                                TacticalPitchBoard(pendingMatchState ?: state) { selectedPlayer = it }
                                 Text("ABORDAGEM", color = green, fontWeight = FontWeight.Bold)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf("Equilibrada", "Ofensiva", "Defensiva", "Contra-ataque").forEach { approach ->
