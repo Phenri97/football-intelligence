@@ -2114,7 +2114,7 @@ fun FootballIntelligenceApp() {
                     "Base de dados" -> {
                         item { CardBlock {
                             Text("BASE GLOBAL BRASFOOT 2027 • V27", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, fontSize = 17.sp)
-                            Text("Corte da base: 08/12/2026 • dados sujeitos a atualização", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                            Text("Corte da base: 22/12/2026 • RNC CBF 2027 • transferências confirmadas", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                             if (!state.careerStarted) OutlinedButton(onClick = { navigateTo("Novo Jogo") }, modifier = Modifier.fillMaxWidth()) { Text("VOLTAR À NOVA CARREIRA") }
                             Text("Importe o arquivo Base_Global_Brasfoot_2027_v27_atualizada_2026-12-23.zip. A leitura é offline e carrega clubes, jogadores, escudos e formatos de ligas para consulta no jogo.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                             Button(enabled = !importingDatabase, onClick = {
@@ -2123,7 +2123,7 @@ fun FootballIntelligenceApp() {
                                 Text(if (importingDatabase) "IMPORTANDO BASE..." else if (footballDatabase == null) "IMPORTAR BASE V27" else "ATUALIZAR BASE V27")
                             }
                             if (footballDatabase != null) {
-                                Text("${footballDatabase!!.teams.size} clubes • ${footballDatabase!!.playerCount} jogadores • ${footballDatabase!!.leagues.size} ligas", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                                Text("Base ${footballDatabase!!.version} • ${footballDatabase!!.teams.size} clubes • ${footballDatabase!!.playerCount} jogadores • ${footballDatabase!!.leagues.size} ligas", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
                                 if (footballDatabase!!.identityVersion < 3) {
                                     Text("ATUALIZAÇÃO NECESSÁRIA: reimporte o ZIP v27 para carregar divisão nacional, ranking CBF 2027, status de elenco e cores.", color = MaterialTheme.colorScheme.secondary, fontSize = 10.sp)
                                 }
