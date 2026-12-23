@@ -1,3 +1,12 @@
+# Match engine: current behavior snapshot
+
+> **Document role:** this file records the current/legacy match-engine behavior and is not the normative source for future rules. The normative product and domain contracts are:
+> - [Match contexts and football laws](MATCH_CONTEXTS_AND_LAWS_SPEC.md)
+> - [Domain architecture and integration contract](DOMAIN_ARCHITECTURE_AND_INTEGRATION_PLAN.md)
+> - [Conflict review and resolution register](CONFLICT_REVIEW_AND_RESOLUTION.md)
+>
+> Where this snapshot conflicts with those contracts, the normative contracts win. Values below describe the current implementation and must not be interpreted as universal rules for every competition.
+
 # Match engine: rules and interaction
 
 ## Match clock and periods
