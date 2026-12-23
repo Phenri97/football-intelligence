@@ -70,6 +70,16 @@ class CareerSeasonEngineTest {
     }
 
     @Test
+    fun largeImportedDivisionSupportsFortyClubCompetitionPools() {
+        val clubs = (1..40).map { "League Club $it" }
+        val fixtures = CareerSeasonEngine.createImportedLeague(clubs.first(), clubs)
+
+        assertEquals(1_560, fixtures.size)
+        assertEquals(78, fixtures.map { it.matchDay }.distinct().size)
+        assertEquals(78, fixtures.count { it.home == clubs.first() || it.away == clubs.first() })
+    }
+
+    @Test
     fun importedLeagueHonorsSingleRoundFormatAndActualClubCount() {
         val clubs = (1..6).map { "Country Club $it" }
         val fixtures = CareerSeasonEngine.createImportedLeague("Country Club 1", clubs, twoRounds = false)
