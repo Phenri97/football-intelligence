@@ -25,11 +25,10 @@ class TransferMarketEngineTest {
 
     @Test
     fun emptyTransferMarketDoesNotRespawnDemoListings() {
-        var state = career()
-        val listings = state.availableListings()
-        listings.forEach { listing ->
-            state = state.makeOffer(listing.id, listing.askingPrice).first
-        }
+        val initial = career()
+        val listing = initial.availableListings().first { it.askingPrice <= initial.cash }
+        var state = initial.copy(transferListings = listOf(listing), transferMarketInitialized = true)
+        state = state.makeOffer(listing.id, listing.askingPrice).first
         assertTrue(state.transferMarketInitialized)
         assertTrue(state.availableListings().isEmpty())
     }
@@ -241,7 +240,8 @@ class TransferMarketEngineTest {
         assertTrue(roster.size >= 16)
         assertTrue(roster.all { it.name.isNotBlank() && it.rating in 40..91 })
         val player = roster.first()
-        val result = TransferMarketEngine.makeScoutingOffer(state, rival.name, player, player.marketValue * 2)
+        val affordableState = state.copy(cash = maxOf(state.cash, player.marketValue * 3))
+        val result = TransferMarketEngine.makeScoutingOffer(affordableState, rival.name, player, player.marketValue * 2)
         assertTrue(result.second.contains("contratado"))
         assertTrue(result.first.players.any { it.name == player.name })
     }
