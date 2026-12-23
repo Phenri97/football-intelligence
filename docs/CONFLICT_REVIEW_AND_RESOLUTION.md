@@ -376,3 +376,15 @@ A conflict is closed only when:
 The review does not claim that the listed implementation gaps have been fixed. It establishes the order and acceptance criteria for doing so.
 
 **Final product principle:** every screen, event, AI decision and competition result must describe the same match reality. If two parts of the game disagree about who is on the field, who is eligible, what phase is active or what result counts, the feature is not complete.
+
+
+## 9. Official football-law references used in this review
+
+- IFAB, Law 3 — The Players (2026/27): https://www.theifab.com/laws/latest/the-players/
+- IFAB, Law 7 — The Duration of the Match (2026/27): https://www.theifab.com/laws/latest/the-duration-of-the-match/
+- IFAB, Law 10 — Determining the Outcome of a Match (2026/27): https://www.theifab.com/laws/latest/determining-the-outcome-of-a-match/
+- IFAB, Law changes 2026/27: https://www.theifab.com/law-changes/latest/
+
+The seven-player rule includes exceptions for temporary dismissals and the specified one-minute periods off the field under the time-limited substitution and off-field treatment/assessment protocols. If a team is responsible for a match not continuing/being abandoned because it has fewer than seven, it will in principle forfeit, subject to competition regulations. An abandoned match is replayed unless competition rules or organisers determine otherwise.
+
+For penalty shoot-outs, eligible players must take one kick before any player takes a second; teams must equalise numbers before the kicks; and a player sent off during the match is ineligible. A red card during the shoot-out requires the opposing team to reduce its number. Match cautions do not carry forward into the shoot-out. The goalkeeper replacement exception and other specific procedures must be implemented from Law 10 rather than inferred from ordinary substitution rules.
