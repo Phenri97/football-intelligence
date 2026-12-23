@@ -97,6 +97,26 @@ class ReactiveMatchEngineTest {
     }
 
     @Test
+    fun substitutionLimitsComeFromTheKickoffCompetitionRulesSnapshot() {
+        val squad = team().normalizeLineup()
+        val lineup = squad.startingLineup
+        val bench = squad.players.first { it.name !in lineup }
+        val rules = CompetitionMatchRules(
+            regulationSubstitutions = 2,
+            regulationSubstitutionWindows = 1,
+            extraTimeAdditionalSubstitutions = 0,
+            extraTimeAdditionalWindows = 0
+        )
+        val atLimit = LiveMatchState(
+            opponent = "Rival", opponentStrength = 60.0, home = true,
+            activeLineup = lineup, substitutionsUsed = 2, isStoppage = true,
+            matchRules = rules
+        )
+        val rejected = ReactiveMatchEngine.requestSubstitution(atLimit, squad, lineup.first(), bench.name)
+        assertTrue(rejected.second.contains("Limite de substituições"))
+    }
+
+    @Test
     fun injuredPlayerLeavesActivePlayButCanBeReplacedAtTheNextStoppage() {
         val squad = team().normalizeLineup()
         val lineup = squad.startingLineup
