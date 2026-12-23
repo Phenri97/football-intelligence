@@ -13,13 +13,16 @@ class CareerSeasonEngineTest {
     @Test
     fun duplicatePlayerStatsFinalizationDoesNotApplyTheMatchTwice() {
         val state = newCareer()
-        val scorer = state.startingLineup.first()
-        val minutes = state.startingLineup.associateWith { 90 }
+        val scorer = state.players.first {
+            it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40
+        }.name
+        val participants = listOf(scorer)
+        val minutes = mapOf(scorer to 90)
         val events = listOf(LiveMatchEvent(12, "GOAL_HOME", "GOL", scorer))
 
-        val first = state.recordMatchPlayerStats(state.startingLineup, events, "fixture-stable-id", minutes)
+        val first = state.recordMatchPlayerStats(participants, events, "fixture-stable-id", minutes)
         val duplicate = first.recordMatchPlayerStats(
-            state.startingLineup, events + events, "fixture-stable-id", minutes
+            participants, events + events, "fixture-stable-id", minutes
         )
 
         assertEquals(1, first.players.first { it.name == scorer }.goals)
