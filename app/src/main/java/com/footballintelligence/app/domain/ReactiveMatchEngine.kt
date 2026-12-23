@@ -425,8 +425,7 @@ object ReactiveMatchEngine {
                 val previousBookings = eventLedger.yellowCards[id] ?: 0
                 val sideKind = if (generatedIsManaged) "HOME" else "AWAY"
                 events += LiveMatchEvent(minute, "YELLOW_$sideKind",
-                    "$clockMinute' Cartão amarelo para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.
-",
+                    "$clockMinute' Cartão amarelo para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.",
                     generatedPlayer)
                 if (previousBookings >= 1) {
                     if (generatedIsManaged) homeReds++ else {
@@ -446,15 +445,13 @@ object ReactiveMatchEngine {
                     opponentDismissed += generatedPlayer
                 }
                 events += LiveMatchEvent(minute, "RED_$sideKind",
-                    "$clockMinute' Expulsão direta para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.
-",
+                    "$clockMinute' Expulsão direta para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.",
                     generatedPlayer)
             }
             typedEvent?.type == MatchEventType.INJURY && generatedPlayer != null -> {
                 val sideKind = if (generatedIsManaged) "HOME" else "AWAY"
                 events += LiveMatchEvent(minute, if (generatedIsManaged) "INJURY" else "INJURY_AWAY",
-                    "$clockMinute' Atendimento médico para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.
-",
+                    "$clockMinute' Atendimento médico para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.",
                     generatedPlayer)
             }
             typedEvent == null && random.nextDouble() < 0.0015 -> {
