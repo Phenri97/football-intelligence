@@ -441,11 +441,20 @@ fun FootballIntelligenceApp() {
     val sound = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }
     DisposableEffect(Unit) { onDispose { sound.release() } }
     fun finalizeLiveMatch(advanced: LiveMatchState) {
+        val fixture = CareerSeasonEngine.nextFixture(state)
+        val matchId = advanced.typedFixtureId.ifBlank {
+            "legacy-live:${state.seasonYear}:${state.clubName}:${advanced.opponent}:${advanced.seed}"
+        }
+        if (state.lastFinalizedMatchId == matchId) {
+            val alreadyFinalized = state.copy(activeMatch = null)
+            pendingMatchState = alreadyFinalized
+            state = alreadyFinalized
+            matchRunning = false
+            tacticalPause = false
+            replaceCurrentRoute("Pós-jogo")
+            return
+        }
         if (advanced.abandonmentPending) {
-            val fixture = CareerSeasonEngine.nextFixture(state)
-            val matchId = fixture?.let {
-                "${state.seasonYear}:${it.competitionId}:${it.round}:${it.matchDay}:${it.home}:${it.away}"
-            } ?: "abandoned:${state.seasonYear}:${state.careerDay}:${advanced.opponent}:${advanced.seed}"
             val updated = state.recordMatchPlayerStats(
                 advanced.participants.ifEmpty { state.startingLineup },
                 advanced.events, matchId, advanced.playerMinutes,
@@ -480,12 +489,8 @@ fun FootballIntelligenceApp() {
         matchdayState = matchdayState.copy(parallelMatches = completedParallel)
         completedParallel.forEach { matchdayState = CareerSeasonEngine.recordRivalFixtureResult(matchdayState, it) }
         state = matchdayState
-        val fixture = CareerSeasonEngine.nextFixture(state)
         val clubGoals = advanced.homeGoals
         val opponentGoals = advanced.awayGoals
-        val matchId = fixture?.let {
-            "${state.seasonYear}:${it.competitionId}:${it.round}:${it.matchDay}:${it.home}:${it.away}"
-        } ?: "friendly:${state.seasonYear}:${state.careerDay}:${advanced.opponent}:${advanced.seed}"
         val tacticalState = (pendingMatchState ?: state).copy(
             startingLineup = advanced.activeLineup.ifEmpty { (pendingMatchState ?: state).startingLineup }
         )
@@ -847,7 +852,10 @@ fun FootballIntelligenceApp() {
                                                     aggregateClubGoals = aggregateClubGoals,
                                                     aggregateOpponentGoals = aggregateOpponentGoals,
                                                     opponentLineup = opponentSquad.sortedByDescending { it.rating }.take(11).map { it.name }
-                                                ).copy(participants = matchReadyState.startingLineup)
+                                                ).copy(
+                                                    participants = matchReadyState.startingLineup,
+                                                    typedFixtureId = "${state.seasonYear}:${fixture.competitionId}:${fixture.round}:${fixture.matchDay}:${fixture.home}:${fixture.away}"
+                                                )
                                                 pendingMatchState = matchReadyState
                                                 lastSeenMatchEventCount = 0
                                                 matchEventAlert = ""

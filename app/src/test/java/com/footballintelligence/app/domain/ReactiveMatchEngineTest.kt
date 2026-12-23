@@ -706,6 +706,30 @@ class ReactiveMatchEngineTest {
     }
 
     @Test
+    fun penaltyShootoutExcludesInjuredDismissedAndSubstitutedPlayers() {
+        val squad = team().normalizeLineup()
+        val excluded = squad.startingLineup.take(3)
+        val match = ReactiveMatchEngine.start(
+            "Rival", 60.0, true, knockout = true, startingLineup = squad.startingLineup
+        ).copy(
+            phase = "PENALTIES",
+            activeLineup = squad.startingLineup,
+            substitutedOutNames = listOf(excluded[0]),
+            events = listOf(
+                LiveMatchEvent(120, "RED_HOME", "Expulso", excluded[1]),
+                LiveMatchEvent(120, "INJURY", "Lesionado", excluded[2])
+            )
+        )
+
+        val afterKick = ReactiveMatchEngine.takePenaltyRound(match, squad)
+        val kicker = afterKick.events.last { it.kind == "PENALTY_SHOOTOUT" }.playerName
+            ?: throw AssertionError("A penalty shooter should be selected from the eligible lineup.")
+
+        assertTrue(kicker !in excluded)
+        assertTrue(kicker in squad.startingLineup)
+    }
+
+    @Test
     fun openPlaySubstitutionIsQueuedUntilStoppage() {
         val squad = team().normalizeLineup()
         val outgoing = squad.startingLineup.first()

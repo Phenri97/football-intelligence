@@ -11,6 +11,33 @@ class CareerSeasonEngineTest {
         AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Treinador Teste")
 
     @Test
+    fun duplicatePlayerStatsFinalizationDoesNotApplyTheMatchTwice() {
+        val state = newCareer()
+        val scorer = state.startingLineup.first()
+        val minutes = state.startingLineup.associateWith { 90 }
+        val events = listOf(LiveMatchEvent(12, "GOAL_HOME", "GOL", scorer))
+
+        val first = state.recordMatchPlayerStats(state.startingLineup, events, "fixture-stable-id", minutes)
+        val duplicate = first.recordMatchPlayerStats(
+            state.startingLineup, events + events, "fixture-stable-id", minutes
+        )
+
+        assertEquals(1, first.players.first { it.name == scorer }.goals)
+        assertEquals(first, duplicate)
+        assertEquals("fixture-stable-id", duplicate.lastFinalizedMatchId)
+    }
+
+    @Test
+    fun duplicateFixtureResultDoesNotChangeStandingsTwice() {
+        val state = newCareer()
+        val fixture = state.careerFixtures.first()
+        val first = CareerSeasonEngine.recordResult(state, fixture, 2, 0)
+        val duplicate = CareerSeasonEngine.recordResult(first, fixture, 0, 4)
+
+        assertEquals(first, duplicate)
+    }
+
+    @Test
     fun catalogContainsReal2027BrazilianDivisions() {
         assertEquals(20, Brazil2027Data.divisionClubs("A").size)
         assertEquals(20, Brazil2027Data.divisionClubs("B").size)

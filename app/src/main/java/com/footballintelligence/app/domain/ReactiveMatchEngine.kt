@@ -250,7 +250,11 @@ object ReactiveMatchEngine {
         val round = match.penaltyRoundsTaken + 1
         val active = match.activeLineup.ifEmpty { team.startingLineup }
         val sentOff = match.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
-        val shooters = team.players.filter { it.name in active && it.name !in sentOff }.sortedByDescending { it.rating }
+        val injured = match.events.filter { it.kind == "INJURY" }.mapNotNull { it.playerName }.toSet()
+        val unavailable = sentOff + injured + match.substitutedOutNames
+        val shooters = team.players.filter {
+            it.name in active && it.name !in unavailable && it.isEligibleFor(team)
+        }.sortedByDescending { it.rating }
         val shooter = shooters.getOrNull((round - 1) % shooters.size.coerceAtLeast(1))
         val random = Random(match.seed + round * 104729)
         val clubScored = random.nextDouble() < (0.72 + ((shooter?.rating ?: 60) - 60) / 300.0).coerceIn(0.55, 0.9)
