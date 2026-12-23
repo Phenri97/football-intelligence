@@ -10,9 +10,6 @@ object BrazilCupCareerEngine {
     const val competitionId = "brazil_cup_2027"
 
     fun create(userClub: String, seed: Int = 2027): List<CareerFixture> {
-        require(CopaDoBrasil2027.entries.any { it.club == userClub }) {
-            "The managed club is not listed among the 2027 Copa do Brasil entrants."
-        }
         val fixtures = mutableListOf<CareerFixture>()
         val firstPhase = createPhase(1, phaseOnePairings(seed), seed)
         fixtures += firstPhase
