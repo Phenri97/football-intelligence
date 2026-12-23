@@ -40,7 +40,7 @@ class MatchSimulationCoreTest {
     @Test
     fun duplicateEventIsIdempotent() {
         val event = MatchEvent("same-event", 1, 8, MatchPeriod.FIRST_HALF, MatchEventType.GOAL, MatchSide.HOME, "home-9")
-        val first = MatchEventReducer.reduce(MatchLedgerState(), event, input) as MatchEventReduction.Applied
+        val first = MatchEventReducer.reduce(MatchLedgerState.initial(input), event, input) as MatchEventReduction.Applied
         val duplicate = MatchEventReducer.reduce(first.state, event, input)
 
         assertTrue(duplicate is MatchEventReduction.Duplicate)
@@ -50,7 +50,7 @@ class MatchSimulationCoreTest {
     @Test
     fun outOfOrderSequenceIsRejectedWithoutChangingState() {
         val event = MatchEvent("e2", 2, 8, MatchPeriod.FIRST_HALF, MatchEventType.GOAL, MatchSide.HOME, "home-9")
-        val result = MatchEventReducer.reduce(MatchLedgerState(), event, input)
+        val result = MatchEventReducer.reduce(MatchLedgerState.initial(input), event, input)
 
         assertTrue(result is MatchEventReduction.Rejected)
         assertEquals(MatchLedgerState(), (result as MatchEventReduction.Rejected).state)
@@ -71,7 +71,7 @@ class MatchSimulationCoreTest {
             "e1", 1, 60, MatchPeriod.SECOND_HALF, MatchEventType.SUBSTITUTION,
             MatchSide.HOME, participantId = "home-18", relatedParticipantId = "home-9"
         )
-        val applied = MatchEventReducer.reduce(MatchLedgerState(), substitution, input) as MatchEventReduction.Applied
+        val applied = MatchEventReducer.reduce(MatchLedgerState.initial(input), substitution, input) as MatchEventReduction.Applied
         val laterGoal = MatchEvent(
             "e2", 2, 65, MatchPeriod.SECOND_HALF, MatchEventType.GOAL,
             MatchSide.HOME, participantId = "home-9"
@@ -80,5 +80,6 @@ class MatchSimulationCoreTest {
 
         assertTrue(rejected is MatchEventReduction.Rejected)
         assertTrue("home-9" in applied.state.substitutedOutParticipantIds)
+        assertTrue("home-18" in applied.state.activeParticipantIds)
     }
 }
