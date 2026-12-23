@@ -192,6 +192,8 @@ fun FootballIntelligenceApp() {
     var fastMatch by remember { mutableStateOf(false) }
     var tacticalPause by remember { mutableStateOf(false) }
     var pauseReason by remember { mutableStateOf("") }
+    var matchEventAlert by rememberSaveable { mutableStateOf("") }
+    var lastSeenMatchEventKey by rememberSaveable { mutableStateOf(restoredActiveMatch?.events?.lastOrNull()?.let { "${it.minute}|${it.kind}|${it.description}|${it.playerName.orEmpty()}" }.orEmpty()) }
     var substitutionCount by remember { mutableIntStateOf(state.activeMatch?.substitutionsUsed ?: 0) }
     var selectedOutgoingName by remember { mutableStateOf("") }
     var selectedIncomingName by remember { mutableStateOf("") }
@@ -307,6 +309,29 @@ fun FootballIntelligenceApp() {
             }
         }
     }
+    LaunchedEffect(liveMatch?.events?.lastOrNull()) {
+        val event = liveMatch?.events?.lastOrNull()
+        if (event != null) {
+            val eventKey = "${event.minute}|${event.kind}|${event.description}|${event.playerName.orEmpty()}"
+            if (eventKey != lastSeenMatchEventKey) {
+                lastSeenMatchEventKey = eventKey
+                val headline = when (event.kind) {
+                    "GOAL_HOME" -> "GOL DO SEU TIME"
+                    "GOAL_AWAY" -> "GOL DO ADVERSÁRIO"
+                    "RED_HOME" -> "EXPULSÃO NO SEU TIME"
+                    "RED_AWAY" -> "EXPULSÃO DO ADVERSÁRIO"
+                    "INJURY" -> "ATENDIMENTO MÉDICO"
+                    "SUBSTITUTION" -> "SUBSTITUIÇÃO REALIZADA"
+                    "YELLOW_HOME" -> "CARTÃO AMARELO"
+                    "PENALTY_SHOOTOUT", "PENALTY_HOME", "PENALTY_AWAY" -> "DECISÃO POR PÊNALTIS"
+                    "CHANCE_HOME" -> "CHANCE DE GOL"
+                    else -> ""
+                }
+                if (headline.isNotBlank()) matchEventAlert = "$headline • ${event.description}"
+            }
+        }
+    }
+
     LaunchedEffect(matchRunning, fastMatch) {
         while (matchRunning) {
             delay(if (fastMatch) 120L else 500L)
@@ -753,6 +778,24 @@ fun FootballIntelligenceApp() {
                                 val clubPossession = matchStats.clubPossessionMinutes * 100 / possessionTotal
                                 Text("FINALIZAÇÕES ${matchStats.clubShots} x ${matchStats.opponentShots} • NO ALVO ${matchStats.clubShotsOnTarget} x ${matchStats.opponentShotsOnTarget}", color = Color.White, fontSize = 11.sp)
                                 Text("POSSE ${clubPossession}% x ${100 - clubPossession}% • ESCANTEIOS ${matchStats.clubCorners} x ${matchStats.opponentCorners} • FALTAS ${matchStats.clubFouls} x ${matchStats.opponentFouls}", color = muted, fontSize = 10.sp)
+                            }
+                            if (matchEventAlert.isNotBlank()) {
+                                CardBlock {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text("LANCE IMPORTANTE", color = gold, fontWeight = FontWeight.Black, fontSize = 9.sp)
+                                            Text(matchEventAlert, color = Color.White, fontSize = 11.sp, lineHeight = 15.sp)
+                                        }
+                                        TextButton(onClick = { matchEventAlert = "" }) { Text("FECHAR", fontSize = 9.sp) }
+                                    }
+                                    if (liveMatch?.finished == false && !tacticalPause && liveMatch?.phase != "PENALTIES") {
+                                        TextButton(onClick = {
+                                            matchRunning = false
+                                            tacticalPause = true
+                                            pauseReason = "PAUSA TÁTICA • ${liveMatch?.let { ReactiveMatchEngine.displayTime(it) }.orEmpty()} • ajuste a equipe após o lance."
+                                        }) { Text("ABRIR COMANDO TÁTICO", fontSize = 10.sp) }
+                                    }
+                                }
                             }
                             Text(liveMatch?.events?.takeLast(5)?.joinToString("\n") { it.description } ?: "A partida ainda não teve eventos.", color = muted, fontSize = 11.sp)
                             if (liveMatch != null && !liveMatch!!.finished && !matchRunning && !tacticalPause &&
