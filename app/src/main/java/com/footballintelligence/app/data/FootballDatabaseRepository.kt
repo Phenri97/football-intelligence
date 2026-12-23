@@ -142,7 +142,7 @@ object FootballDatabaseRepository {
             val id = path.substringAfterLast("/")
             val fields = parseToml(raw)
             val playerRows = parseCsv(parts["squad"].orEmpty())
-            val clubColors = parseClubColors(fields["colors"].orEmpty())
+            val clubColors = parseClubColors(raw)
             val players = playerRows.drop(1).mapNotNull { row ->
                 if (row.isEmpty()) return@mapNotNull null
                 DatabasePlayer(row.getOrNull(0).orEmpty(), row.getOrNull(1).orEmpty(),
@@ -178,7 +178,7 @@ object FootballDatabaseRepository {
             )
         }
         require(teams.isNotEmpty()) { "O ZIP não contém a estrutura Brasfoot Next esperada (clubs/*/club.toml)." }
-        val snapshot = FootballDatabaseSnapshot("2027.26", teams, leagues, identityVersion = 1)
+        val snapshot = FootballDatabaseSnapshot("2027.26", teams, leagues, identityVersion = 2)
         val json = JSONObject().put("version", snapshot.version).put("identityVersion", snapshot.identityVersion)
             .put("teams", JSONArray().apply { teams.forEach { team ->
                 put(JSONObject().put("id", team.id).put("name", team.name).put("country", team.country)
