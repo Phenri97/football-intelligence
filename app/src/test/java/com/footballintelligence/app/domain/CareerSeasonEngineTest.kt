@@ -60,6 +60,30 @@ class CareerSeasonEngineTest {
     }
 
     @Test
+    fun importedGlobalLeagueCreatesDoubleRoundRobinWithoutBrazilOnlyCups() {
+        val clubs = listOf("Club A", "Club B", "Club C", "Club D")
+        val fixtures = CareerSeasonEngine.createImportedLeague("Club A", clubs)
+        assertEquals(12, fixtures.size)
+        assertEquals(6, fixtures.map { it.matchDay }.distinct().size)
+        assertEquals(6, fixtures.count { it.home == "Club A" || it.away == "Club A" })
+        assertTrue(fixtures.all { it.competitionId == "league" })
+    }
+
+    @Test
+    fun globalCareerUsesImportedLeagueFixturesAndDoesNotInjectBrazilCup() {
+        val names = listOf("Club A", "Club B", "Club C", "Club D")
+        val club = ClubOption("Club A", 64, 2_000_000L, 18_000)
+        val state = AlphaGameState.initial().startNewCareer(
+            club, "Treinador", importedLeagueTeams = names, careerDivisionOverride = "GLOBAL-ENG-2"
+        )
+        assertEquals("GLOBAL-ENG-2", state.careerDivision)
+        assertEquals(12, state.careerFixtures.size)
+        assertTrue(state.careerFixtures.all { it.competitionId == "league" })
+        assertTrue(state.careerFixtures.any { it.home == "Club A" || it.away == "Club A" })
+        assertTrue(state.careerFixtures.none { it.competitionId == BrazilCupCareerEngine.competitionId })
+    }
+
+    @Test
     fun nextFixtureAlwaysBelongsToTheManagedClub() {
         val state = newCareer()
         val fixture = CareerSeasonEngine.nextFixture(state)
