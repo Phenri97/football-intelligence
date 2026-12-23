@@ -235,4 +235,4 @@ No full build, CI pass, APK artifact or device QA is claimed in this document.
 - `ParallelFixtureEngine` now sends its goal outcomes through `SeededMatchEventGenerator` and `MatchEventReducer`. The ledger and typed event history are persisted with the career save, fixing the previous omission of `parallelMatches` from save serialization.
 - Live and batch engines are still legacy generators and remain the next integration gates. No full cross-mode parity is claimed.
 - The v26 ZIP is still not bundled in the APK. A legacy install must re-import the same ZIP to refresh the new visual metadata.
-- CI #544 failed on source corruption introduced by an automated token replacement in MainActivity; the affected Kotlin `toString()` calls were restored. Visual identity and shared parallel-event changes are awaiting a new complete CI run.
+- CI #544 failed on source corruption introduced by an automated token replacement in MainActivity; the affected Kotlin `toString()` calls were restored. Visual identity, parallel and live typed-event changes are awaiting a new complete CI run.
