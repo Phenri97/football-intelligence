@@ -335,7 +335,11 @@ object CareerSeasonEngine {
             cupOutcome, movement
         )
         val newFixtures = if (globalCareer) {
-            createImportedLeague(state.clubName, state.careerLeagueTeams)
+            val leagueTeams = state.careerLeagueTeams.ifEmpty {
+                state.careerFixtures.filter { it.competitionId == "league" }
+                    .flatMap { listOf(it.home, it.away) }.distinct()
+            }
+            createImportedLeague(state.clubName, leagueTeams)
         } else {
             createLeague(state.clubName, nextDivision) + createCup(state.clubName, nextDivision)
         }
