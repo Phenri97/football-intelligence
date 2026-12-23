@@ -143,14 +143,7 @@ object FootballDatabaseRepository {
             val fields = parseToml(raw)
             val playerRows = parseCsv(parts["squad"].orEmpty())
             val clubColors = parseClubColors(raw)
-            val players = playerRows.drop(1).mapNotNull { row ->
-                if (row.isEmpty()) return@mapNotNull null
-                DatabasePlayer(row.getOrNull(0).orEmpty(), row.getOrNull(1).orEmpty(),
-                    row.getOrNull(3)?.toIntOrNull() ?: 0, row.getOrNull(4).orEmpty(),
-                    row.getOrNull(5)?.toIntOrNull() ?: 0, row.getOrNull(6).equals("true", true),
-                    row.getOrNull(7).equals("true", true), row.getOrNull(9).orEmpty(), row.getOrNull(10).orEmpty(), row.getOrNull(2).orEmpty(),
-                    row.getOrNull(8).equals("true", true))
-            }
+            val players = playerRows.drop(1).mapNotNull(::parseDatabasePlayerRow)
             DatabaseTeam(id, fields["name"].orEmpty(), fields["country"].orEmpty(),
                 fields["state"].orEmpty(), fields["level"]?.toIntOrNull() ?: 0,
                 fields["reputation"]?.toIntOrNull() ?: 0, fields["stadium.name"].orEmpty(),
@@ -192,6 +185,23 @@ object FootballDatabaseRepository {
             } })
         File(context.filesDir, DB_FILE).writeText(json.toString())
         return snapshot
+    }
+
+    internal fun parseDatabasePlayerRow(row: List<String>): DatabasePlayer? {
+        if (row.isEmpty()) return null
+        return DatabasePlayer(
+            name = row.getOrNull(0).orEmpty(),
+            position = row.getOrNull(1).orEmpty(),
+            age = row.getOrNull(3)?.toIntOrNull() ?: 0,
+            country = row.getOrNull(4).orEmpty(),
+            potential = row.getOrNull(5)?.toIntOrNull() ?: 0,
+            starter = row.getOrNull(6).equals("true", true),
+            star = row.getOrNull(7).equals("true", true),
+            trait1 = row.getOrNull(9).orEmpty(),
+            trait2 = row.getOrNull(10).orEmpty(),
+            side = row.getOrNull(2).orEmpty(),
+            worldClass = row.getOrNull(8).equals("true", true)
+        )
     }
 
     internal fun attachLeagueMetadata(team: DatabaseTeam, leagues: List<DatabaseLeague>): DatabaseTeam {
