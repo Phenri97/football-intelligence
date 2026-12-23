@@ -1826,7 +1826,7 @@ fun FootballIntelligenceApp() {
                                     .flatMap { listOf(it.home, it.away) }.distinct().size
                             val rules = if (globalCareer) CompetitionRules(
                                 name = state.careerCompetitionName.ifBlank { "Liga nacional simulada • ${state.careerDivision.removePrefix("GLOBAL-")}" },
-                                format = "${if (state.careerLeagueTwoRounds) "Turno e returno" else "Turno único"} • $importedTeamCount clubes",
+                                format = "${if (state.careerCompetitionName.contains("formato avançado simplificado", true)) "Tabela corrida simplificada" else if (state.careerLeagueTwoRounds) "Turno e returno" else "Turno único"} • $importedTeamCount clubes",
                                 relegationPlaces = 0,
                                 rulesSummary = when {
                                     state.careerCompetitionName.contains("formato avançado simplificado", true) ->
