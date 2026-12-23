@@ -86,6 +86,8 @@ class TransferMarketEngineTest {
         assertSame(live, live.upgradeFacility("training").first)
         assertSame(live, live.createYouth().first)
         assertSame(live, live.advanceCalendarWeeks(1))
+        assertSame(live, TrainingEngine.applyWeekly(live))
+        assertSame(live, CareerSeasonEngine.finishSeason(live).first)
     }
 
     @Test
