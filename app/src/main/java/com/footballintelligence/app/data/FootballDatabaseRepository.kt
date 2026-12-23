@@ -226,7 +226,7 @@ object FootballDatabaseRepository {
         val division = league?.divisions?.firstOrNull { it.number == team.level } ?: return team
         return team.copy(
             divisionNumber = division.number,
-            divisionName = division.divisionName,
+            divisionName = division.name,
             leagueName = league.name,
             competitionTeamCount = division.teams,
             competitionTwoRounds = division.twoRounds,
