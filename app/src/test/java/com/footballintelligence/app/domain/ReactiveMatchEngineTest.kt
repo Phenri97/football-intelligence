@@ -391,7 +391,7 @@ class ReactiveMatchEngineTest {
         var match = ReactiveMatchEngine.start("Rival", 60.0, true)
         repeat(47) { match = ReactiveMatchEngine.advance(match, squad) }
         assertEquals("HALF_TIME", match.phase)
-        assertEquals("INTERVALO", ReactiveMatchEngine.displayTime(match))
+        assertEquals("45+2'", ReactiveMatchEngine.displayTime(match))
         repeat(49) { match = ReactiveMatchEngine.advance(match, squad) }
         assertTrue(match.finished)
         assertEquals("FINISHED", match.phase)
