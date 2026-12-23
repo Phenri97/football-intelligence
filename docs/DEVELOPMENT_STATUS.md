@@ -178,3 +178,10 @@ The project is not considered finished until:
 - Home and post-match views now share a structured, compact match-report panel instead of displaying the raw report string in two unrelated layouts.
 - Substitution menus show OVR and energy to improve selection context.
 - Automated regression coverage was added for career-action isolation and formation slot counts. This package is intentionally batched; CI/build and manual Android UX validation remain pending until the package is complete.
+
+## Additional match-state consistency pass
+
+- Career-week progression, weekly training, manager-offer generation/rejection/renewal, board review, season rollover, and facility/youth operations now refuse to mutate career state while a match is active.
+- The manager-career and weekly-system guards have regression tests alongside the transfer and squad-action guards.
+- A substitution-window edge case was corrected: reaching the maximum number of windows no longer permits a fresh stoppage to open an extra window; multiple changes within the already-counted same stoppage remain legal.
+- The live-match event card now shows a short recent-event feed rather than reprinting the previous full match report while play is paused.
