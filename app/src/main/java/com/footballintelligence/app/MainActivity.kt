@@ -1109,6 +1109,7 @@ fun FootballIntelligenceApp() {
                             if (selectedTacticalSlot >= 0) Text("POSIÇÃO ${selectedTacticalSlot + 1} SELECIONADA • toque em outro titular para trocar", color = MaterialTheme.colorScheme.secondary, fontSize = 10.sp)
                             TacticalPitchBoard(
                                 state = (pendingMatchState ?: state).copy(startingLineup = liveLineup),
+                                kitPath = currentDatabaseClub?.kitPath.orEmpty(),
                                 onPlayerClick = { selectedPlayer = it },
                                 onSlotTap = { index, player ->
                                     if (selectedTacticalSlot < 0) selectedTacticalSlot = index
@@ -1207,6 +1208,7 @@ fun FootballIntelligenceApp() {
                             if (selectedTacticalSlot >= 0) Text("POSIÇÃO ${selectedTacticalSlot + 1} SELECIONADA • toque em outro titular ou escolha um atleta abaixo", color = MaterialTheme.colorScheme.secondary, fontSize = 10.sp)
                             TacticalPitchBoard(
                                 state = state,
+                                kitPath = currentDatabaseClub?.kitPath.orEmpty(),
                                 onPlayerClick = { selectedPlayer = it },
                                 onSlotTap = { index, player ->
                                     if (selectedTacticalSlot < 0) {
@@ -2261,7 +2263,8 @@ private fun TacticalPitchBoard(
     onPlayerClick: (Player) -> Unit = {},
     onSlotTap: (Int, Player) -> Unit = { _, _ -> },
     onSwapSlots: (Int, Int) -> Unit = { _, _ -> },
-    selectedSlot: Int = -1
+    selectedSlot: Int = -1,
+    kitPath: String = ""
 ) {
     val shape = LineupOptimizer.shapeFor(state.formation) ?: FormationShape(1, 4, 3, 3)
     val lineup = state.startingLineup.take(11)
@@ -2296,10 +2299,10 @@ private fun TacticalPitchBoard(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text("ATAQUE", color = Color(0xFFB9E9C5), fontSize = 9.sp, fontWeight = FontWeight.Black)
-                TacticalFormationLine(attack, "ATA", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot)
-                TacticalFormationLine(midfield, "MEI", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot)
-                TacticalFormationLine(defense, "DEF", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot)
-                TacticalFormationLine(listOf(goalkeeper), "GOL", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot)
+                TacticalFormationLine(attack, "ATA", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitPath)
+                TacticalFormationLine(midfield, "MEI", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitPath)
+                TacticalFormationLine(defense, "DEF", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitPath)
+                TacticalFormationLine(listOf(goalkeeper), "GOL", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitPath)
                 Text("DEFESA", color = Color(0xFFB9E9C5), fontSize = 9.sp, fontWeight = FontWeight.Black)
             }
             Surface(color = Color(0xDD0C321D), shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopEnd)) {
@@ -2321,11 +2324,12 @@ private fun TacticalFormationLine(
     onPlayerClick: (Player) -> Unit,
     onSlotTap: (Int, Player) -> Unit,
     onSwapSlots: (Int, Int) -> Unit,
-    selectedSlot: Int
+    selectedSlot: Int,
+    kitPath: String
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         slots.forEach { (index, player) ->
-            TacticalPlayerMarker(index, player, role, slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot == index)
+            TacticalPlayerMarker(index, player, role, slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot == index, kitPath)
         }
     }
 }
@@ -2340,8 +2344,12 @@ private fun TacticalPlayerMarker(
     onPlayerClick: (Player) -> Unit,
     onSlotTap: (Int, Player) -> Unit,
     onSwapSlots: (Int, Int) -> Unit,
-    selected: Boolean
+    selected: Boolean,
+    kitPath: String
 ) {
+    val kitBitmap = remember(kitPath) {
+        if (kitPath.isBlank()) null else runCatching { BitmapFactory.decodeFile(kitPath)?.asImageBitmap() }.getOrNull()
+    }
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var dropPosition by remember { mutableStateOf<Offset?>(null) }
     Column(
@@ -2370,13 +2378,31 @@ private fun TacticalPlayerMarker(
         verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Surface(
-            color = if (player == null) Color(0xFF275E3C) else Color(0xFFE8F5EA),
-            shape = MaterialTheme.shapes.large,
-            border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.secondary else if (player == null) Color(0xFF8AB99A) else Color(0xFFB7E5C2)),
-            modifier = Modifier.size(34.dp)
+            color = Color.Transparent,
+            shape = MaterialTheme.shapes.medium,
+            border = androidx.compose.foundation.BorderStroke(
+                if (selected) 2.dp else 1.dp,
+                if (selected) MaterialTheme.colorScheme.secondary else Color(0xFFB7E5C2)
+            ),
+            modifier = Modifier.size(width = 38.dp, height = 44.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(if (player == null) "+" else player.position, color = if (player == null) Color.White else Color(0xFF174B32), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                if (player != null && kitBitmap != null) {
+                    Image(bitmap = kitBitmap, contentDescription = "Uniforme de ${player.name}",
+                        modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
+                    Text(player.position, color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black,
+                        modifier = Modifier.align(Alignment.Center).background(Color(0xAA101810), MaterialTheme.shapes.extraSmall).padding(horizontal = 3.dp, vertical = 1.dp))
+                } else {
+                    Surface(
+                        color = if (player == null) Color(0xFF275E3C) else Color(0xFFE8F5EA),
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(if (player == null) "+" else player.position, color = if (player == null) Color.White else Color(0xFF174B32), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        }
+                    }
+                }
             }
         }
         Text(player?.name?.substringBefore(" ") ?: "VAGA", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
