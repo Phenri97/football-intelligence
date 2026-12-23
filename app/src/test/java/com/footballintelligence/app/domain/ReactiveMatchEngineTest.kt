@@ -17,7 +17,9 @@ class ReactiveMatchEngineTest {
         assertEquals("ATENDIMENTO MÉDICO", LiveMatchEvent(44, "INJURY", "Lesão").notificationHeadline())
         assertEquals("SUBSTITUIÇÃO REALIZADA", LiveMatchEvent(60, "SUBSTITUTION", "Substituição").notificationHeadline())
         assertEquals("AMARELO PARA SEU TIME", LiveMatchEvent(70, "YELLOW_HOME", "Amarelo").notificationHeadline())
-        assertEquals("DECISÃO POR PÊNALTIS", LiveMatchEvent(90, "PENALTY_HOME", "Pênalti").notificationHeadline())
+        assertEquals("DECISÃO POR PÊNALTIS", LiveMatchEvent(90, "PENALTY_SHOOTOUT", "Cobrança").notificationHeadline())
+                assertEquals("PÊNALTI PARA SEU TIME", LiveMatchEvent(62, "PENALTY_HOME", "Pênalti").notificationHeadline())
+                assertEquals("PÊNALTI PARA O ADVERSÁRIO", LiveMatchEvent(75, "PENALTY_AWAY", "Pênalti").notificationHeadline())
         assertEquals("CHANCE DE GOL DO SEU TIME", LiveMatchEvent(22, "CHANCE_HOME", "Chance").notificationHeadline())
         assertEquals("", LiveMatchEvent(5, "FOUL_AWAY", "Falta").notificationHeadline())
     }
