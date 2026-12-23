@@ -828,7 +828,7 @@ fun FootballIntelligenceApp() {
                                         notice = next.penaltyHistory.lastOrNull() ?: "Cobrança registrada."
                                         if (next.finished) matchRunning = true
                                     }, modifier = Modifier.fillMaxWidth()) {
-                                        Text("COBRAR PRÓXIMA SÉRIE DE PÊNALTIS")
+                                        Text("SIMULAR PRÓXIMA RODADA DE COBRANÇAS")
                                     }
                                 }
                                 if (!tacticalPause && liveMatch?.phase?.let { it in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME") } == true) {

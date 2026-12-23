@@ -341,6 +341,8 @@ object ReactiveMatchEngine {
         val updatedMinutes = activeMatch.playerMinutes.toMutableMap()
         activeNames.forEach { name -> updatedMinutes[name] = ((updatedMinutes[name] ?: 0) + 1).coerceAtMost(120) }
         val participants = (activeMatch.participants + activeNames).distinct()
+        val finalSentOffNames = events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
+        val finalLineup = activeMatch.activeLineup.ifEmpty { team.startingLineup }.filterNot { it in finalSentOffNames }
         val stoppage = random.nextDouble() < 0.12 || events.any {
             it.minute == minute && it.kind in setOf("INJURY", "RED_HOME", "RED_AWAY", "FOUL_HOME", "FOUL_AWAY", "CORNER_HOME", "CORNER_AWAY", "PENALTY_HOME", "PENALTY_AWAY")
         }
@@ -359,7 +361,7 @@ object ReactiveMatchEngine {
             else -> "FINISHED"
         }
         return activeMatch.copy(
-            minute = minute, periodMinute = periodMinute, phase = nextPhase,
+            minute = minute, periodMinute = periodMinute, phase = nextPhase, activeLineup = finalLineup,
             isStoppage = stoppage || nextPhase in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME", "PENALTIES", "FINISHED"),
             homeGoals = homeGoals, awayGoals = awayGoals,
             homeRedCards = homeReds, awayRedCards = awayReds, events = events,
