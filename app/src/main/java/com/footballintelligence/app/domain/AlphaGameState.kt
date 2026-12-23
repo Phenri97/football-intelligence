@@ -123,7 +123,7 @@ data class AlphaGameState(
             (availableFreeAgents() + expiredContracts + returnedFreeAgents).distinctBy { it.name } else freeAgents
         val expiredWages = expiredContracts.sumOf { it.monthlyWage }
         val expiredLoanFees = expiredIncoming.sumOf { it.monthlyLoanFee }
-        val outgoingLoanRevenue = revisedLoans.filter { it.isOutgoing && it.monthsRemaining > 0 }.sumOf { it.monthlyLoanFee } * monthsElapsed
+        val outgoingLoanRevenue = loanedPlayers.filter { it.isOutgoing }.sumOf { it.monthlyLoanFee * minOf(monthsElapsed, it.monthsRemaining.coerceAtLeast(0)) }
         val incomingMessages = buildList {
             if (expiredContracts.isNotEmpty()) add("Contratos encerrados: ${expiredContracts.joinToString { it.name }}.")
             if (expiredIncoming.isNotEmpty()) add("Empréstimos encerrados: ${expiredIncoming.joinToString { it.player.name }} retornaram aos clubes de origem.")
