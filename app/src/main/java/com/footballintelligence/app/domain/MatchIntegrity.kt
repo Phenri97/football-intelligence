@@ -166,7 +166,13 @@ object LiveMatchIntegrityAdapter {
         team: AlphaGameState,
         rules: CompetitionMatchRules = CompetitionMatchRules()
     ): MatchIntegritySnapshot {
-        val managedLineup = match.activeLineup.ifEmpty { team.startingLineup }.toSet()
+        val managedLineup = match.activeLineup.ifEmpty {
+            team.startingLineup.ifEmpty {
+                team.players.filter {
+                    it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40
+                }.take(11).map { it.name }
+            }
+        }.toSet()
         val managedDismissed = match.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
         val managedInjured = match.events.filter { it.kind == "INJURY" }.mapNotNull { it.playerName }.toSet()
         val managedYellow = match.events.filter { it.kind == "YELLOW_HOME" }.mapNotNull { it.playerName }
@@ -176,7 +182,8 @@ object LiveMatchIntegrityAdapter {
                 player.name in managedDismissed -> MatchParticipation.DISMISSED
                 player.name in managedInjured -> MatchParticipation.INJURED_UNABLE_TO_CONTINUE
                 player.name in match.substitutedOutNames -> MatchParticipation.SUBSTITUTED
-                player.name in managedLineup -> MatchParticipation.ON_FIELD
+                player.name in managedLineup && player.injuryDays <= 0 &&
+                    player.suspensionMatches <= 0 && player.fitness >= 40 -> MatchParticipation.ON_FIELD
                 else -> MatchParticipation.NOT_ENTERED
             }
             MatchParticipantState("managed:${player.name}", MatchTeamSide.MANAGED, status,
