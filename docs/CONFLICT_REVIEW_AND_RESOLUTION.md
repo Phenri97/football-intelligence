@@ -388,3 +388,16 @@ The review does not claim that the listed implementation gaps have been fixed. I
 The seven-player rule includes exceptions for temporary dismissals and the specified one-minute periods off the field under the time-limited substitution and off-field treatment/assessment protocols. If a team is responsible for a match not continuing/being abandoned because it has fewer than seven, it will in principle forfeit, subject to competition regulations. An abandoned match is replayed unless competition rules or organisers determine otherwise.
 
 For penalty shoot-outs, eligible players must take one kick before any player takes a second; teams must equalise numbers before the kicks; and a player sent off during the match is ineligible. A red card during the shoot-out requires the opposing team to reduce its number. Match cautions do not carry forward into the shoot-out. The goalkeeper replacement exception and other specific procedures must be implemented from Law 10 rather than inferred from ordinary substitution rules.
+
+
+## 9. Consolidation implementation checkpoint
+
+The first additive domain foundation has now been committed:
+- `app/src/main/java/com/footballintelligence/app/domain/MatchIntegrity.kt`
+- `app/src/test/java/com/footballintelligence/app/domain/MatchIntegrityTest.kt`
+
+It introduces typed match phases, symmetric team-side identity, player participation states, a competition match-rules profile, a minimum-player evaluator, symmetric yellow/second-yellow/direct-red reducers, and shoot-out kicker-order/equalisation helpers.
+
+This is a foundation, not a completed engine migration. The current `LiveMatchState` and `ReactiveMatchEngine` have not yet been switched to these types; the batch and live simulation paths remain separate. The implementation contract and staged migration are documented in `docs/DOMAIN_ARCHITECTURE_AND_INTEGRATION_PLAN.md`.
+
+The new tests have been added but have not yet been executed in CI or a local Android build. The review remains open until integration and the full regression/build gates pass.
