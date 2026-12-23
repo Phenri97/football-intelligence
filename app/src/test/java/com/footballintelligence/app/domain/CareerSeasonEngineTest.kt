@@ -193,6 +193,11 @@ class CareerSeasonEngineTest {
     fun brazilCupPhaseFourResetsYellowCardsButPreservesTriggeredSuspension() {
         val sport = CareerSeasonEngine.clubs.first { it.name == "Sport" }
         var state = AlphaGameState.initial().startNewCareer(sport, "Treinador")
+        val phaseThreeFixture = state.careerFixtures.first {
+            it.competitionId == BrazilCupCareerEngine.competitionId && it.round == 3 &&
+                (it.home == state.clubName || it.away == state.clubName)
+        }
+        state = CareerSeasonEngine.recordResult(state, phaseThreeFixture, 1, 0)
         state = state.copy(players = state.players.map {
             it.copy(brazilCupYellowCards = 3, brazilCupSuspensionMatches = 1)
         })
