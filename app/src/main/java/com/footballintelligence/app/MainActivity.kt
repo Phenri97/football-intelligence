@@ -2,6 +2,8 @@ package com.footballintelligence.app
 
 import android.os.Bundle
 import android.graphics.BitmapFactory
+import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -21,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -28,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.SportsSoccer
@@ -84,7 +88,11 @@ private fun canonicalClubKey(value: String): String {
 }
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { FootballIntelligenceApp() } }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { FootballIntelligenceApp() }
+    }
 }
 
 @Composable
@@ -101,8 +109,25 @@ fun FootballIntelligenceApp() {
             saveMutex.withLock { GameStateStore.save(context, snapshot) }
         }
     }
-    var tab by remember { mutableStateOf(if (state.activeMatch != null) "Partida" else if (state.careerStarted) "Início" else "Novo Jogo") }
+    var tab by rememberSaveable { mutableStateOf(if (state.activeMatch != null) "Partida" else if (state.careerStarted) "Início" else "Novo Jogo") }
+    var navigationHistory by rememberSaveable { mutableStateOf(listOf(tab)) }
+    fun navigateTo(destination: String) {
+        if (destination == tab) return
+        navigationHistory = navigationHistory + destination
+        tab = destination
+    }
+    fun replaceCurrentRoute(destination: String) {
+        navigationHistory = if (navigationHistory.size > 1) navigationHistory.dropLast(1) + destination else listOf("Início", destination)
+        tab = destination
+    }
+    fun navigateBack() {
+        if (navigationHistory.size > 1) {
+            navigationHistory = navigationHistory.dropLast(1)
+            tab = navigationHistory.last()
+        }
+    }
     var moreMenu by remember { mutableStateOf(false) }
+    var confirmNewCareer by remember { mutableStateOf(false) }
     var selectedPlayer by remember { mutableStateOf<Player?>(null) }
     var squadPositionFilter by remember { mutableStateOf("TODOS") }
     var squadSort by remember { mutableStateOf("OVR") }
@@ -144,6 +169,43 @@ fun FootballIntelligenceApp() {
     var substitutionCount by remember { mutableIntStateOf(state.activeMatch?.substitutionsUsed ?: 0) }
     var selectedCompetition by remember(state.importedCompetitions) { mutableStateOf(state.importedCompetitions.firstOrNull().orEmpty()) }
     var competitionMenu by remember { mutableStateOf(false) }
+    fun startSelectedCareer() {
+        val importedTeam = footballDatabase?.teams?.firstOrNull { canonicalClubKey(it.name) == canonicalClubKey(selectedClub.name) }
+        val importedRoster = importedTeam?.players.orEmpty().filter { it.name.isNotBlank() }.mapNotNull { p ->
+            val position = when (p.position.uppercase()) {
+                "GK", "GOL" -> "GOL"; "CB", "ZAG" -> "ZAG"; "LB", "LE" -> "LE"; "RB", "LD" -> "LD"
+                "DM", "VOL" -> "VOL"; "CM", "MC" -> "MC"; "AM", "MEI" -> "MEI"
+                "LW", "PE" -> "PE"; "RW", "PD" -> "PD"; "ST", "CF", "ATA" -> "ATA"; else -> null
+            } ?: return@mapNotNull null
+            val currentEstimate = (selectedClub.strength + (p.potential.coerceIn(0, 10) - 5) * 2).coerceIn(40, 84)
+            Player(p.name, position, currentEstimate, p.age.coerceIn(16, 48),
+                potential = (currentEstimate + p.potential.coerceIn(0, 10) * 2).coerceIn(currentEstimate, 90),
+                generated = false, sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO")
+        }
+        state = state.startNewCareer(selectedClub, managerDraft, importedRoster)
+        navigationHistory = listOf("Início")
+        tab = "Início"
+        confirmNewCareer = false
+        notice = if (importedRoster.size >= 18) "Carreira iniciada com ${selectedClub.name}; ${importedRoster.size} atletas da base comunitária, ratings estimados."
+            else "Carreira iniciada com ${selectedClub.name}; elenco completado pelo motor com atletas SIMULADOS."
+    }
+    BackHandler(enabled = moreMenu || selectedPlayer != null || selectedDatabaseTeam != null || countryMenu || levelMenu || competitionMenu || navigationHistory.size > 1 || (tab == "Partida" && liveMatch?.finished != true)) {
+        when {
+            moreMenu -> moreMenu = false
+            selectedPlayer != null -> selectedPlayer = null
+            selectedDatabaseTeam != null -> selectedDatabaseTeam = null
+            countryMenu -> countryMenu = false
+            levelMenu -> levelMenu = false
+            competitionMenu -> competitionMenu = false
+            tab == "Partida" && liveMatch?.finished != true -> {
+                matchRunning = false
+                tacticalPause = true
+                pauseReason = "PARTIDA PAUSADA • retome quando estiver pronto."
+                notice = "Partida pausada. Seu progresso foi preservado."
+            }
+            else -> navigateBack()
+        }
+    }
     val sound = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }
     DisposableEffect(Unit) { onDispose { sound.release() } }
     LaunchedEffect(matchRunning, fastMatch) {
@@ -197,7 +259,7 @@ fun FootballIntelligenceApp() {
                 pendingMatchState = finishedState
                 state = finishedState
                 matchRunning = false
-                tab = "Pós-jogo"
+                replaceCurrentRoute("Pós-jogo")
                 notice = "Apito final. Resultado e classificação atualizados."
             }
         }
@@ -205,16 +267,16 @@ fun FootballIntelligenceApp() {
     MaterialTheme(colorScheme = FiDesign.colorScheme, shapes = FiDesign.shapes, typography = FiDesign.typography) {
         Scaffold(containerColor = bg, bottomBar = {
             if (state.careerStarted && state.activeMatch == null) NavigationBar(containerColor = panel, contentColor = Color.White) {
-                NavigationBarItem(selected = tab == "Início", onClick = { tab = "Início" }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Início", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
-                NavigationBarItem(selected = tab == "Elenco", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Elenco", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
-                NavigationBarItem(selected = tab == "Escalação" || tab == "Tática", onClick = { tab = "Escalação" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Tática", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
-                NavigationBarItem(selected = tab == "Mercado", onClick = { tab = "Mercado" }, icon = { Icon(Icons.Default.SwapHoriz, null) }, label = { Text("Mercado", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
+                NavigationBarItem(selected = tab == "Início", onClick = { navigateTo("Início") }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Início", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
+                NavigationBarItem(selected = tab == "Elenco", onClick = { navigateTo("Elenco") }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Elenco", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
+                NavigationBarItem(selected = tab == "Escalação" || tab == "Tática", onClick = { navigateTo("Escalação") }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Tática", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
+                NavigationBarItem(selected = tab == "Mercado", onClick = { navigateTo("Mercado") }, icon = { Icon(Icons.Default.SwapHoriz, null) }, label = { Text("Mercado", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
                 NavigationBarItem(selected = tab in listOf("Liga","Calendário","Partida","Pós-jogo","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base de dados","Rankings","Base","Clube","Finanças","Nova carreira"), onClick = { moreMenu = !moreMenu }, icon = {
                     Box {
                         Icon(Icons.Default.Apps, null)
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                            listOf("Tática" to "Plano de jogo", "Liga" to "Competições", "Calendário" to "Calendário", "Partida" to "Partida", "Técnico" to "Comissão técnica", "IA" to "Análise", "Rivais" to "Rivais", "Bastidores" to "Bastidores", "Imprensa" to "Imprensa", "Mensagens" to "Caixa de entrada", "Dados" to "Dados", "Base de dados" to "Base de dados", "Rankings" to "Rankings", "Base" to "Categorias de base", "Clube" to "Meu clube", "Finanças" to "Finanças", "Nova carreira" to "Nova carreira").forEach { (destination, label) ->
-                                DropdownMenuItem(text = { Text(label) }, onClick = { tab = destination; moreMenu = false })
+                            (listOf("Tática" to "Plano de jogo", "Liga" to "Competições", "Calendário" to "Calendário", "Técnico" to "Comissão técnica", "IA" to "Análise", "Rivais" to "Rivais", "Bastidores" to "Bastidores", "Imprensa" to "Imprensa", "Mensagens" to "Caixa de entrada", "Dados" to "Dados", "Base de dados" to "Base de dados", "Rankings" to "Rankings", "Base" to "Categorias de base", "Clube" to "Meu clube", "Finanças" to "Finanças", "Nova carreira" to "Nova carreira") + if (state.activeMatch != null) listOf("Partida" to "Partida") else emptyList()).forEach { (destination, label) ->
+                                DropdownMenuItem(text = { Text(label) }, onClick = { navigateTo(destination); moreMenu = false })
                             }
                         }
                     }
@@ -224,6 +286,11 @@ fun FootballIntelligenceApp() {
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 4.dp)) {
+                        if (navigationHistory.size > 1 && state.activeMatch == null) {
+                            IconButton(onClick = { navigateBack() }, modifier = Modifier.size(40.dp)) {
+                                Icon(Icons.Default.ArrowBack, contentDescription = "Voltar à tela anterior", tint = Color.White)
+                            }
+                        }
                         ClubCrest(state.clubName, 38)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text(if (state.clubName.isBlank()) "FOOTBALL INTELLIGENCE" else state.clubName.uppercase(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp, letterSpacing = 0.5.sp, maxLines = 1)
@@ -242,7 +309,7 @@ fun FootballIntelligenceApp() {
                             Text("NOVA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
                             Text("Escolha entre clubes participantes do futebol brasileiro de 2027. Força, orçamento e atletas gerados pelo motor são estimativas de jogo; não são avaliações ou dados financeiros oficiais.", color = muted, fontSize = 12.sp)
                             OutlinedTextField(value = managerDraft, onValueChange = { managerDraft = it }, label = { Text("Nome do treinador") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedButton(onClick = { tab = "Base de dados" }, modifier = Modifier.fillMaxWidth()) { Text("IMPORTAR / CONSULTAR BASE DE CLUBES E JOGADORES") }
+                            OutlinedButton(onClick = { navigateTo("Base de dados") }, modifier = Modifier.fillMaxWidth()) { Text("IMPORTAR / CONSULTAR BASE DE CLUBES E JOGADORES") }
                         } }
                         items(CareerSeasonEngine.clubs) { club ->
                             CardBlock {
@@ -261,23 +328,8 @@ fun FootballIntelligenceApp() {
                             Text("PRONTO PARA COMEÇAR?", color = green, fontWeight = FontWeight.Bold)
                             Text("A divisão é determinada pelo clube escolhido: Séries A/B com 20 clubes e turno e returno; Série C com 24 clubes e primeira fase em turno único; Série D com grupo regional provisório até publicação do regulamento 2027. A copa paralela é simulada e não substitui a Copa do Brasil oficial.", color = muted, fontSize = 12.sp)
                             Button(onClick = {
-                                val importedTeam = footballDatabase?.teams?.firstOrNull { canonicalClubKey(it.name) == canonicalClubKey(selectedClub.name) }
-                                val importedRoster = importedTeam?.players.orEmpty().filter { it.name.isNotBlank() }.mapNotNull { p ->
-                                    val position = when (p.position.uppercase()) {
-                                        "GK", "GOL" -> "GOL"; "CB", "ZAG" -> "ZAG"; "LB", "LE" -> "LE"; "RB", "LD" -> "LD"
-                                        "DM", "VOL" -> "VOL"; "CM", "MC" -> "MC"; "AM", "MEI" -> "MEI"
-                                        "LW", "PE" -> "PE"; "RW", "PD" -> "PD"; "ST", "CF", "ATA" -> "ATA"; else -> null
-                                    } ?: return@mapNotNull null
-                                    val currentEstimate = (selectedClub.strength + (p.potential.coerceIn(0, 10) - 5) * 2).coerceIn(40, 84)
-                                    Player(p.name, position, currentEstimate, p.age.coerceIn(16, 48),
-                                        potential = (currentEstimate + p.potential.coerceIn(0, 10) * 2).coerceIn(currentEstimate, 90),
-                                        generated = false, sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO")
-                                }
-                                state = state.startNewCareer(selectedClub, managerDraft, importedRoster)
-                                tab = "Início"
-                                notice = if (importedRoster.size >= 18) "Carreira iniciada com ${selectedClub.name}; ${importedRoster.size} atletas da base comunitária, ratings estimados."
-                                    else "Carreira iniciada com ${selectedClub.name}; elenco completado pelo motor com atletas SIMULADOS."
-                            }, modifier = Modifier.fillMaxWidth()) { Text("INICIAR CARREIRA") }
+                                if (state.careerStarted) confirmNewCareer = true else startSelectedCareer()
+                            }, modifier = Modifier.fillMaxWidth()) { Text(if (state.careerStarted) "INICIAR NOVA CARREIRA" else "INICIAR CARREIRA") }
                         } }
                     }
                     "Início" -> {
@@ -315,7 +367,7 @@ fun FootballIntelligenceApp() {
                                                 pendingMatchState = matchReadyState
                                                 liveMatch = startedMatch
                                                 state = matchReadyState.copy(activeMatch = startedMatch)
-                                                matchMinute = 0; fastMatch = false; tacticalPause = false; substitutionCount = 0; matchRunning = true; tab = "Partida"
+                                                matchMinute = 0; fastMatch = false; tacticalPause = false; substitutionCount = 0; matchRunning = true; navigateTo("Partida")
                                                 notice = "Partida iniciada contra $opponent."
                                             }, colors = ButtonDefaults.buttonColors(containerColor = green, contentColor = Color(0xFF092012))) {
                                                 Text("INICIAR PARTIDA", fontWeight = FontWeight.Black, fontSize = 11.sp)
@@ -350,7 +402,7 @@ fun FootballIntelligenceApp() {
                                 }
                                 Text("${if (state.stadiumCapacity > 0) "Estádio: ${state.stadiumCapacity} lugares" else "Estádio: capacidade pendente"} • Torcida: ${state.supporterMood}/100",
                                     color = muted, fontSize = 10.sp)
-                                OutlinedButton(onClick = { tab = "Calendário" }, modifier = Modifier.fillMaxWidth()) {
+                                OutlinedButton(onClick = { navigateTo("Calendário") }, modifier = Modifier.fillMaxWidth()) {
                                     Text("VER CALENDÁRIO E CLASSIFICAÇÃO")
                                 }
                             }
@@ -375,8 +427,8 @@ fun FootballIntelligenceApp() {
                                 if (injured > 0) Text("$injured jogador(es) em recuperação", color = Color.White, fontSize = 12.sp)
                                 if (weakPositions.isNotEmpty()) Text("Posições com pouca profundidade: ${weakPositions.joinToString()}", color = Color.White, fontSize = 12.sp)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(onClick = { tab = "Elenco" }, modifier = Modifier.weight(1f)) { Text("ANALISAR ELENCO") }
-                                    Button(onClick = { tab = if (weakPositions.isNotEmpty()) "Mercado" else "Escalação" }, modifier = Modifier.weight(1f)) { Text(if (weakPositions.isNotEmpty()) "BUSCAR REFORÇO" else "AJUSTAR TIME") }
+                                    OutlinedButton(onClick = { navigateTo("Elenco") }, modifier = Modifier.weight(1f)) { Text("ANALISAR ELENCO") }
+                                    Button(onClick = { navigateTo(if (weakPositions.isNotEmpty()) "Mercado" else "Escalação") }, modifier = Modifier.weight(1f)) { Text(if (weakPositions.isNotEmpty()) "BUSCAR REFORÇO" else "AJUSTAR TIME") }
                                 }
                             }
                         } }
@@ -400,14 +452,14 @@ fun FootballIntelligenceApp() {
                         item { SectionHeading("ACESSO RÁPIDO", "Escolha o próximo passo da carreira") }
                         item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                QuickAction("Elenco", "Escalação e contratos", Modifier.weight(1f)) { tab = "Elenco" }
-                                QuickAction("Mercado", "Negociar atletas", Modifier.weight(1f)) { tab = "Mercado" }
+                                QuickAction("Elenco", "Escalação e contratos", Modifier.weight(1f)) { navigateTo("Elenco") }
+                                QuickAction("Mercado", "Negociar atletas", Modifier.weight(1f)) { navigateTo("Mercado") }
                             }
                         }
                         item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                QuickAction("Tática", "Plano de jogo", Modifier.weight(1f)) { tab = "Tática" }
-                                QuickAction("Imprensa", "Repercussão", Modifier.weight(1f)) { tab = "Imprensa" }
+                                QuickAction("Tática", "Plano de jogo", Modifier.weight(1f)) { navigateTo("Tática") }
+                                QuickAction("Imprensa", "Repercussão", Modifier.weight(1f)) { navigateTo("Imprensa") }
                             }
                         }
                     }
@@ -503,15 +555,15 @@ fun FootballIntelligenceApp() {
                         item { CardBlock {
                             Text("LANCES DA PARTIDA", color = green, fontWeight = FontWeight.Bold)
                             Text(if (matchRunning) "Bola rolando! Acompanhe o placar e os lances." else pendingMatchState?.lastMatchReport ?: "Nenhuma partida em andamento.", color = Color.White, fontSize = 12.sp, lineHeight = 18.sp)
-                            if (!matchRunning && pendingMatchState != null) Button(onClick = { tab = "Pós-jogo" }, modifier = Modifier.fillMaxWidth()) { Text("VER RELATÓRIO COMPLETO") }
+                            if (liveMatch?.finished == true && pendingMatchState != null) Button(onClick = { navigateTo("Pós-jogo") }, modifier = Modifier.fillMaxWidth()) { Text("VER RELATÓRIO COMPLETO") }
                         } }
                     }
                     "Pós-jogo" -> {
                         item { CardBlock {
                             Text("FIM DE JOGO", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text(pendingMatchState?.lastMatchReport ?: state.lastMatchReport, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
-                            Button(onClick = { tab = "Início" }, modifier = Modifier.fillMaxWidth()) { Text("VOLTAR AO PAINEL") }
-                            OutlinedButton(onClick = { tab = "Liga" }, modifier = Modifier.fillMaxWidth()) { Text("VER CLASSIFICAÇÃO") }
+                            Button(onClick = { navigationHistory = listOf("Início"); tab = "Início" }, modifier = Modifier.fillMaxWidth()) { Text("VOLTAR AO PAINEL") }
+                            OutlinedButton(onClick = { navigateTo("Liga") }, modifier = Modifier.fillMaxWidth()) { Text("VER CLASSIFICAÇÃO") }
                         } }
                     }
                     "Calendário" -> {
@@ -525,6 +577,7 @@ fun FootballIntelligenceApp() {
                                     val result = CareerSeasonEngine.finishSeason(state)
                                     state = result.first
                                     notice = result.second
+                                    navigationHistory = listOf("Início")
                                     tab = "Início"
                                 }, modifier = Modifier.fillMaxWidth()) { Text("ENCERRAR TEMPORADA E INICIAR A PRÓXIMA") }
                             } else {
@@ -1200,7 +1253,7 @@ fun FootballIntelligenceApp() {
                         item { CardBlock {
                             Text("BASE GLOBAL BRASFOOT 2027 • V26", color = green, fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Text("Corte da base: 08/12/2026 • dados sujeitos a atualização", color = muted, fontSize = 9.sp)
-                            if (!state.careerStarted) OutlinedButton(onClick = { tab = "Novo Jogo" }, modifier = Modifier.fillMaxWidth()) { Text("VOLTAR À NOVA CARREIRA") }
+                            if (!state.careerStarted) OutlinedButton(onClick = { navigateTo("Novo Jogo") }, modifier = Modifier.fillMaxWidth()) { Text("VOLTAR À NOVA CARREIRA") }
                             Text("Importe o arquivo Base_Global_Brasfoot_2027_v26_recalibrada.zip. A leitura é offline e carrega clubes, jogadores, escudos e formatos de ligas para consulta no jogo.", color = muted, fontSize = 11.sp)
                             Button(enabled = !importingDatabase, onClick = {
                                 databasePicker.launch(arrayOf("application/zip", "application/octet-stream"))
@@ -1316,6 +1369,16 @@ fun FootballIntelligenceApp() {
                 }
             }
         }
+    }
+    if (confirmNewCareer) {
+        AlertDialog(
+            onDismissRequest = { confirmNewCareer = false },
+            containerColor = panel,
+            title = { Text("Começar outra carreira?", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = { Text("A carreira atual será substituída neste dispositivo. O progresso salvo não será apagado silenciosamente. Deseja continuar?", color = muted) },
+            confirmButton = { Button(onClick = { startSelectedCareer() }) { Text("SUBSTITUIR CARREIRA") } },
+            dismissButton = { TextButton(onClick = { confirmNewCareer = false }) { Text("CANCELAR") } }
+        )
     }
     selectedDatabaseTeam?.let { team ->
         AlertDialog(
