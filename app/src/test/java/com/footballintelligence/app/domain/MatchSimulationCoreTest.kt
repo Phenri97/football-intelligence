@@ -66,6 +66,30 @@ class MatchSimulationCoreTest {
     }
 
     @Test
+    fun participantEventWithoutSideIsRejected() {
+        val event = MatchEvent(
+            "yellow-without-side", 1, 35, MatchPeriod.FIRST_HALF,
+            MatchEventType.YELLOW_CARD, participantId = "away-4"
+        )
+        val result = MatchEventReducer.reduce(MatchLedgerState.initial(input), event, input)
+
+        assertTrue(result is MatchEventReduction.Rejected)
+        assertEquals(0L, (result as MatchEventReduction.Rejected).state.lastSequence)
+    }
+
+    @Test
+    fun missedPenaltyWithoutKickerIsRejected() {
+        val event = MatchEvent(
+            "missed-penalty-without-kicker", 1, 54, MatchPeriod.SECOND_HALF,
+            MatchEventType.PENALTY_MISSED, MatchSide.AWAY
+        )
+        val result = MatchEventReducer.reduce(MatchLedgerState.initial(input), event, input)
+
+        assertTrue(result is MatchEventReduction.Rejected)
+        assertEquals(0L, (result as MatchEventReduction.Rejected).state.lastSequence)
+    }
+
+    @Test
     fun secondYellowWithoutFirstCautionIsRejected() {
         val event = MatchEvent(
             "second-yellow", 1, 35, MatchPeriod.FIRST_HALF,
