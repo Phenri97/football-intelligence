@@ -126,7 +126,6 @@ fun FootballIntelligenceApp() {
             tab = navigationHistory.last()
         }
     }
-    var moreMenu by remember { mutableStateOf(false) }
     var confirmNewCareer by remember { mutableStateOf(false) }
     var selectedPlayer by remember { mutableStateOf<Player?>(null) }
     var squadPositionFilter by remember { mutableStateOf("TODOS") }
@@ -189,9 +188,8 @@ fun FootballIntelligenceApp() {
         notice = if (importedRoster.size >= 18) "Carreira iniciada com ${selectedClub.name}; ${importedRoster.size} atletas da base comunitária, ratings estimados."
             else "Carreira iniciada com ${selectedClub.name}; elenco completado pelo motor com atletas SIMULADOS."
     }
-    BackHandler(enabled = moreMenu || selectedPlayer != null || selectedDatabaseTeam != null || countryMenu || levelMenu || competitionMenu || navigationHistory.size > 1 || (tab == "Partida" && liveMatch?.finished != true)) {
+    BackHandler(enabled = selectedPlayer != null || selectedDatabaseTeam != null || countryMenu || levelMenu || competitionMenu || navigationHistory.size > 1 || (tab == "Partida" && liveMatch?.finished != true)) {
         when {
-            moreMenu -> moreMenu = false
             selectedPlayer != null -> selectedPlayer = null
             selectedDatabaseTeam != null -> selectedDatabaseTeam = null
             countryMenu -> countryMenu = false
@@ -271,16 +269,7 @@ fun FootballIntelligenceApp() {
                 NavigationBarItem(selected = tab == "Elenco", onClick = { navigateTo("Elenco") }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Elenco", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
                 NavigationBarItem(selected = tab == "Escalação" || tab == "Tática", onClick = { navigateTo("Escalação") }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Tática", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
                 NavigationBarItem(selected = tab == "Mercado", onClick = { navigateTo("Mercado") }, icon = { Icon(Icons.Default.SwapHoriz, null) }, label = { Text("Mercado", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
-                NavigationBarItem(selected = tab in listOf("Liga","Calendário","Partida","Pós-jogo","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base de dados","Rankings","Base","Clube","Finanças","Nova carreira"), onClick = { moreMenu = !moreMenu }, icon = {
-                    Box {
-                        Icon(Icons.Default.Apps, null)
-                        DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                            (listOf("Tática" to "Plano de jogo", "Liga" to "Competições", "Calendário" to "Calendário", "Técnico" to "Comissão técnica", "IA" to "Análise", "Rivais" to "Rivais", "Bastidores" to "Bastidores", "Imprensa" to "Imprensa", "Mensagens" to "Caixa de entrada", "Dados" to "Dados", "Base de dados" to "Base de dados", "Rankings" to "Rankings", "Base" to "Categorias de base", "Clube" to "Meu clube", "Finanças" to "Finanças", "Nova carreira" to "Nova carreira") + if (state.activeMatch != null) listOf("Partida" to "Partida") else emptyList()).forEach { (destination, label) ->
-                                DropdownMenuItem(text = { Text(label) }, onClick = { navigateTo(destination); moreMenu = false })
-                            }
-                        }
-                    }
-                }, label = { Text("Menu", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
+                NavigationBarItem(selected = tab in listOf("Menu","Liga","Calendário","Pós-jogo","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base de dados","Rankings","Base","Clube","Finanças","Nova carreira"), onClick = { navigateTo("Menu") }, icon = { Icon(Icons.Default.Apps, contentDescription = "Mais seções") }, label = { Text("Mais", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
             }
         }) { padding ->
             LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -304,6 +293,60 @@ fun FootballIntelligenceApp() {
                     }
                 }
                 when(tab) {
+                    "Menu" -> {
+                        item { SectionHeading("MENU PRINCIPAL", "Acesse as áreas de gestão sem perder o contexto da carreira") }
+                        item {
+                            CardBlock {
+                                SectionHeading("GESTÃO DO CLUBE", "Estrutura, orçamento e comissão")
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    QuickAction("Meu clube", "Estádio e estrutura", Modifier.weight(1f)) { navigateTo("Clube") }
+                                    QuickAction("Finanças", "Receitas e despesas", Modifier.weight(1f)) { navigateTo("Finanças") }
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    QuickAction("Comissão técnica", "Equipe de apoio", Modifier.weight(1f)) { navigateTo("Técnico") }
+                                    QuickAction("Categorias de base", "Formação de atletas", Modifier.weight(1f)) { navigateTo("Base") }
+                                }
+                            }
+                        }
+                        item {
+                            CardBlock {
+                                SectionHeading("COMPETIÇÕES", "Acompanhe o caminho esportivo")
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    QuickAction("Competições", "Ligas e copas", Modifier.weight(1f)) { navigateTo("Liga") }
+                                    QuickAction("Calendário", "Próximos jogos", Modifier.weight(1f)) { navigateTo("Calendário") }
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    QuickAction("Rankings", "Destaques da temporada", Modifier.weight(1f)) { navigateTo("Rankings") }
+                                    QuickAction("Dados", "Estatísticas e registros", Modifier.weight(1f)) { navigateTo("Dados") }
+                                }
+                            }
+                        }
+                        item {
+                            CardBlock {
+                                SectionHeading("MUNDO DO FUTEBOL", "Informação, rivalidade e bastidores")
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    QuickAction("Análise", "Leitura do cenário", Modifier.weight(1f)) { navigateTo("IA") }
+                                    QuickAction("Rivais", "Clubes concorrentes", Modifier.weight(1f)) { navigateTo("Rivais") }
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    QuickAction("Imprensa", "Repercussão", Modifier.weight(1f)) { navigateTo("Imprensa") }
+                                    QuickAction("Bastidores", "Ambiente do clube", Modifier.weight(1f)) { navigateTo("Bastidores") }
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    QuickAction("Mensagens", "Caixa de entrada", Modifier.weight(1f)) { navigateTo("Mensagens") }
+                                    QuickAction("Base de dados", "Clubes e jogadores", Modifier.weight(1f)) { navigateTo("Base de dados") }
+                                }
+                            }
+                        }
+                        item {
+                            CardBlock {
+                                SectionHeading("CARREIRA", "Decisões de longo prazo")
+                                QuickAction("Nova carreira", "Escolher outro clube e iniciar uma nova jornada", Modifier.fillMaxWidth()) {
+                                    navigateTo("Nova carreira")
+                                }
+                            }
+                        }
+                    }
                     "Novo Jogo", "Nova carreira" -> {
                         item { CardBlock {
                             Text("NOVA CARREIRA", color = gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
