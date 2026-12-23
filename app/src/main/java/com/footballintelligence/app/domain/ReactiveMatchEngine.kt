@@ -3,7 +3,14 @@ package com.footballintelligence.app.domain
 import kotlin.random.Random
 import kotlin.math.abs
 
-data class LiveMatchEvent(val minute: Int, val kind: String, val description: String, val playerName: String? = null, val assistName: String? = null)
+data class LiveMatchEvent(
+    val minute: Int,
+    val kind: String,
+    val description: String,
+    val playerName: String? = null,
+    val assistName: String? = null,
+    val period: MatchPeriod? = null
+)
 
 /** Returns a club-relative headline; HOME event kinds always refer to the managed club, not the stadium venue. */
 fun LiveMatchEvent.notificationHeadline(): String = when (kind) {
@@ -187,7 +194,20 @@ object ReactiveMatchEngine {
             substitutionWindowsUsed = match.substitutionWindowsUsed + (if (countWindow && match.lastSubstitutionWindowMinute != match.minute) 1 else 0),
             lastSubstitutionWindowMinute = if (countWindow) match.minute else match.lastSubstitutionWindowMinute,
             participants = (match.participants + incoming).distinct(),
-            events = match.events + LiveMatchEvent(match.minute, "SUBSTITUTION", "Substituição: " + outgoing + " saiu; " + incoming + " entrou.", incoming, outgoing),
+            events = match.events + LiveMatchEvent(
+                match.minute, "SUBSTITUTION",
+                "Substituição: " + outgoing + " saiu; " + incoming + " entrou.",
+                incoming, outgoing,
+                when (match.phase) {
+                    "HALF_TIME" -> MatchPeriod.HALF_TIME
+                    "EXTRA_TIME_BREAK" -> MatchPeriod.EXTRA_TIME_BREAK
+                    "EXTRA_TIME_HALF_TIME" -> MatchPeriod.EXTRA_TIME_HALF_TIME
+                    "EXTRA_TIME_FIRST_HALF" -> MatchPeriod.EXTRA_TIME_FIRST_HALF
+                    "EXTRA_TIME_SECOND_HALF" -> MatchPeriod.EXTRA_TIME_SECOND_HALF
+                    "SECOND_HALF" -> MatchPeriod.SECOND_HALF
+                    else -> MatchPeriod.FIRST_HALF
+                }
+            ),
             pendingSubstitutions = match.pendingSubstitutions.filterNot { it.outgoing == outgoing && it.incoming == incoming }
         )
     }
