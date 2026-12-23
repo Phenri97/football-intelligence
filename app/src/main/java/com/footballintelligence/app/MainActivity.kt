@@ -369,9 +369,31 @@ fun FootballIntelligenceApp() {
         val divisionLabel = importedDivisionCareer?.let {
             "GLOBAL-${it.country}-${it.level}"
         }
+        val competitionName = when {
+            importedDivisionCareer != null && importedTeam?.competitionConfigured == true ->
+                "${importedTeam.leagueName} • ${importedTeam.divisionName}"
+            importedDivisionCareer != null ->
+                "Liga nacional simulada • ${countryLabel(importedTeam?.country.orEmpty())} • Nível ${importedTeam?.level ?: 0}"
+            selectedBrazilDivision != null ->
+                "Campeonato Brasileiro • Série $selectedBrazilDivision" +
+                    if (selectedBrazilDivision == "D") " • grupo regional simulado" else ""
+            else -> "Liga nacional simulada • Brasil • divisão não vinculada"
+        }
+        val competitionConfigured = when {
+            importedDivisionCareer != null -> importedTeam?.competitionConfigured == true
+            selectedBrazilDivision != null -> selectedBrazilDivision != "D"
+            else -> false
+        }
+        val leagueTwoRounds = when {
+            importedDivisionCareer != null -> importedTeam?.competitionTwoRounds ?: true
+            selectedBrazilDivision == "C" -> false
+            else -> true
+        }
         state = state.startNewCareer(careerClub, managerDraft, importedRoster, importedRivals,
             importedLeagueTeams = globalLeagueTeams, careerDivisionOverride = divisionLabel,
-            importedLeagueTwoRounds = importedTeam?.competitionTwoRounds ?: true)
+            importedLeagueTwoRounds = leagueTwoRounds,
+            careerCompetitionNameOverride = competitionName,
+            careerCompetitionConfiguredOverride = competitionConfigured)
         navigationHistory = listOf("Início")
         tab = "Início"
         confirmNewCareer = false
