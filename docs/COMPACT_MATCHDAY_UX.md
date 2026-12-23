@@ -31,3 +31,13 @@ Make the phone screen feel like a football control room: show the most decision-
 - Verify the compact matchday scoreboard with a full league round, fewer fixtures, and cup fixtures.
 - Verify provisional table ordering after goals, draws, parallel results and completed earlier rounds.
 - Check narrow widths, landscape, large font scale, touch target size and Android Back behavior on a physical device.
+
+## Visual density and multifunction controls — beta iteration
+
+- Global content gutters reduced to 8 dp and list rhythm to 5 dp on the primary shell.
+- Shared information panels use 8–9 dp internal padding and tighter 6 dp spacing.
+- Player rows and season metrics are denser while preserving the key rating, role, fitness and status signals.
+- Quick actions now use a shared icon-led component with compact and descriptive modes; the home screen exposes four high-frequency destinations in one four-column action strip instead of two stacked rows.
+- Menu destinations use recognizable domain icons, reducing repeated explanatory copy and improving scan speed.
+- The compact action strip is a set of direct navigation actions, not a horizontal carousel; all four actions remain visible on the phone width.
+- This pass is a structural density improvement, not a claim of completed visual QA. Small-screen, large-font, landscape and screen-reader checks remain required.
