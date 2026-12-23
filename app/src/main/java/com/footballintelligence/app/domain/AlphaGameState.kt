@@ -464,7 +464,12 @@ data class AlphaGameState(
             "${player.name} vendido por ${money(price)}."
     }
     private fun money(value: Long) = "R$ " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(value)
-    fun startNewCareer(club: ClubOption, manager: String, importedPlayers: List<Player> = emptyList()): AlphaGameState {
+    fun startNewCareer(
+        club: ClubOption,
+        manager: String,
+        importedPlayers: List<Player> = emptyList(),
+        importedRivals: List<RivalClub> = emptyList()
+    ): AlphaGameState {
         val positions = listOf("GOL","GOL","LD","LD","ZAG","ZAG","ZAG","ZAG","LE","LE","VOL","VOL","MC","MC","MC","MEI","MEI","PE","PE","PD","ATA","ATA")
         val firstNames = listOf("Adriano","Alan","André","Arthur","Bruno","Caio","Carlos","Daniel","Davi","Diego","Eduardo","Felipe","Gabriel","Gustavo","Henrique","Igor","João","Lucas","Marcos","Matheus","Murilo","Rafael","Renan","Thiago","Vinícius","Wesley")
         val surnames = listOf("Almeida","Andrade","Barbosa","Barros","Carvalho","Costa","Dias","Fernandes","Ferreira","Gomes","Lima","Lopes","Melo","Mendes","Monteiro","Moreira","Nascimento","Oliveira","Pereira","Ramos","Ribeiro","Rocha","Santos","Silva","Souza","Teixeira")
@@ -492,7 +497,10 @@ data class AlphaGameState(
         return AlphaGameState(club.name, club.budget, 0, 0, 0, 0, 0, 0, 0, 72, roster,
             listOf(youthPlayer), stadiumCapacity = club.stadium, monthlyWageBill = roster.sumOf { it.monthlyWage },
             managerName = manager.ifBlank { "Treinador da casa" }, careerStarted = true,
-            careerFixtures = fixtures, activeCompetitionId = "league", careerDivision = (Brazil2027Data.club(club.name)?.division ?: "D"), rivalClubs = RivalClubAI.initialClubs().filterNot { it.name == club.name })
+            careerFixtures = fixtures, activeCompetitionId = "league", careerDivision = (Brazil2027Data.club(club.name)?.division ?: "D"),
+            rivalClubs = importedRivals.filterNot { it.name == club.name }.ifEmpty {
+                RivalClubAI.initialClubs().filterNot { it.name == club.name }
+            })
     }
     companion object {
         fun initial() = AlphaGameState("Sport Club do Recife", 12_500_000, 0, 0, 0, 0, 0, 0, 0, 72,
