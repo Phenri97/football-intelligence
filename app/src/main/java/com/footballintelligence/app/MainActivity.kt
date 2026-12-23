@@ -37,6 +37,17 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Newspaper
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Stadium
+import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material.icons.filled.QueryStats
+import androidx.compose.material.icons.filled.BusinessCenter
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -344,7 +355,7 @@ fun FootballIntelligenceApp() {
                 NavigationBarItem(selected = tab in listOf("Menu","Liga","Calendário","Pós-jogo","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base de dados","Rankings","Base","Clube","Finanças","Nova carreira"), onClick = { navigateTo("Menu") }, icon = { Icon(Icons.Default.Apps, contentDescription = "Mais seções") }, label = { Text("Mais", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
             }
         }) { padding ->
-            LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding(), contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding(), contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 4.dp)) {
                         if (navigationHistory.size > 1 && state.activeMatch == null) {
@@ -450,15 +461,15 @@ fun FootballIntelligenceApp() {
                     "Início" -> {
                         item {
                             Surface(shape = MaterialTheme.shapes.extraLarge, color = surfaceAlt, modifier = Modifier.fillMaxWidth()) {
-                                Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFF244B35), Color(0xFF17251D), Color(0xFF26372D)))).padding(18.dp)) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFF244B35), Color(0xFF17251D), Color(0xFF26372D)))).padding(12.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                             Column(Modifier.weight(1f)) {
                                                 Text("PAINEL DA TEMPORADA", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                                                Text(state.clubName, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                                                Text(state.clubName, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
                                                 Text("Comandante: ${state.managerName}", color = Color(0xFFD0DDD3), fontSize = 12.sp)
                                             }
-                                            ClubCrest(state.clubName, 64)
+                                            ClubCrest(state.clubName, 50)
                                         }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             DashboardMetric("PONTOS", state.points.toString(), Modifier.weight(1f))
@@ -468,7 +479,7 @@ fun FootballIntelligenceApp() {
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                             Column(Modifier.weight(1f)) {
                                                 Text("ORÇAMENTO DISPONÍVEL", color = Color(0xFFD0DDD3), fontSize = 11.sp, letterSpacing = 0.7.sp)
-                                                Text(money(state.cash), color = gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                                                Text(money(state.cash), color = gold, fontSize = 19.sp, fontWeight = FontWeight.Black)
                                             }
                                             val nextCareerFixture = CareerSeasonEngine.nextClubFixture(state)
                                             Button(onClick = {
@@ -594,15 +605,12 @@ fun FootballIntelligenceApp() {
                         } }
                         item { SectionHeading("ACESSO RÁPIDO", "Escolha o próximo passo da carreira") }
                         item {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                QuickAction("Elenco", "Escalação e contratos", Modifier.weight(1f)) { navigateTo("Elenco") }
-                                QuickAction("Mercado", "Negociar atletas", Modifier.weight(1f)) { navigateTo("Mercado") }
-                            }
-                        }
-                        item {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                QuickAction("Tática", "Plano de jogo", Modifier.weight(1f)) { navigateTo("Tática") }
-                                QuickAction("Imprensa", "Repercussão", Modifier.weight(1f)) { navigateTo("Imprensa") }
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                QuickAction("Elenco", "Escalação e contratos", Modifier.width(154.dp)) { navigateTo("Elenco") }
+                                QuickAction("Mercado", "Negociar atletas", Modifier.width(154.dp)) { navigateTo("Mercado") }
+                                QuickAction("Tática", "Plano de jogo", Modifier.width(154.dp)) { navigateTo("Tática") }
+                                QuickAction("Imprensa", "Repercussão", Modifier.width(154.dp)) { navigateTo("Imprensa") }
                             }
                         }
                     }
@@ -1988,7 +1996,7 @@ private fun ClubCrest(name: String, size: Int) {
 @Composable
 private fun CardBlock(content: @Composable ColumnScope.() -> Unit) {
     Surface(color=panel, shape=MaterialTheme.shapes.medium, border = androidx.compose.foundation.BorderStroke(1.dp, line), modifier=Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement=Arrangement.spacedBy(8.dp), content=content)
+        Column(Modifier.padding(horizontal = 9.dp, vertical = 8.dp), verticalArrangement=Arrangement.spacedBy(6.dp), content=content)
     }
 }
 @Composable
@@ -1996,14 +2004,14 @@ private fun PlayerCard(player: Player, isYouth: Boolean = false, onClick: () -> 
     Surface(color = panel, shape = MaterialTheme.shapes.medium,
         border = androidx.compose.foundation.BorderStroke(1.dp, line), onClick = onClick,
         modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(9.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(color = if (player.rating >= 75) Color(0xFF3C4930) else surfaceAlt,
-                shape = MaterialTheme.shapes.large, modifier = Modifier.size(62.dp)) {
+                shape = MaterialTheme.shapes.medium, modifier = Modifier.size(50.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(player.rating.toString(), color = if (player.rating >= 75) gold else Color.White,
-                            fontWeight = FontWeight.Black, fontSize = 23.sp)
+                            fontWeight = FontWeight.Black, fontSize = 19.sp)
                         Text(player.position, color = green, fontSize = 10.sp, fontWeight = FontWeight.Black)
                     }
                 }
@@ -2017,8 +2025,8 @@ private fun PlayerCard(player: Player, isYouth: Boolean = false, onClick: () -> 
                     }
                 }
                 Text("${player.age} anos • Potencial ${player.potential} • ${money(player.marketValue)}",
-                    color = muted, fontSize = 12.sp)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    color = muted, fontSize = 11.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Físico", color = muted, fontSize = 11.sp)
                     LinearProgressIndicator(progress = { player.fitness.coerceIn(0,100) / 100f },
                         modifier = Modifier.weight(1f).height(6.dp), color = green, trackColor = line)
@@ -2043,20 +2051,44 @@ private fun SectionHeading(title: String, subtitle: String) {
 }
 @Composable
 private fun DashboardMetric(label: String, value: String, modifier: Modifier = Modifier, color: Color = surfaceAlt) {
-    Surface(modifier = modifier, color = color, shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(horizontal = 11.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(label, color = FiDesign.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
-            Text(value, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+    Surface(modifier = modifier, color = color, shape = MaterialTheme.shapes.medium) {
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(label, color = FiDesign.textSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.45.sp, maxLines = 1)
+            Text(value, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1)
         }
     }
 }
 @Composable
 private fun QuickAction(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(modifier = modifier, color = panel, shape = MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, line), onClick = onClick) {
-        Column(Modifier.padding(10.dp).heightIn(min = 56.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
-            horizontalAlignment = Alignment.Start) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
-            Text(subtitle, color = muted, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2)
+    val actionIcon = when (title.lowercase()) {
+        "meu clube", "clube" -> Icons.Default.Stadium
+        "finanças" -> Icons.Default.AccountBalanceWallet
+        "competições", "liga" -> Icons.Default.EmojiEvents
+        "calendário" -> Icons.Default.CalendarMonth
+        "rankings" -> Icons.Default.BarChart
+        "dados" -> Icons.Default.QueryStats
+        "análise" -> Icons.Default.Psychology
+        "rivais" -> Icons.Default.Groups
+        "imprensa" -> Icons.Default.Newspaper
+        "mensagens" -> Icons.Default.Mail
+        "categorias de base", "base" -> Icons.Default.School
+        "comissão técnica" -> Icons.Default.BusinessCenter
+        "elenco" -> Icons.Default.Groups
+        "mercado" -> Icons.Default.SwapHoriz
+        "tática" -> Icons.Default.SportsSoccer
+        else -> Icons.Default.Apps
+    }
+    Surface(modifier = modifier.heightIn(min = 54.dp), color = panel, shape = MaterialTheme.shapes.medium,
+        border = androidx.compose.foundation.BorderStroke(1.dp, line), onClick = onClick) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(color = surfaceAlt, shape = MaterialTheme.shapes.small, modifier = Modifier.size(34.dp)) {
+                Box(contentAlignment = Alignment.Center) { Icon(actionIcon, contentDescription = null, tint = green, modifier = Modifier.size(19.dp)) }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                Text(subtitle, color = muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1)
+            }
         }
     }
 }
