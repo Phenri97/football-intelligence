@@ -71,3 +71,34 @@ A carreira inicial ainda usa clubes demonstrativos, escalações com atletas ger
 - A base comunitária Brasfoot Next v26 tem cobertura global e nomes de atletas, mas sua temporada/atualização não equivale automaticamente a registro oficial atual de 2027. Elencos importados dessa fonte devem ser marcados como comunitários e sujeitos a conferência.
 - Onde não existe vínculo confiável entre clube e elenco, o motor gera nomes originais, atributos e ratings estimados, todos marcados como SIMULADO. Não reutiliza nomes/recursos do APK comercial Brasfoot.
 - Estádios, técnicos, árbitros, datas de jogos e escalações não são preenchidos com palpites. Campos ausentes ficam pendentes ou são simulados com etiqueta explícita.
+
+
+## Atualização da base v27 — corte 22/12/2026
+
+A base manual v27 acrescenta metadados de divisão nacional para clubes brasileiros reconhecidos no catálogo 2027 e dados do Ranking Nacional de Clubes CBF 2027. A versão mantém a fonte comunitária Brasfoot Next como origem dos elencos; não deve ser descrita como um feed oficial de inscrições ou contratos.
+
+### Regras de reconciliação de transferências
+- Só mover um jogador quando nome, idade e posição permitem conciliar o registro existente com a notícia.
+- Não mover homônimos quando o clube de origem diverge do cadastro; registrar em movimentações pendentes.
+- Não aplicar acordos reportados sem anúncio/registro confirmado no corte.
+- Quando um atleta confirmado não existe na base, permitir uma inclusão de identidade/posição/idade com atributos neutros provisórios, documentando explicitamente que overall/potencial/traços não são dados oficiais.
+
+### Atualizações aplicadas
+- Eduardo (37) e Carlos Eduardo (30): Mirassol para Novorizontino.
+- André Luis (32): Mirassol para Vila Nova.
+- Lucas Rian (26): São Bernardo para Náutico.
+- Enzo Bizzotto (23, meio-campista) incluído no Náutico e Emerson Vagalume (27, meio-campista) incluído no Guarani com atributos neutros provisórios.
+- Sávio já estava no Santa Cruz na v26 e não foi duplicado.
+- Fernandinho, Thiaguinho e Lucas Barbosa permanecem pendentes por divergência de identidade/origem ou ausência de oficialização no corte.
+
+### Ranking e divisões brasileiras
+- CBF RNC 2027: guardar posição e pontos como indicador de desempenho histórico do clube. Não converter automaticamente pontos RNC em overall de jogador ou força de elenco.
+- A/B/C/D 2027: usar o catálogo nacional do projeto para a divisão; não inferir a divisão brasileira pelo campo level do pack global.
+- Para países com arquivo de liga, vincular club.level à divisão correspondente. Quando não existir mapeamento, apresentar nível simulado e não afirmar que é divisão oficial.
+- Formatos com grupos/playoffs são sinalizados como simplificados enquanto a fase de grupos, chaveamento e acesso/rebaixamento automático não estiverem implementados no motor.
+
+### Fontes primárias e de confirmação
+- CBF RNC 2027 (anúncio e PDF): https://www.cbf.com.br/futebol-brasileiro/noticias/noticias/a/cbf-divulga-o-ranking-nacional-de-clubes-e-federacoes-de-2027-confira-a-posicao-do-seu-clube
+- PDF oficial RNC 2027: https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/RNC_2027_Masculino_Ranking_Nacional_dos_Clubes_4f2949c72a.pdf
+- CBF — novidades e regras do Brasileirão 2027 (18/12/2026): https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro-serie-a/a/conselho-tecnico-cbf-apresenta-novidades-do-brasileirao-de-2027
+- Transferências conciliadas e pendentes têm URL, data e nível de confiança em research/transferencias_aplicadas_v27.csv e research/movimentacoes_pendentes_v27.csv dentro do ZIP.
