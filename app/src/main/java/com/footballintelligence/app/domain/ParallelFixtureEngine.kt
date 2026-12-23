@@ -22,10 +22,41 @@ data class ParallelFixtureState(
     val penaltyAwayScore: Int = 0,
     val penaltyRoundsTaken: Int = 0,
     val winnerOnPenalties: String? = null,
-    val finished: Boolean = false
+    val finished: Boolean = false,
+    val typedEvents: List<MatchEvent> = emptyList(),
+    val ledgerState: MatchLedgerState? = null
 )
 
 object ParallelFixtureEngine {
+    private fun simulationInput(match: ParallelFixtureState): MatchSimulationInput {
+        val participants = buildList {
+            repeat(11) { index ->
+                add(MatchParticipant("home:${index + 1}", MatchSide.HOME,
+                    "${match.home} • Atleta ${index + 1}", starter = true))
+                add(MatchParticipant("away:${index + 1}", MatchSide.AWAY,
+                    "${match.away} • Atleta ${index + 1}", starter = true))
+            }
+        }
+        return MatchSimulationInput(
+            fixtureId = "${match.competitionId}:${match.round}:${match.matchDay}:${match.home}:${match.away}",
+            seed = match.seed.toLong(),
+            homeClubId = match.home,
+            awayClubId = match.away,
+            participants = participants,
+            rules = CompetitionMatchRules()
+        )
+    }
+
+    private fun period(phase: String): MatchPeriod = when (phase) {
+        "HALF_TIME" -> MatchPeriod.HALF_TIME
+        "SECOND_HALF" -> MatchPeriod.SECOND_HALF
+        "EXTRA_TIME_FIRST_HALF" -> MatchPeriod.EXTRA_TIME_FIRST_HALF
+        "EXTRA_TIME_HALF_TIME" -> MatchPeriod.EXTRA_TIME_HALF_TIME
+        "EXTRA_TIME_SECOND_HALF" -> MatchPeriod.EXTRA_TIME_SECOND_HALF
+        "FINISHED" -> MatchPeriod.FINISHED
+        else -> MatchPeriod.FIRST_HALF
+    }
+
     fun displayTime(match: ParallelFixtureState): String = when (match.phase) {
         "HALF_TIME" -> if (match.periodMinute > 45) "45+" + (match.periodMinute - 45) + "'" else "INTERVALO"
         "EXTRA_TIME_BREAK" -> if (match.periodMinute > 45) "90+" + (match.periodMinute - 45) + "'" else "90'"
@@ -63,12 +94,28 @@ object ParallelFixtureEngine {
         }
         val minute = active.minute + 1
         val periodMinute = active.periodMinute + 1
-        val random = Random(active.seed + minute * 7919)
+        val input = simulationInput(active)
+        val ledger = active.ledgerState ?: MatchLedgerState.initial(input).copy(
+            homeGoals = active.homeGoals,
+            awayGoals = active.awayGoals,
+            lastMinute = active.minute
+        )
         val homeChance = (0.022 + (active.homeStrength - active.awayStrength) / 1900.0).coerceIn(0.006, 0.075)
         val awayChance = (0.020 + (active.awayStrength - active.homeStrength) / 1900.0).coerceIn(0.006, 0.075)
-        val roll = random.nextDouble()
-        val homeGoals = active.homeGoals + if (roll < homeChance) 1 else 0
-        val awayGoals = active.awayGoals + if (roll >= homeChance && roll < homeChance + awayChance) 1 else 0
+        val generated = SeededMatchEventGenerator.generate(
+            input, ledger, minute, period(active.phase),
+            MatchEventGenerationProfile(homeGoalProbability = homeChance, awayGoalProbability = awayChance)
+        )
+        val reduction = generated?.let { MatchEventReducer.reduce(ledger, it, input) }
+        val nextLedger = when (reduction) {
+            is MatchEventReduction.Applied -> reduction.state
+            else -> ledger.copy(lastMinute = minute)
+        }
+        val typedEvents = if (reduction is MatchEventReduction.Applied && generated != null) {
+            active.typedEvents + generated
+        } else active.typedEvents
+        val homeGoals = nextLedger.homeGoals
+        val awayGoals = nextLedger.awayGoals
         val limit = when (active.phase) {
             "FIRST_HALF" -> 47
             "SECOND_HALF" -> 49
@@ -89,8 +136,10 @@ object ParallelFixtureEngine {
             phase = nextPhase,
             homeGoals = homeGoals,
             awayGoals = awayGoals,
-            seed = active.seed + 1,
-            finished = nextPhase == "FINISHED"
+            seed = active.seed,
+            finished = nextPhase == "FINISHED",
+            typedEvents = typedEvents,
+            ledgerState = nextLedger
         )
         return if (next.phase == "PENALTIES") resolveShootout(next) else next
     }
