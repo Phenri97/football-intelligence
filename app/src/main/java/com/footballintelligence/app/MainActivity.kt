@@ -1852,9 +1852,18 @@ fun FootballIntelligenceApp() {
                                     else ->
                                         "Não há regulamento nacional configurado para esta divisão na base. A carreira usa uma liga simulada com clubes do mesmo país e nível, sem apresentar participantes, acesso ou rebaixamento como oficiais."
                                 }
-                            ) else CareerSeasonEngine.rules[state.activeCompetitionId]
+                            ) else CareerSeasonEngine.rules[state.activeCompetitionId]?.let { baseRules ->
+                                if (state.activeCompetitionId == "league") baseRules.copy(
+                                    promotionPlaces = state.careerPromotionPlaces,
+                                    relegationPlaces = state.careerRelegationPlaces
+                                ) else baseRules
+                            }
                             Text(rules?.name ?: "Competição", color = Color.White, fontWeight = FontWeight.Bold)
                             Text(rules?.format ?: "", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
+                            if ((rules?.promotionPlaces ?: 0) > 0 || (rules?.relegationPlaces ?: 0) > 0) {
+                                Text("Vagas previstas • acesso: ${rules?.promotionPlaces ?: 0} • rebaixamento: ${rules?.relegationPlaces ?: 0}",
+                                    color = MaterialTheme.colorScheme.secondary, fontSize = 10.sp)
+                            }
                             Text(rules?.rulesSummary ?: "", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
                             Text("Critérios: ${rules?.tieBreakers?.joinToString(" → ") ?: "—"}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                             Text("${state.careerCompetitionName.ifBlank { if (globalCareer) "LIGA NACIONAL SIMULADA" else "CAMPEONATO BRASILEIRO • SÉRIE ${state.careerDivision}" }} • temporada ${state.seasonYear}", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
