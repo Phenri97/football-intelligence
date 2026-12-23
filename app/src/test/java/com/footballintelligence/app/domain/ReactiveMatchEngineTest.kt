@@ -486,4 +486,41 @@ class ReactiveMatchEngineTest {
         assertEquals(winner, recorded.winnerOnPenalties)
     }
 
+
+    @Test
+    fun parallelLeagueFixtureAdvancesAndPersistsItsFinalScore() {
+        val state = team()
+        val fixture = state.careerFixtures.first {
+            it.competitionId == "league" && it.home != state.clubName && it.away != state.clubName
+        }
+        var live = ParallelFixtureEngine.start(fixture, state)
+        repeat(110) { if (!live.finished) live = ParallelFixtureEngine.advance(live) }
+        assertTrue(live.finished)
+        val updated = CareerSeasonEngine.recordRivalFixtureResult(state, live)
+        val recorded = updated.careerFixtures.first {
+            it.competitionId == fixture.competitionId && it.round == fixture.round &&
+                it.matchDay == fixture.matchDay && it.home == fixture.home && it.away == fixture.away
+        }
+        assertTrue(recorded.played)
+        assertEquals(live.homeGoals, recorded.homeGoals)
+        assertEquals(live.awayGoals, recorded.awayGoals)
+    }
+
+    @Test
+    fun parallelFixtureSimulationIsDeterministic() {
+        val state = team()
+        val fixture = state.careerFixtures.first {
+            it.competitionId == "league" && it.home != state.clubName && it.away != state.clubName
+        }
+        var first = ParallelFixtureEngine.start(fixture, state)
+        var second = ParallelFixtureEngine.start(fixture, state)
+        repeat(30) {
+            first = ParallelFixtureEngine.advance(first)
+            second = ParallelFixtureEngine.advance(second)
+        }
+        assertEquals(first.homeGoals, second.homeGoals)
+        assertEquals(first.awayGoals, second.awayGoals)
+        assertEquals(first.phase, second.phase)
+    }
+
 }
