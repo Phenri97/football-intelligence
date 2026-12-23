@@ -148,13 +148,18 @@ object MatchEventReducer {
                 next = next.copy(
                     yellowCards = next.yellowCards + (id to count),
                     dismissedParticipantIds = if (event.type == MatchEventType.SECOND_YELLOW || count >= 2)
-                        next.dismissedParticipantIds + id else next.dismissedParticipantIds
+                        next.dismissedParticipantIds + id else next.dismissedParticipantIds,
+                    activeParticipantIds = if (event.type == MatchEventType.SECOND_YELLOW || count >= 2)
+                        next.activeParticipantIds - id else next.activeParticipantIds
                 )
             }
             MatchEventType.RED_CARD -> {
                 val id = event.participantId
                     ?: return MatchEventReduction.Rejected(state, "Red card requires a participant")
-                next = next.copy(dismissedParticipantIds = next.dismissedParticipantIds + id)
+                next = next.copy(
+                    dismissedParticipantIds = next.dismissedParticipantIds + id,
+                    activeParticipantIds = next.activeParticipantIds - id
+                )
             }
             MatchEventType.INJURY -> {
                 val id = event.participantId
