@@ -98,14 +98,15 @@ object FootballDatabaseRepository {
         context.contentResolver.openInputStream(uri)?.use { importZip(context, it) }
             ?: throw IllegalArgumentException("Não foi possível abrir o arquivo selecionado.")
 
-    /** Installs the exact bundled v26 dataset on first launch, then keeps it in private app storage. */
+    /** Installs the packaged Brasfoot dataset on first launch, then keeps it in private app storage. */
     fun importBundledAsset(
         context: Context,
-        assetName: String = "Base_Global_Brasfoot_2027_v26_recalibrada.zip"
+        assetName: String = "Base_Global_Brasfoot_2027_v27_atualizada_2026-12-23.zip"
     ): FootballDatabaseSnapshot = context.assets.open(assetName).use { importZip(context, it) }
 
     private fun importZip(context: Context, input: InputStream): FootballDatabaseSnapshot {
-        val rootDir = File(context.filesDir, "football-db-v26").apply { mkdirs() }
+        val rootDir = File(context.filesDir, "football-db-assets").apply { mkdirs() }
+        var datasetVersion = "2027.26"
         val clubs = linkedMapOf<String, MutableMap<String, String>>()
         val leagueFiles = linkedMapOf<String, String>()
         val stateFiles = linkedMapOf<String, String>()
@@ -136,6 +137,11 @@ object FootballDatabaseRepository {
                                 leagueFiles[path.substringAfterLast("/").substringBeforeLast(".")] = zip.readBytes().toString(Charsets.UTF_8)
                             path.contains("/state-leagues/") && path.endsWith(".toml") ->
                                 stateFiles[path.substringAfterLast("/").substringBeforeLast(".")] = zip.readBytes().toString(Charsets.UTF_8)
+                            path.endsWith("/manifest.toml") -> {
+                                val manifest = zip.readBytes().toString(Charsets.UTF_8)
+                                datasetVersion = Regex("""(?m)^version\\s*=\\s*"([^"]+)" """.trim())
+                                    .find(manifest)?.groupValues?.get(1) ?: datasetVersion
+                            }
                         }
                     }
                     zip.closeEntry()
@@ -165,7 +171,7 @@ object FootballDatabaseRepository {
         }.sortedWith(compareBy<DatabaseLeague> { it.stateLeague }.thenBy { it.name })
         val teams = parsedTeams.map { attachLeagueMetadata(it, leagues) }
         require(teams.isNotEmpty()) { "O ZIP não contém a estrutura Brasfoot Next esperada (clubs/*/club.toml)." }
-        val snapshot = FootballDatabaseSnapshot("2027.26", teams, leagues, identityVersion = 2)
+        val snapshot = FootballDatabaseSnapshot(datasetVersion, teams, leagues, identityVersion = 2)
         val json = JSONObject().put("version", snapshot.version).put("identityVersion", snapshot.identityVersion)
             .put("teams", JSONArray().apply { teams.forEach { team ->
                 put(JSONObject().put("id", team.id).put("name", team.name).put("country", team.country)
