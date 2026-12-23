@@ -1275,8 +1275,10 @@ fun FootballIntelligenceApp() {
                             Text("Rodada atual: ${state.seasonWeek}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("Partidas concluídas: ${state.careerFixtures.count { it.played }} de ${state.careerFixtures.size}", color = Color.White)
                             Text(
-                                if (state.careerDivision.startsWith("GLOBAL-")) "Liga nacional simulada • ${state.careerDivision.removePrefix("GLOBAL-").removeSuffix("-SIMULATED")}"
-                                else "Divisão atual: Série ${state.careerDivision}",
+                                state.careerCompetitionName.ifBlank {
+                                    if (state.careerDivision.startsWith("GLOBAL-")) "Liga nacional simulada • ${state.careerDivision.removePrefix("GLOBAL-")}"
+                                    else "Divisão atual: Série ${state.careerDivision}"
+                                },
                                 color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold
                             )
                             if (CareerSeasonEngine.isSeasonComplete(state)) {
@@ -1817,17 +1819,23 @@ fun FootballIntelligenceApp() {
                             if (nextClubFixture != null && nextClubFixture.competitionId != state.activeCompetitionId) {
                                 Text("Sua próxima partida é da ${CareerSeasonEngine.rules[nextClubFixture.competitionId]?.name ?: nextClubFixture.competitionId}. Selecione essa competição para continuar.", color = MaterialTheme.colorScheme.secondary, fontSize = 11.sp)
                             }
+                            val importedTeamCount = state.careerLeagueTeams.size.takeIf { it > 0 }
+                                ?: state.careerFixtures.filter { it.competitionId == "league" }
+                                    .flatMap { listOf(it.home, it.away) }.distinct().size
                             val rules = if (globalCareer) CompetitionRules(
-                                "Liga nacional simulada • ${state.careerDivision.removePrefix("GLOBAL-").removeSuffix("-SIMULATED")}",
-                                "Turno e returno • até 20 clubes importados",
+                                name = state.careerCompetitionName.ifBlank { "Liga nacional simulada • ${state.careerDivision.removePrefix("GLOBAL-")}" },
+                                format = "${if (state.careerLeagueTwoRounds) "Turno e returno" else "Turno único"} • $importedTeamCount clubes",
                                 relegationPlaces = 0,
-                                rulesSummary = "Competição de carreira simulada a partir dos clubes e elencos da base comunitária v26. A base não fornece associação confiável de cada clube a uma divisão nacional; por isso os participantes são selecionados por reputação, sem alegar que esta seja uma tabela oficial."
+                                rulesSummary = if (state.careerCompetitionConfigured)
+                                    "País, divisão, participantes previstos e formato foram lidos da liga cadastrada na base comunitária v26. A competição e os resultados são simulados na carreira; força, orçamento e ratings são estimativas do motor."
+                                else
+                                    "Não há regulamento nacional configurado para esta divisão na base. A carreira usa uma liga simulada com clubes do mesmo país e nível, sem apresentar participantes, acesso ou rebaixamento como oficiais."
                             ) else CareerSeasonEngine.rules[state.activeCompetitionId]
                             Text(rules?.name ?: "Competição", color = Color.White, fontWeight = FontWeight.Bold)
                             Text(rules?.format ?: "", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
                             Text(rules?.rulesSummary ?: "", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
                             Text("Critérios: ${rules?.tieBreakers?.joinToString(" → ") ?: "—"}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
-                            Text(if (globalCareer) "LIGA NACIONAL SIMULADA • temporada ${state.seasonYear}" else "DIVISÃO DA CARREIRA: Série ${state.careerDivision} • temporada ${state.seasonYear}", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("${state.careerCompetitionName.ifBlank { if (globalCareer) "LIGA NACIONAL SIMULADA" else "CAMPEONATO BRASILEIRO • SÉRIE ${state.careerDivision}" }} • temporada ${state.seasonYear}", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         } }
                         if (!state.careerDivision.startsWith("GLOBAL-")) {
                         item { Text("CATÁLOGO BRASILEIRO 2027", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, fontSize = 14.sp) }
