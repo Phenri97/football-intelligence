@@ -128,6 +128,7 @@ fun FootballIntelligenceApp() {
         }
     }
     var confirmNewCareer by remember { mutableStateOf(false) }
+    var showRoundDetails by rememberSaveable { mutableStateOf(false) }
     var selectedPlayer by remember { mutableStateOf<Player?>(null) }
     var squadPositionFilter by remember { mutableStateOf("TODOS") }
     var squadSort by remember { mutableStateOf("OVR") }
@@ -624,6 +625,10 @@ fun FootballIntelligenceApp() {
                                     Triple(fixture, score.first, score.second)
                                 }
                                 if (roundScores.isNotEmpty()) {
+                                    OutlinedButton(onClick = { showRoundDetails = !showRoundDetails }, modifier = Modifier.fillMaxWidth()) {
+                                        Text(if (showRoundDetails) "OCULTAR DETALHES DA RODADA" else "VER PLACARES E CLASSIFICAÇÃO DA RODADA")
+                                    }
+                                    if (showRoundDetails) {
                                     Text("PLACARES DA RODADA • ${CareerSeasonEngine.rules[currentFixture.competitionId]?.name ?: currentFixture.competitionId}",
                                         color = green, fontSize = 11.sp, fontWeight = FontWeight.Black)
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -703,6 +708,7 @@ fun FootballIntelligenceApp() {
                                         }
                                         Text("Classificação provisória calculada com placares reais da simulação paralela desta rodada. Os resultados são gravados quando cada partida termina.",
                                             color = muted, fontSize = 9.sp, lineHeight = 12.sp)
+                                    }
                                     }
                                 }
                             }
