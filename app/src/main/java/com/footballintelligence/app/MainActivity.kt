@@ -253,13 +253,20 @@ fun FootballIntelligenceApp() {
     fun startSelectedCareer() {
         val importedTeam = footballDatabase?.teams?.firstOrNull { canonicalClubKey(it.name) == canonicalClubKey(selectedClub.name) }
         val importedRoster = importedTeam?.let { databasePlayersForClub(it, selectedClub.strength) }.orEmpty()
-        val importedRivals = footballDatabase?.teams.orEmpty()
-            .filterNot { canonicalClubKey(it.name) == canonicalClubKey(selectedClub.name) || it.name.isBlank() }
+        val allImportedTeams = footballDatabase?.teams.orEmpty()
+        val sameCompetitionTeams = importedTeam?.let { selected ->
+            allImportedTeams.filter {
+                it.country == selected.country && it.level == selected.level &&
+                    canonicalClubKey(it.name) != canonicalClubKey(selected.name)
+            }.sortedWith(compareByDescending<DatabaseTeam> { it.reputation }.thenBy { it.name })
+        }.orEmpty()
+        val importedRivals = (sameCompetitionTeams + allImportedTeams
+            .filterNot { canonicalClubKey(it.name) == canonicalClubKey(selectedClub.name) }
             .groupBy { it.country }
             .flatMap { (country, teams) ->
                 teams.sortedWith(compareByDescending<DatabaseTeam> { it.reputation }.thenBy { it.name })
                     .take(if (country.equals("BRA", true)) 8 else 2)
-            }
+            })
             .distinctBy { canonicalClubKey(it.name) }
             .sortedWith(compareByDescending<DatabaseTeam> { it.reputation }.thenBy { it.name })
             .take(80)
