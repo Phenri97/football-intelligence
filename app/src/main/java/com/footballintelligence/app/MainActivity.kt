@@ -313,9 +313,7 @@ fun FootballIntelligenceApp() {
         val events = liveMatch?.events.orEmpty()
         if (events.size < lastSeenMatchEventCount) lastSeenMatchEventCount = 0
         if (events.size > lastSeenMatchEventCount) {
-            val newAlerts = events.drop(lastSeenMatchEventCount).mapNotNull { event ->
-                event.notificationHeadline().takeIf { it.isNotBlank() }?.let { "$it • ${event.description}" }
-            }
+            val newAlerts = matchEventAlertMessages(events, lastSeenMatchEventCount)
             if (newAlerts.isNotEmpty()) matchEventAlert = newAlerts.joinToString("\n")
             lastSeenMatchEventCount = events.size
         }
