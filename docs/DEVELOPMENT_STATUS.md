@@ -47,6 +47,29 @@ Pull request: #13 (open; not merged into main)
 - Centralized player-position classification across squad filters, automatic lineup selection, formation fit and match scoring; English and Portuguese abbreviations now share one vocabulary.
 - Added post-match penalty-shootout feedback so a drawn cup tie clearly reports which club advanced.
 
+# Current beta validation — 23 December 2026
+
+**Branch:** `beta-reactive-match-engine`  
+**Head:** `77f2b3d61bc5b5f3fccf27254b6ea95f7865a51a`  
+**PR:** [#13](https://github.com/Phenri97/football-intelligence/pull/13) — open, not merged  
+**CI:** [run 51245911195](https://github.com/Phenri97/football-intelligence/actions/runs/51245911195) — career simulation tests, debug APK build and artifact upload all passed.
+
+## Matchday alert iteration
+
+- Added compact, dismissible in-match alerts for goals, dismissals, injuries, substitutions, yellow cards, penalty decisions and major chances.
+- Home/away event labels account for whether the managed club is playing at home or away.
+- Alert surface offers a shortcut into the tactical pause; formation and tactical-approach changes produce immediate feedback.
+- Restored matches initialize the last-seen event key from saved match history, avoiding replay of an old event alert after relaunch.
+- APK artifact from the successful run: `football-intelligence-alpha-debug` (16,851,362 bytes).
+- Manual device QA, small-screen visual QA and accessibility-size checks remain outstanding.
+
+## Current known next steps
+
+1. Validate match alert timing and readability on physical Android devices, including away fixtures and fast simulation.
+2. Extend automated coverage around match-event presentation and tactical/substitution feedback where practical.
+3. Continue simplifying the matchday command surface without hiding live match controls.
+4. Keep PR #13 open until review; do not merge to `main` without explicit authorization.
+
 # Official Copa do Brasil 2027 integration
 
 **Status (beta branch): core career integration implemented; device/CI validation pending.** New careers now receive a distinct `brazil_cup_2027` competition in the same persisted career-fixture stream. The existing `cup` remains explicitly the simulated Copa da Divisão.
