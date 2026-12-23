@@ -15,14 +15,13 @@ object GameStateStore {
         val primary = prefs.getString(KEY, null)
         val backup = prefs.getString(BACKUP_KEY, null)
         if (primary == null && backup == null) return AlphaGameState.initial()
-        val primaryState = primary?.let { runCatching { decode(it) }.getOrNull() }
-        if (primaryState != null) return primaryState
-        val recovered = backup?.let { runCatching { decode(it) }.getOrNull() }
-        if (recovered != null && backup != null) prefs.edit().putString(KEY, backup).apply()
-        return recovered ?: AlphaGameState.initial()
+        val recovery = SaveRecovery.recover(primary, backup) { decode(it) }
+        val recovered = recovery.value ?: return AlphaGameState.initial()
+        if (recovery.restoreBackup && backup != null) prefs.edit().putString(KEY, backup).apply()
+        return recovered
     }
 
-    private fun decode(raw: String): AlphaGameState {
+    internal fun decode(raw: String): AlphaGameState {
         val j = JSONObject(raw)
         return AlphaGameState(
                         clubName=j.optString("clubName","Sport Club do Recife"), cash=j.optLong("cash",12_500_000),
@@ -37,7 +36,7 @@ object GameStateStore {
             )
     }
 
-    fun save(context: Context, s: AlphaGameState) {
+    internal fun encode(s: AlphaGameState): String {
         val j=JSONObject().apply {
             put("clubName",s.clubName); put("cash",s.cash); put("points",s.points); put("played",s.played)
             put("wins",s.wins); put("draws",s.draws); put("losses",s.losses); put("goalsFor",s.goalsFor)
@@ -46,11 +45,16 @@ object GameStateStore {
             put("revenue",s.totalRevenue); put("expenses",s.totalExpenses); put("capacity",s.stadiumCapacity); put("ticket",s.averageTicketPrice)
             put("wages",s.monthlyWageBill); put("report",s.lastMatchReport); put("day",s.careerDay); put("offers",writeOffers(s.transferHistory)); put("formation",s.formation); put("tactics",s.tacticalApproach); put("pressing",s.pressingIntensity); put("rivals",writeRivals(s.rivalClubs)); put("rivalNews",JSONArray(s.rivalNews)); put("integrityScore",s.integrityScore); put("externalPressure",s.externalPressure); put("pendingIntegrityEvent",s.pendingIntegrityEvent); put("integrityLog",JSONArray(s.integrityLog)); put("mediaReputation",s.mediaReputation); put("supporterMood",s.supporterMood); put("boardConfidence",s.boardConfidence); put("pressAttention",s.pressAttention); put("pendingMediaEvent",s.pendingMediaEvent); put("mediaLog",JSONArray(s.mediaLog)); put("managerName",s.managerName); put("managerReputation",s.managerReputation); put("managerSalary",s.managerSalary); put("managerContractMonths",s.managerContractMonths); put("managerOffers",writeManagerOffers(s.managerOffers)); put("managerInbox",JSONArray(s.managerInbox)); put("managerDismissed",s.managerDismissed); put("soundEnabled",s.soundEnabled); put("incomingBids",writeBids(s.incomingBids)); put("startingLineup",JSONArray(s.startingLineup)); put("careerStarted",s.careerStarted); put("seasonYear",s.seasonYear); put("careerFixtures",writeCareerFixtures(s.careerFixtures)); put("activeCompetitionId",s.activeCompetitionId); put("seasonWeek",s.seasonWeek); put("freeAgents",writePlayers(s.freeAgents)); put("loanedPlayers",writeLoans(s.loanedPlayers)); put("trainingCenterLevel",s.trainingCenterLevel); put("academyLevel",s.academyLevel); put("medicalCenterLevel",s.medicalCenterLevel); put("pitchQualityLevel",s.pitchQualityLevel); put("activeMatch",writeLiveMatch(s.activeMatch)); put("transferMarketInitialized",s.transferMarketInitialized); put("freeAgentsInitialized",s.freeAgentsInitialized); put("transferListings",writeTransferListings(s.transferListings)); put("careerDivision",s.careerDivision); put("seasonHistory",writeSeasonHistory(s.seasonHistory)); put("trainingFocus",s.trainingFocus); put("trainingIntensity",s.trainingIntensity); put("lastFinalizedMatchId",s.lastFinalizedMatchId); put("academyScoutingSequence",s.academyScoutingSequence)
         }
+        return j.toString()
+    }
+
+    fun save(context: Context, s: AlphaGameState) {
+        val serialized = encode(s)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val previous = prefs.getString(KEY, null)
         val editor = prefs.edit()
         if (previous != null) editor.putString(BACKUP_KEY, previous)
-        editor.putString(KEY, j.toString()).apply()
+        editor.putString(KEY, serialized).apply()
     }
 
     private fun writeSeasonHistory(list: List<SeasonRecord>) = JSONArray().apply {

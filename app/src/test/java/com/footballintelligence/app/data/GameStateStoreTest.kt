@@ -1,0 +1,81 @@
+package com.footballintelligence.app.data
+
+import com.footballintelligence.app.domain.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GameStateStoreTest {
+    private fun career() = AlphaGameState.initial()
+        .startNewCareer(CareerSeasonEngine.clubs.first(), "Treinador de Teste")
+
+    @Test
+    fun activeMatchAndCareerStateSurviveJsonRoundTrip() {
+        val base = career()
+        val liveMatch = ReactiveMatchEngine.start("Rival FC", 64.0, home = false, seed = 9876).copy(
+            minute = 47,
+            homeGoals = 2,
+            awayGoals = 1,
+            homeRedCards = 1,
+            substitutionsUsed = 2,
+            participants = base.players.take(12).map { it.name },
+            clubShots = 8,
+            opponentShots = 6,
+            clubShotsOnTarget = 4,
+            opponentShotsOnTarget = 3,
+            clubPossessionMinutes = 25,
+            opponentPossessionMinutes = 22,
+            clubCorners = 4,
+            opponentCorners = 2,
+            clubFouls = 7,
+            opponentFouls = 9,
+            playerMinutes = mapOf(base.players.first().name to 47, base.players.last().name to 15),
+            events = listOf(
+                LiveMatchEvent(12, "GOAL_HOME", "Gol do clube", base.players.first().name),
+                LiveMatchEvent(35, "RED_HOME", "Expulsão", base.players[1].name)
+            )
+        )
+        val state = base.copy(
+            cash = 8_765_432L,
+            activeMatch = liveMatch,
+            activeCompetitionId = "cup",
+            lastFinalizedMatchId = "2027:league:1:1:home:away",
+            seasonHistory = listOf(SeasonRecord(2026, base.clubName, "B", 3, 61, 18, 7, 13, 54, 39, "Semifinal", "promovido")),
+            incomingBids = listOf(TransferBid(base.players[2].name, "Rival FC", 1_250_000L))
+        )
+
+        val restored = GameStateStore.decode(GameStateStore.encode(state))
+
+        assertEquals(state, restored)
+    }
+
+    @Test
+    fun validPrimarySaveTakesPrecedenceOverOlderBackup() {
+        val result = SaveRecovery.recover("primary", "backup") { raw ->
+            if (raw == "primary" || raw == "backup") raw else null
+        }
+
+        assertEquals("primary", result.value)
+        assertFalse(result.restoreBackup)
+    }
+
+    @Test
+    fun corruptPrimaryFallsBackToBackupAndRequestsRestoration() {
+        val result = SaveRecovery.recover("corrupt", "valid-backup") { raw ->
+            if (raw == "valid-backup") "recovered career" else null
+        }
+
+        assertEquals("recovered career", result.value)
+        assertTrue(result.restoreBackup)
+    }
+
+    @Test
+    fun noUsableSaveReturnsNullWithoutPretendingRecoverySucceeded() {
+        val result = SaveRecovery.recover("corrupt", "also-corrupt") { null }
+
+        assertNull(result.value)
+        assertFalse(result.restoreBackup)
+    }
+}
