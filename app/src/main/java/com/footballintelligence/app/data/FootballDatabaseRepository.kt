@@ -5,6 +5,7 @@ import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.InputStream
 import java.util.zip.ZipInputStream
 
 data class DatabasePlayer(
@@ -69,14 +70,22 @@ object FootballDatabaseRepository {
         }.getOrNull()
     }
 
-    fun importZip(context: Context, uri: Uri): FootballDatabaseSnapshot {
+    fun importZip(context: Context, uri: Uri): FootballDatabaseSnapshot =
+        context.contentResolver.openInputStream(uri)?.use { importZip(context, it) }
+            ?: throw IllegalArgumentException("Não foi possível abrir o arquivo selecionado.")
+
+    /** Installs the exact bundled v26 dataset on first launch, then keeps it in private app storage. */
+    fun importBundledAsset(
+        context: Context,
+        assetName: String = "Base_Global_Brasfoot_2027_v26_recalibrada.zip"
+    ): FootballDatabaseSnapshot = context.assets.open(assetName).use { importZip(context, it) }
+
+    private fun importZip(context: Context, input: InputStream): FootballDatabaseSnapshot {
         val rootDir = File(context.filesDir, "football-db-v26").apply { mkdirs() }
         val clubs = linkedMapOf<String, MutableMap<String, String>>()
         val leagueFiles = linkedMapOf<String, String>()
         val stateFiles = linkedMapOf<String, String>()
-        context.contentResolver.openInputStream(uri).use { input ->
-            requireNotNull(input) { "Não foi possível abrir o arquivo selecionado." }
-            ZipInputStream(input.buffered()).use { zip ->
+        ZipInputStream(input.buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     if (!entry.isDirectory) {
@@ -107,7 +116,6 @@ object FootballDatabaseRepository {
                     }
                     zip.closeEntry()
                 }
-            }
         }
         val teams = clubs.mapNotNull { (path, parts) ->
             val raw = parts["club"] ?: return@mapNotNull null
