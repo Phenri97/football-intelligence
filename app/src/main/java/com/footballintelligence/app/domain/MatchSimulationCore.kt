@@ -14,7 +14,7 @@ enum class MatchPeriod {
 enum class MatchEventType {
     GOAL, YELLOW_CARD, SECOND_YELLOW, RED_CARD, INJURY,
     SUBSTITUTION, PENALTY_AWARDED, PENALTY_SCORED, PENALTY_MISSED,
-    CORNER, SHOT, PERIOD_STARTED, PERIOD_ENDED, ABANDONED
+    CORNER, SHOT, FOUL, PERIOD_STARTED, PERIOD_ENDED, ABANDONED
 }
 
 /** Match-scoped identity; names are display data and must never be used as identity. */

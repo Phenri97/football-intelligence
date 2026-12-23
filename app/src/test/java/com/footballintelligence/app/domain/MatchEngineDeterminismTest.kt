@@ -50,6 +50,7 @@ class MatchEngineDeterminismTest {
         outcomes.forEach { (_, report) ->
             assertTrue(report.contains("Amarelos:"))
             assertTrue(report.contains("Vermelhos:"))
+            assertTrue(report.contains("Escanteios:"))
         }
     }
 

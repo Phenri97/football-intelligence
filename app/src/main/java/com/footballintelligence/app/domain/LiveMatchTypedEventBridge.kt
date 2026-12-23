@@ -192,6 +192,7 @@ object LiveMatchTypedEventBridge {
                 MatchEventType.SECOND_YELLOW else MatchEventType.RED_CARD
             "INJURY", "INJURY_AWAY" -> MatchEventType.INJURY
             "CORNER_HOME", "CORNER_AWAY" -> MatchEventType.CORNER
+            "FOUL_HOME", "FOUL_AWAY" -> MatchEventType.FOUL
             "PENALTY_HOME", "PENALTY_AWAY" -> if (legacy.description.contains("convertido", true))
                 MatchEventType.PENALTY_SCORED else MatchEventType.PENALTY_MISSED
             "SUBSTITUTION" -> MatchEventType.SUBSTITUTION
@@ -199,12 +200,12 @@ object LiveMatchTypedEventBridge {
             else -> return null
         }
         val side = when (legacy.kind) {
-            "GOAL_HOME", "YELLOW_HOME", "RED_HOME", "INJURY", "CORNER_HOME", "PENALTY_HOME", "SUBSTITUTION" -> managedSide
-            "GOAL_AWAY", "YELLOW_AWAY", "RED_AWAY", "INJURY_AWAY", "CORNER_AWAY", "PENALTY_AWAY" -> opponentSide
+            "GOAL_HOME", "YELLOW_HOME", "RED_HOME", "INJURY", "CORNER_HOME", "FOUL_HOME", "PENALTY_HOME", "SUBSTITUTION" -> managedSide
+            "GOAL_AWAY", "YELLOW_AWAY", "RED_AWAY", "INJURY_AWAY", "CORNER_AWAY", "FOUL_AWAY", "PENALTY_AWAY" -> opponentSide
             else -> null
         }
         val participantId = when (type) {
-            MatchEventType.ABANDONED, MatchEventType.CORNER -> null
+            MatchEventType.ABANDONED, MatchEventType.CORNER, MatchEventType.FOUL -> null
             MatchEventType.SUBSTITUTION -> legacy.playerName?.let { name ->
                 input.participants.firstOrNull { it.displayName == name && it.side == side }?.id
             }
@@ -218,7 +219,7 @@ object LiveMatchTypedEventBridge {
         }
         if (type == MatchEventType.SECOND_YELLOW && participantId != null &&
             (ledger.yellowCards[participantId] ?: 0) >= 2) return null
-        if (type !in setOf(MatchEventType.ABANDONED, MatchEventType.CORNER) && participantId == null) return null
+        if (type !in setOf(MatchEventType.ABANDONED, MatchEventType.CORNER, MatchEventType.FOUL) && participantId == null) return null
         val relatedId = if (type == MatchEventType.SUBSTITUTION) {
             legacy.assistName?.let { name ->
                 input.participants.firstOrNull { it.displayName == name && it.side == side }?.id

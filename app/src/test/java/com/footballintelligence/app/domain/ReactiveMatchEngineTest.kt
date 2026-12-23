@@ -76,6 +76,9 @@ class ReactiveMatchEngineTest {
         assertTrue("The shared stream should produce cautions", events.any { it.type == MatchEventType.YELLOW_CARD })
         assertTrue("The shared stream should produce direct dismissals", events.any { it.type == MatchEventType.RED_CARD })
         assertTrue("The shared stream should produce injuries", events.any { it.type == MatchEventType.INJURY })
+        assertTrue(events.any { it.type == MatchEventType.PENALTY_SCORED || it.type == MatchEventType.PENALTY_MISSED })
+        assertTrue(events.any { it.type == MatchEventType.CORNER })
+        assertTrue(events.any { it.type == MatchEventType.FOUL })
         matches.forEach { match ->
             val ledger = match.typedLedgerState!!
             assertEquals(match.events.size, match.typedEventCursor)

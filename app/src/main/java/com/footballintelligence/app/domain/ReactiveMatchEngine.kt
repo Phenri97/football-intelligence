@@ -369,7 +369,19 @@ object ReactiveMatchEngine {
                 homeRedProbability = managedRedProbability,
                 awayRedProbability = opponentRedProbability,
                 homeInjuryProbability = injuryProbability,
-                awayInjuryProbability = injuryProbability
+                awayInjuryProbability = injuryProbability,
+                homePenaltyProbability = 0.0015,
+                awayPenaltyProbability = 0.0015,
+                homeCornerProbability = 0.035,
+                awayCornerProbability = 0.035,
+                homeFoulProbability = 0.11,
+                awayFoulProbability = 0.105,
+                homePenaltyProbability = 0.0015,
+                awayPenaltyProbability = 0.0015,
+                homeCornerProbability = 0.035,
+                awayCornerProbability = 0.035,
+                homeFoulProbability = 0.105,
+                awayFoulProbability = 0.11
             )
         } else {
             MatchEventGenerationProfile(
@@ -448,27 +460,41 @@ object ReactiveMatchEngine {
                     generatedPlayer)
             }
             typedEvent?.type == MatchEventType.INJURY && generatedPlayer != null -> {
-                val sideKind = if (generatedIsManaged) "HOME" else "AWAY"
                 events += LiveMatchEvent(minute, if (generatedIsManaged) "INJURY" else "INJURY_AWAY",
                     "$clockMinute' Atendimento médico para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.",
                     generatedPlayer)
             }
-            typedEvent == null && random.nextDouble() < 0.0015 -> {
-                clubShots++
-                clubShotsOnTarget++
-                val scored = random.nextDouble() < 0.76
-                if (scored) homeGoals++
-                events += LiveMatchEvent(minute, "PENALTY_HOME", "$clockMinute' PÊNALTI para ${team.clubName}: ${if (scored) "convertido" else "defendido/perdido"}.")
+            typedEvent?.type in setOf(MatchEventType.PENALTY_SCORED, MatchEventType.PENALTY_MISSED) && generatedPlayer != null -> {
+                val scored = typedEvent.type == MatchEventType.PENALTY_SCORED
+                if (generatedIsManaged) {
+                    clubShots++
+                    if (scored) { clubShotsOnTarget++; homeGoals++ }
+                } else {
+                    opponentShots++
+                    if (scored) { opponentShotsOnTarget++; awayGoals++ }
+                }
+                val kind = if (generatedIsManaged) "PENALTY_HOME" else "PENALTY_AWAY"
+                val club = if (generatedIsManaged) team.clubName else activeMatch.opponent
+                events += LiveMatchEvent(minute, kind,
+                    "$clockMinute' PÊNALTI para $club: ${if (scored) "convertido" else "defendido/perdido"}.",
+                    generatedPlayer)
             }
-            typedEvent == null && random.nextDouble() < 0.0015 -> {
-                opponentShots++
-                opponentShotsOnTarget++
-                val scored = random.nextDouble() < 0.76
-                if (scored) awayGoals++
-                events += LiveMatchEvent(minute, "PENALTY_AWAY", "$clockMinute' PÊNALTI para ${activeMatch.opponent}: ${if (scored) "convertido" else "defendido/perdido"}.")
+            typedEvent?.type == MatchEventType.CORNER -> {
+                if (generatedIsManaged) clubCorners++ else opponentCorners++
+                events += LiveMatchEvent(minute,
+                    if (generatedIsManaged) "CORNER_HOME" else "CORNER_AWAY",
+                    "$clockMinute' Escanteio para ${if (generatedIsManaged) team.clubName else activeMatch.opponent}.")
+            }
+            typedEvent?.type == MatchEventType.FOUL -> {
+                if (generatedIsManaged) clubFouls++ else opponentFouls++
+                events += LiveMatchEvent(minute,
+                    if (generatedIsManaged) "FOUL_HOME" else "FOUL_AWAY",
+                    if (generatedIsManaged) "$clockMinute' Falta cometida pelo seu time." else "$clockMinute' Falta cometida por ${activeMatch.opponent}.")
             }
         }
-        if (typedEvent?.type != MatchEventType.GOAL) {
+        if (typedEvent?.type !in setOf(
+                MatchEventType.GOAL, MatchEventType.PENALTY_SCORED, MatchEventType.PENALTY_MISSED
+            )) {
             if (random.nextDouble() < clubShotChance) {
                 clubShots++
                 if (random.nextDouble() < 0.42) clubShotsOnTarget++
@@ -477,22 +503,6 @@ object ReactiveMatchEngine {
                 opponentShots++
                 if (random.nextDouble() < 0.40) opponentShotsOnTarget++
             }
-        }
-        if (random.nextDouble() < 0.035) {
-            clubCorners++
-            events += LiveMatchEvent(minute, "CORNER_HOME", "$clockMinute' Escanteio para ${team.clubName}.")
-        }
-        if (random.nextDouble() < 0.035) {
-            opponentCorners++
-            events += LiveMatchEvent(minute, "CORNER_AWAY", "$clockMinute' Escanteio para ${activeMatch.opponent}.")
-        }
-        if (random.nextDouble() < 0.105) {
-            clubFouls++
-            events += LiveMatchEvent(minute, "FOUL_HOME", "$clockMinute' Falta marcada a favor do adversário.")
-        }
-        if (random.nextDouble() < 0.11) {
-            opponentFouls++
-            events += LiveMatchEvent(minute, "FOUL_AWAY", "$clockMinute' Falta marcada a favor de ${team.clubName}.")
         }
         val activeNames = starters.map { it.name }
         val updatedMinutes = activeMatch.playerMinutes.toMutableMap()

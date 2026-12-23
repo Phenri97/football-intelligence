@@ -85,7 +85,13 @@ object MatchEngine {
                 homeRedProbability = redProbability,
                 awayRedProbability = redProbability,
                 homeInjuryProbability = injuryProbability,
-                awayInjuryProbability = injuryProbability
+                awayInjuryProbability = injuryProbability,
+                homePenaltyProbability = 0.0015,
+                awayPenaltyProbability = 0.0015,
+                homeCornerProbability = 0.035,
+                awayCornerProbability = 0.035,
+                homeFoulProbability = (0.08 + context.refereeStrictness.coerceIn(0.0, 1.0) * 0.04),
+                awayFoulProbability = (0.08 + context.refereeStrictness.coerceIn(0.0, 1.0) * 0.04)
             )
         } else {
             MatchEventGenerationProfile(
@@ -140,7 +146,9 @@ object MatchEngine {
             (opponent - 60) / 240.0).coerceIn(0.25, 0.98)
         val attendanceRate = if (context.attendanceFactor > 0.0) context.attendanceFactor.coerceIn(0.20, 1.0) else (formDemand * priceSensitivity).coerceIn(0.25, 0.98)
         val attendance = (capacity * attendanceRate).toInt()
-        val fouls = (18 + context.refereeStrictness * 12 + (state.pressingIntensity - 50) * 0.06 + random.nextInt(-4, 5)).toInt().coerceIn(8, 38)
+        val fouls = typedMatchEvents.count { it.type == MatchEventType.FOUL }
+        val managedCorners = typedMatchEvents.count { it.type == MatchEventType.CORNER && it.side == managedSide }
+        val opponentCorners = typedMatchEvents.count { it.type == MatchEventType.CORNER && it.side == opponentSide }
         val yellowCards = typedMatchEvents.count { it.type == MatchEventType.YELLOW_CARD }
         val redCards = eventLedger.dismissedParticipantIds.size
         val grossGate = attendance.toLong() * state.averageTicketPrice.coerceAtLeast(0)
@@ -193,6 +201,8 @@ object MatchEngine {
                         val managedScored = event.side == managedSide
                         add("${event.minute}' GOL ${if (managedScored) state.clubName else context.opponent}")
                     }
+                    MatchEventType.PENALTY_SCORED -> add("${event.minute}' Pênalti convertido • $playerName")
+                    MatchEventType.PENALTY_MISSED -> add("${event.minute}' Pênalti perdido • $playerName")
                     MatchEventType.YELLOW_CARD -> if (playerName != null) {
                         val count = (bookings[playerName] ?: 0) + 1
                         bookings[playerName] = count
@@ -213,7 +223,7 @@ $eventText
 ESTATÍSTICAS
 Posse: $homePossession% x $awayPossession% | Finalizações: $homeShots x $awayShots
 No alvo: $homeShotsOnTarget x $awayShotsOnTarget | xG: ${"%.2f".format(Locale.US, homeXg)} x ${"%.2f".format(Locale.US, awayXg)}
-Faltas: $fouls | Amarelos: $yellowCards | Vermelhos: $redCards | Público: ${nf.format(attendance)}
+Faltas: $fouls | Escanteios: $managedCorners x $opponentCorners | Amarelos: $yellowCards | Vermelhos: $redCards | Público: ${nf.format(attendance)}
 Destaque: ${standout?.name ?: "Sem destaque"} (OVR ${standout?.rating ?: 0})
 LEITURA TÁTICA
 $tacticalInsight

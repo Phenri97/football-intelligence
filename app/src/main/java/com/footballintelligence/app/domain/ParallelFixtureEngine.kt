@@ -114,7 +114,13 @@ object ParallelFixtureEngine {
                 homeRedProbability = 0.001,
                 awayRedProbability = 0.001,
                 homeInjuryProbability = 0.002,
-                awayInjuryProbability = 0.002
+                awayInjuryProbability = 0.002,
+                homePenaltyProbability = 0.001,
+                awayPenaltyProbability = 0.001,
+                homeCornerProbability = 0.035,
+                awayCornerProbability = 0.035,
+                homeFoulProbability = 0.10,
+                awayFoulProbability = 0.10
             )
         )
         val reduction = generated?.let { MatchEventReducer.reduce(ledger, it, input) }

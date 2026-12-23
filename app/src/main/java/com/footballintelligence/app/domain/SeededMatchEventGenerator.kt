@@ -17,10 +17,15 @@ data class MatchEventGenerationProfile(
     val awayRedProbability: Double = 0.0,
     val homeInjuryProbability: Double = 0.0,
     val awayInjuryProbability: Double = 0.0,
+    val homePenaltyProbability: Double = 0.0,
+    val awayPenaltyProbability: Double = 0.0,
+    val penaltyConversionProbability: Double = 0.76,
     val homeCornerProbability: Double = 0.0,
     val awayCornerProbability: Double = 0.0,
     val homeShotProbability: Double = 0.0,
-    val awayShotProbability: Double = 0.0
+    val awayShotProbability: Double = 0.0,
+    val homeFoulProbability: Double = 0.0,
+    val awayFoulProbability: Double = 0.0
 ) {
     init {
         val probabilities = listOf(
@@ -28,11 +33,16 @@ data class MatchEventGenerationProfile(
             homeYellowProbability, awayYellowProbability,
             homeRedProbability, awayRedProbability,
             homeInjuryProbability, awayInjuryProbability,
+            homePenaltyProbability, awayPenaltyProbability,
             homeCornerProbability, awayCornerProbability,
-            homeShotProbability, awayShotProbability
+            homeShotProbability, awayShotProbability,
+            homeFoulProbability, awayFoulProbability
         )
         require(probabilities.all { it.isFinite() && it in 0.0..1.0 }) {
             "Event probabilities must be finite values between zero and one"
+        }
+        require(penaltyConversionProbability.isFinite() && penaltyConversionProbability in 0.0..1.0) {
+            "Penalty conversion probability must be between zero and one"
         }
         require(probabilities.sum() <= 1.0) {
             "The combined event probability for one tick cannot exceed one"
@@ -69,10 +79,20 @@ object SeededMatchEventGenerator {
             Candidate(MatchEventType.RED_CARD, MatchSide.AWAY, profile.awayRedProbability, true),
             Candidate(MatchEventType.INJURY, MatchSide.HOME, profile.homeInjuryProbability, true),
             Candidate(MatchEventType.INJURY, MatchSide.AWAY, profile.awayInjuryProbability, true),
+            Candidate(MatchEventType.PENALTY_SCORED, MatchSide.HOME,
+                profile.homePenaltyProbability * profile.penaltyConversionProbability, true),
+            Candidate(MatchEventType.PENALTY_MISSED, MatchSide.HOME,
+                profile.homePenaltyProbability * (1.0 - profile.penaltyConversionProbability), true),
+            Candidate(MatchEventType.PENALTY_SCORED, MatchSide.AWAY,
+                profile.awayPenaltyProbability * profile.penaltyConversionProbability, true),
+            Candidate(MatchEventType.PENALTY_MISSED, MatchSide.AWAY,
+                profile.awayPenaltyProbability * (1.0 - profile.penaltyConversionProbability), true),
             Candidate(MatchEventType.CORNER, MatchSide.HOME, profile.homeCornerProbability, false),
             Candidate(MatchEventType.CORNER, MatchSide.AWAY, profile.awayCornerProbability, false),
             Candidate(MatchEventType.SHOT, MatchSide.HOME, profile.homeShotProbability, false),
-            Candidate(MatchEventType.SHOT, MatchSide.AWAY, profile.awayShotProbability, false)
+            Candidate(MatchEventType.SHOT, MatchSide.AWAY, profile.awayShotProbability, false),
+            Candidate(MatchEventType.FOUL, MatchSide.HOME, profile.homeFoulProbability, false),
+            Candidate(MatchEventType.FOUL, MatchSide.AWAY, profile.awayFoulProbability, false)
         ).filter { it.probability > 0.0 }
 
         if (candidates.isEmpty()) return null
