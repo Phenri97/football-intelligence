@@ -187,6 +187,10 @@ class CareerSeasonEngineTest {
     @Test
     fun competitionSelectionCannotSkipAnEarlierFixtureAndCanResumeSameMatchday() {
         val state = newCareer().copy(activeCompetitionId = "cup")
+        val chronologicalNext = CareerSeasonEngine.nextClubFixture(state)
+        assertNotNull(chronologicalNext)
+        assertEquals("league", chronologicalNext!!.competitionId)
+        assertEquals(1, chronologicalNext.matchDay)
         assertEquals(null, CareerSeasonEngine.nextFixture(state))
 
         val leagueState = state.copy(activeCompetitionId = "league")

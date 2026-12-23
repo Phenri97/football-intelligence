@@ -79,13 +79,18 @@ object CareerSeasonEngine {
         }
     }
 
-    fun nextFixture(state: AlphaGameState): CareerFixture? {
-        val remainingForClub = state.careerFixtures.filter {
+    /** Earliest unplayed fixture for the managed club, independent of the competition currently being viewed. */
+    fun nextClubFixture(state: AlphaGameState): CareerFixture? =
+        state.careerFixtures.filter {
             !it.played && (it.home == state.clubName || it.away == state.clubName)
-        }
-        val nextMatchDay = remainingForClub.minOfOrNull { it.matchDay } ?: return null
-        return remainingForClub.filter {
-            it.competitionId == state.activeCompetitionId && it.matchDay == nextMatchDay
+        }.minByOrNull { it.matchDay }
+
+    /** Respects the selected competition, but never looks past an earlier matchday in another competition. */
+    fun nextFixture(state: AlphaGameState): CareerFixture? {
+        val nextMatchDay = nextClubFixture(state)?.matchDay ?: return null
+        return state.careerFixtures.filter {
+            !it.played && (it.home == state.clubName || it.away == state.clubName) &&
+                it.competitionId == state.activeCompetitionId && it.matchDay == nextMatchDay
         }.minWithOrNull(compareBy<CareerFixture> { it.round }.thenBy { it.competitionId })
     }
 

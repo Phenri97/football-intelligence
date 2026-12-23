@@ -296,12 +296,12 @@ fun FootballIntelligenceApp() {
                                                 Text("ORÇAMENTO DISPONÍVEL", color = Color(0xFFB6C8BB), fontSize = 9.sp, letterSpacing = 1.sp)
                                                 Text(money(state.cash), color = gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
                                             }
-                                            val nextCareerFixture = CareerSeasonEngine.nextFixture(state)
+                                            val nextCareerFixture = CareerSeasonEngine.nextClubFixture(state)
                                             Button(onClick = {
                                                 val fixture = nextCareerFixture ?: return@Button
                                                 val opponent = if (fixture.home == state.clubName) fixture.away else fixture.home
                                                 val home = fixture?.home == state.clubName
-                                                val matchReadyState = state.normalizeLineup()
+                                                val matchReadyState = state.copy(activeCompetitionId = fixture.competitionId).normalizeLineup()
                                                 val startedMatch = ReactiveMatchEngine.start(opponent, CareerSeasonEngine.opponentStrength(state, opponent), home,
                                                     seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue)
                                                     .copy(participants = matchReadyState.startingLineup)
@@ -917,9 +917,7 @@ fun FootballIntelligenceApp() {
                                     Button(onClick = { state = state.copy(activeCompetitionId = id) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.activeCompetitionId == id) green else surfaceAlt, contentColor = if (state.activeCompetitionId == id) bg else Color.White)) { Text(label) }
                                 }
                             }
-                            val nextClubFixture = state.careerFixtures.filter {
-                                !it.played && (it.home == state.clubName || it.away == state.clubName)
-                            }.minByOrNull { it.matchDay }
+                            val nextClubFixture = CareerSeasonEngine.nextClubFixture(state)
                             if (nextClubFixture != null && nextClubFixture.competitionId != state.activeCompetitionId) {
                                 Text("Sua próxima partida é da ${CareerSeasonEngine.rules[nextClubFixture.competitionId]?.name ?: nextClubFixture.competitionId}. Selecione essa competição para continuar.", color = gold, fontSize = 11.sp)
                             }
