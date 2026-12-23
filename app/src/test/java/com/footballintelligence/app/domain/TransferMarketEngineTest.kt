@@ -57,6 +57,22 @@ class TransferMarketEngineTest {
     }
 
     @Test
+    fun retiringPlayerLeavesSquadAndPayrollButPreservesCareerRecord() {
+        val state = career()
+        val player = state.players.first()
+        val prepared = state.copy(startingLineup = listOf(player.name, state.players[1].name))
+        val result = prepared.retirePlayer(player.name)
+        val updated = result.first
+
+        assertTrue(result.second.contains("Aposentadoria"))
+        assertFalse(updated.players.any { it.name == player.name })
+        assertFalse(updated.startingLineup.contains(player.name))
+        assertEquals((prepared.monthlyWageBill - player.monthlyWage).coerceAtLeast(0L), updated.monthlyWageBill)
+        assertTrue(updated.transferHistory.any { it.playerName == player.name && it.status == "APOSENTADO" })
+        assertTrue(updated.managerInbox.any { it.contains(player.name) && it.contains("Histórico preservado") })
+    }
+
+    @Test
     fun acceptedIncomingBidRemovesPlayerAndPayrollCommitment() {
         val state = career()
         val player = state.players.first()
