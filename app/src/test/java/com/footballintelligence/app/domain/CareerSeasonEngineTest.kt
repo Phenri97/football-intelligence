@@ -84,6 +84,28 @@ class CareerSeasonEngineTest {
     }
 
     @Test
+    fun globalCareerSeasonRolloverKeepsTheSameDomesticLeagueAndDoesNotDropIntoBrazilianDivisionD() {
+        val names = listOf("Club A", "Club B", "Club C", "Club D")
+        val state = AlphaGameState.initial().startNewCareer(
+            ClubOption("Club A", 64, 2_000_000L, 18_000),
+            "Treinador",
+            importedLeagueTeams = names,
+            careerDivisionOverride = "GLOBAL-ENG-SIMULATED"
+        )
+        var completed = state
+        state.careerFixtures.filter { it.competitionId == "league" }.forEach { fixture ->
+            completed = recordResult(completed, fixture, 1, 0)
+        }
+        assertTrue(isSeasonComplete(completed))
+        val next = finishSeason(completed).first
+        assertEquals("GLOBAL-ENG-SIMULATED", next.careerDivision)
+        assertEquals(names, next.careerLeagueTeams)
+        assertEquals(12, next.careerFixtures.size)
+        assertTrue(next.careerFixtures.all { it.competitionId == "league" })
+        assertTrue(next.careerFixtures.all { it.home in names && it.away in names })
+    }
+
+    @Test
     fun nextFixtureAlwaysBelongsToTheManagedClub() {
         val state = newCareer()
         val fixture = CareerSeasonEngine.nextFixture(state)
