@@ -10,7 +10,9 @@ data class RivalClub(
     val ambition: Int,
     val morale: Int,
     val style: String,
-    val lastDecision: String = "Aguardando próxima rodada"
+    val lastDecision: String = "Aguardando próxima rodada",
+    /** Real imported v26 squad when available; empty keeps the procedural offline fallback. */
+    val roster: List<Player> = emptyList()
 )
 
 data class RivalRoundResult(val clubs: List<RivalClub>, val news: List<String>)
@@ -84,6 +86,7 @@ object RivalClubAI {
     }
     /** A compact, stable scouting report for every rival club. */
     fun roster(club: RivalClub): List<Player> {
+        if (club.roster.isNotEmpty()) return club.roster
         val positions = listOf("GOL","LD","ZAG","ZAG","LE","VOL","VOL","MC","MC","MEI","PE","PD","ATA","ATA","ZAG","MC","ATA","GOL")
         val firstNames = listOf("Arthur","Bernardo","Caio","Daniel","Eduardo","Felipe","Gabriel","Heitor","Igor","João","Lucas","Mateus","Nicolas","Rafael","Samuel","Thiago","Vitor","Yuri")
         val surnames = listOf("Almeida","Barbosa","Cardoso","Costa","Dias","Fernandes","Gomes","Lima","Mendes","Nascimento","Oliveira","Pereira","Ramos","Rocha","Santos","Silva","Souza","Teixeira")
