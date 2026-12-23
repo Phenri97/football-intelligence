@@ -5,6 +5,7 @@ import kotlin.random.Random
 /** Applies the selected weekly training plan after calendar recovery. */
 object TrainingEngine {
     fun applyWeekly(state: AlphaGameState): AlphaGameState {
+        if (state.activeMatch != null) return state
         val facilityMultiplier = 1.0 + state.trainingCenterLevel.coerceIn(0, 10) * 0.06
         val intensityMultiplier = when (state.trainingIntensity) {
             "Leve" -> 0.70
