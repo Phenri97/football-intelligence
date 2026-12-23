@@ -281,16 +281,17 @@ fun FootballIntelligenceApp() {
             stadium = importedTeam?.capacity?.takeIf { it > 0 } ?: selectedClub.stadium
         )
         val globalCohort = importedTeam?.takeIf { !it.country.equals("BRA", true) }?.let { selected ->
-            val countryTeams = footballDatabase?.teams.orEmpty().filter { it.country == selected.country }
-            val sameLevel = countryTeams.filter { it.level == selected.level }
-            if (sameLevel.size >= 2) sameLevel else countryTeams
+            footballDatabase?.teams.orEmpty().filter { it.country == selected.country }
+                .sortedWith(compareByDescending<DatabaseTeam> { it.reputation }.thenBy { it.name })
+                .let { ranked -> listOf(selected) + ranked.filterNot {
+                    canonicalClubKey(it.name) == canonicalClubKey(selected.name)
+                } }
+                .distinctBy { canonicalClubKey(it.name) }
+                .take(20)
         }.orEmpty()
         val globalLeagueTeams = globalCohort.map { it.name }.distinct()
         val divisionLabel = importedTeam?.takeIf { !it.country.equals("BRA", true) }
-            ?.let { selected ->
-                val mixed = globalCohort.any { it.level != selected.level }
-                "GLOBAL-${selected.country}-${if (mixed) "MIXED" else selected.level}"
-            }
+            ?.let { "GLOBAL-${it.country}-SIMULATED" }
         state = state.startNewCareer(careerClub, managerDraft, importedRoster, importedRivals,
             importedLeagueTeams = globalLeagueTeams, careerDivisionOverride = divisionLabel)
         navigationHistory = listOf("Início")
