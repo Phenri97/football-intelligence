@@ -4,12 +4,18 @@ import kotlin.random.Random
 import kotlin.math.abs
 
 data class LiveMatchEvent(val minute: Int, val kind: String, val description: String, val playerName: String? = null, val assistName: String? = null)
+data class MatchSubstitutionRequest(val outgoing: String, val incoming: String)
 data class LiveMatchState(
     val opponent: String, val opponentStrength: Double, val home: Boolean,
     val minute: Int = 0, val homeGoals: Int = 0, val awayGoals: Int = 0,
     val homeRedCards: Int = 0, val awayRedCards: Int = 0,
     val events: List<LiveMatchEvent> = emptyList(), val seed: Int = 73421,
     val finished: Boolean = false,
+    val phase: String = "FIRST_HALF", val periodMinute: Int = 0, val knockout: Boolean = false,
+    val extraTimeAdditionalSubstitution: Boolean = true, val activeLineup: List<String> = emptyList(),
+    val isStoppage: Boolean = false, val pendingSubstitutions: List<MatchSubstitutionRequest> = emptyList(),
+    val substitutionWindowsUsed: Int = 0, val penaltyClubScore: Int = 0, val penaltyOpponentScore: Int = 0,
+    val penaltyRoundsTaken: Int = 0, val penaltyHistory: List<String> = emptyList(),
     val substitutionsUsed: Int = 0,
     val participants: List<String> = emptyList(),
     val clubShots: Int = 0,
@@ -86,8 +92,85 @@ object ReactiveMatchEngine {
         return (100 - deviation * 8).coerceIn(35, 100)
     }
 
-    fun start(opponent: String, opponentStrength: Double, home: Boolean, seed: Int = 73421) =
-        LiveMatchState(opponent, opponentStrength, home, seed = seed)
+    fun start(
+        opponent: String, opponentStrength: Double, home: Boolean, seed: Int = 73421,
+        knockout: Boolean = false, startingLineup: List<String> = emptyList()
+    ) = LiveMatchState(opponent, opponentStrength, home, seed = seed, knockout = knockout, activeLineup = startingLineup)
+
+    fun displayTime(match: LiveMatchState): String = when (match.phase) {
+        "HALF_TIME" -> "INTERVALO"
+        "EXTRA_TIME_BREAK" -> "90'"
+        "EXTRA_TIME_HALF_TIME" -> "105'"
+        "PENALTIES" -> "PÊNALTIS"
+        "FINISHED" -> "FIM"
+        "FIRST_HALF" -> if (match.periodMinute <= 45) match.periodMinute.toString() + "'" else "45+" + (match.periodMinute - 45) + "'"
+        "SECOND_HALF" -> if (match.periodMinute <= 45) (45 + match.periodMinute).toString() + "'" else "90+" + (match.periodMinute - 45) + "'"
+        "EXTRA_TIME_FIRST_HALF" -> if (match.periodMinute <= 15) (90 + match.periodMinute).toString() + "'" else "105+" + (match.periodMinute - 15) + "'"
+        "EXTRA_TIME_SECOND_HALF" -> if (match.periodMinute <= 15) (105 + match.periodMinute).toString() + "'" else "120+" + (match.periodMinute - 15) + "'"
+        else -> match.minute.toString() + "'"
+    }
+
+    private fun isInterval(phase: String) = phase in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME")
+
+    private fun applySubstitution(match: LiveMatchState, outgoing: String, incoming: String, countWindow: Boolean): LiveMatchState {
+        val lineup = match.activeLineup.toMutableList()
+        val index = lineup.indexOf(outgoing)
+        if (index < 0 || incoming in lineup) return match
+        lineup[index] = incoming
+        return match.copy(
+            activeLineup = lineup, substitutionsUsed = match.substitutionsUsed + 1,
+            substitutionWindowsUsed = match.substitutionWindowsUsed + (if (countWindow) 1 else 0),
+            participants = (match.participants + incoming).distinct(),
+            events = match.events + LiveMatchEvent(match.minute, "SUBSTITUTION", "Substituição: " + outgoing + " saiu; " + incoming + " entrou.", incoming),
+            pendingSubstitutions = match.pendingSubstitutions.filterNot { it.outgoing == outgoing && it.incoming == incoming }
+        )
+    }
+
+    /** Open-play requests are queued and completed at the next stoppage; interval changes are immediate. */
+    fun requestSubstitution(match: LiveMatchState, team: AlphaGameState, outgoing: String, incoming: String): Pair<LiveMatchState, String> {
+        if (match.finished || match.phase in setOf("PENALTIES", "FINISHED")) return match to "A partida não aceita mais substituições."
+        val lineup = match.activeLineup.ifEmpty { team.startingLineup }
+        val sentOff = match.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
+        if (outgoing !in lineup || outgoing in sentOff) return match to "O atleta que sairá não está elegível em campo."
+        if (incoming in lineup) return match to "O atleta escolhido já está em campo."
+        val player = team.players.firstOrNull { it.name == incoming } ?: return match to "Atleta não encontrado."
+        if (player.injuryDays > 0 || player.suspensionMatches > 0 || player.fitness < 40) return match to "O atleta escolhido não está apto."
+        val extra = if (match.knockout && match.extraTimeAdditionalSubstitution && match.phase.startsWith("EXTRA_TIME")) 1 else 0
+        val maxSubs = 5 + extra
+        if (match.substitutionsUsed + match.pendingSubstitutions.size >= maxSubs) return match to "Limite de substituições atingido."
+        val interval = isInterval(match.phase)
+        if (!interval && !match.isStoppage && match.substitutionWindowsUsed >= 3) return match to "As três janelas de substituição já foram utilizadas."
+        val normalized = if (match.activeLineup.isEmpty()) match.copy(activeLineup = lineup) else match
+        return if (interval || normalized.isStoppage) {
+            applySubstitution(normalized, outgoing, incoming, !interval) to "Substituição realizada: " + outgoing + " saiu; " + incoming + " entrou."
+        } else {
+            normalized.copy(pendingSubstitutions = normalized.pendingSubstitutions + MatchSubstitutionRequest(outgoing, incoming)) to
+                "Substituição solicitada. Será realizada na próxima paralisação."
+        }
+    }
+
+    fun takePenaltyRound(match: LiveMatchState, team: AlphaGameState): LiveMatchState {
+        if (match.phase != "PENALTIES" || match.finished) return match
+        val round = match.penaltyRoundsTaken + 1
+        val active = match.activeLineup.ifEmpty { team.startingLineup }
+        val sentOff = match.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
+        val shooter = team.players.filter { it.name in active && it.name !in sentOff }.maxByOrNull { it.rating }
+        val random = Random(match.seed + round * 104729)
+        val clubScored = random.nextDouble() < (0.72 + ((shooter?.rating ?: 60) - 60) / 300.0).coerceIn(0.55, 0.9)
+        val opponentScored = random.nextDouble() < (0.72 + (match.opponentStrength - 60.0) / 300.0).coerceIn(0.55, 0.9)
+        val clubScore = match.penaltyClubScore + (if (clubScored) 1 else 0)
+        val opponentScore = match.penaltyOpponentScore + (if (opponentScored) 1 else 0)
+        val remaining = (5 - round).coerceAtLeast(0)
+        val decided = if (round < 5) clubScore > opponentScore + remaining || opponentScore > clubScore + remaining
+            else round >= 5 && clubScore != opponentScore
+        val line = "Cobrança " + round + ": " + (if (clubScored) "GOL" else "PERDEU") + " • adversário: " + (if (opponentScored) "GOL" else "PERDEU")
+        match.copy(
+            penaltyClubScore = clubScore, penaltyOpponentScore = opponentScore, penaltyRoundsTaken = round,
+            penaltyHistory = match.penaltyHistory + line,
+            events = match.events + LiveMatchEvent(match.minute, "PENALTY_SHOOTOUT", line, shooter?.name),
+            seed = match.seed + 1, finished = decided, phase = if (decided) "FINISHED" else "PENALTIES"
+        )
+    }
 
     fun advance(match: LiveMatchState, team: AlphaGameState): LiveMatchState {
         if (match.finished || match.minute >= 90) return match.copy(finished = true)
