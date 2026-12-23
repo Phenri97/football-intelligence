@@ -1341,7 +1341,7 @@ fun FootballIntelligenceApp() {
                             }
                             Text("ESTÁDIO", color = green, fontWeight = FontWeight.Bold)
                             Text(if (state.stadiumCapacity > 0) "${state.stadiumCapacity} lugares • Ingresso médio ${money(state.averageTicketPrice)}" else "Capacidade oficial ainda não vinculada • Ingresso estimado ${money(state.averageTicketPrice)}", color = Color.White)
-                            Text("Preço do ingresso: ${money(state.averageTicketPrice)} • valor simulado", color = muted, fontSize = 11.sp)
+                            Text("Preço do ingresso: ${money(state.averageTicketPrice)} • estimativa de jogo", color = muted, fontSize = 11.sp)
                             Slider(value = state.averageTicketPrice.toFloat(), onValueChange = { state = state.copy(averageTicketPrice = it.toLong().coerceIn(20L, 200L)) }, valueRange = 20f..200f)
                             Text("Aumentar o preço pode elevar a receita por torcedor e reduzir a procura.", color = muted, fontSize = 11.sp)
                             Button(enabled = state.stadiumCapacity > 0 && state.cash >= 3_500_000L, onClick = { state = state.copy(cash = state.cash - 3_500_000L, stadiumCapacity = state.stadiumCapacity + 2_500, totalExpenses = state.totalExpenses + 3_500_000L); notice = "Obras do estádio concluídas: +2.500 lugares." }, modifier = Modifier.fillMaxWidth()) { Text(if (state.stadiumCapacity > 0) "AMPLIAR ESTÁDIO • R$ 3,5 MI" else "CAPACIDADE OFICIAL PENDENTE") }
@@ -1837,7 +1837,7 @@ fun FootballIntelligenceApp() {
                                 CardBlock {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
-                                            Text(player.name.ifBlank { "Atleta sem nome na fonte" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                            Text(player.name.ifBlank { "Nome não informado" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                             Text("${team.name} • ${player.position} • ${player.age} anos • ${player.country}", color = muted, fontSize = 10.sp)
                                         }
                                         Column(horizontalAlignment = Alignment.End) {
