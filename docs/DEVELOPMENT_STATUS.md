@@ -49,7 +49,7 @@ Pull request: #13 (open; not merged into main)
 
 # Official Copa do Brasil 2027 integration
 
-**Status:** participant catalog is present and its phase counts are covered by tests; the current career engine still runs a separate simulated Copa da Divisão. The official Copa do Brasil bracket is not yet connected to career fixtures.
+**Status (beta branch): core career integration implemented; device/CI validation pending.** New careers now receive a distinct `brazil_cup_2027` competition in the same persisted career-fixture stream. The existing `cup` remains explicitly the simulated Copa da Divisão.
 
 ## Verified CBF format
 
@@ -64,17 +64,23 @@ Primary source: [CBF — Regulamento Específico da Copa do Brasil 2027 (REC)](h
 - Yellow-card accumulation resets after phases 4 and 7, but an already-triggered third-yellow or red-card suspension remains active.
 - Net gate receipts are split 60/40 between home and away clubs in phases 1–4; the home club retains the gate in phases 5–8; the final gate belongs to the CBF.
 
-## Integration requirements
+## Implemented career integration
 
-1. Keep the existing same-division cup explicitly labelled as a simulated career cup; do not silently rename it Copa do Brasil.
-2. Add a distinct official copa_brasil competition with persisted tie identity, leg number, aggregate/points resolution and winner.
-3. Generate the 2027 entrants from CopaDoBrasil2027.entries; preserve entry phases and club-name provenance.
-4. Simulate non-user ties deterministically, while leaving the managed club's fixtures playable.
-5. Use deterministic draws. Apply known CBF constraints where the source specifies them; label pairings as simulated until the official draw is published.
-6. Implement two-legged phases 5–8, single-match phases 1–4 and 9, penalties, suspension carry-over and card resets.
-7. Apply phase-specific gate sharing and matchday finance without charging the same calendar week twice.
-8. Add save migration and regression tests for entry phases, 127 ties, 157 matches, advancement, penalties, cards, finance and season completion.
-9. Integrate the official competition into calendar, dashboard, post-match report, competition screen and season history.
+- Added a distinct `brazil_cup_2027` competition; the existing `cup` remains the simulated Copa da Divisão.
+- New career creation reads the 128-club entry catalog and starts the managed club at its declared entry phase. Non-qualified clubs do not receive an invented entry; their tournament is simulated to completion.
+- Rival ties are simulated deterministically. The managed club's tie remains playable, and the next phase is generated only after all ties in the current phase are resolved.
+- Persisted bracket state reuses `CareerFixture` fields (`tieId`, `leg`, `tieWinner`, scores and penalties), preserving compatibility with existing JSON saves.
+- Phases 1–4 and 9 use single matches; phases 5–8 use two legs. The live engine now carries first-leg aggregate goals into the second leg so extra time and penalties are considered only when the aggregate remains level.
+- Added the competition selector, calendar display, knockout kickoff behavior, season-completion checks and season-history outcome selection.
+- Added regression tests for entry-phase placement, non-qualified clubs, single-match penalties, two-leg advancement, aggregate-aware extra time and save round-tripping.
+
+## Remaining integration requirements
+
+1. Implement CBF card accumulation resets after phases 4 and 7, preserving suspensions already triggered.
+2. Apply phase-specific gate sharing (60/40 in phases 1–4, home club retains gate in phases 5–8, CBF gate in final) without double-charging a calendar week.
+3. Validate all entry lists and competition rule details against the current CBF source before release; generated pairings and results remain simulations, not the official draw.
+4. Add finance, card/suspension and full-season progression regression tests.
+5. Add save-version migration and instrumentation coverage for process recreation and interrupted second-leg matches.
 
 ## Important boundary
 
@@ -87,7 +93,7 @@ The GitHub Actions workflow runs:
 2. `:app:assembleDebug`
 3. Uploads the debug APK artifact.
 
-Latest verified run at this review: GitHub Actions run `51212307945`, commit `44172bd9a0cf8f1194280fb93ffe49d2fee68cb2` — unit tests passed, debug APK compiled and artifact `football-intelligence-alpha-debug` uploaded. Do not treat unit tests and APK compilation as proof of full device QA. Record the exact latest run status before a release claim.
+Latest verified run before the Copa do Brasil career-integration commits: GitHub Actions run `51212307945`, commit `44172bd9a0cf8f1194280fb93ffe49d2fee68cb2` — unit tests passed, debug APK compiled and artifact `football-intelligence-alpha-debug` uploaded. The newer beta commits have not yet been validated by a matching CI run. Do not treat unit tests and APK compilation as proof of full device QA.
 
 ## Known scope and limitations
 
@@ -102,8 +108,8 @@ Latest verified run at this review: GitHub Actions run `51212307945`, commit `44
 
 ## Next development priorities
 
-1. Integrate the official 2027 Copa do Brasil bracket, entry phases and two-leg tie rules into career state and calendar.
-2. Complete hands-on Android QA for process recreation, interrupted matches, save recovery and navigation on a real device.
+1. Complete CBF card-reset and phase-specific gate-sharing rules for the 2027 Copa do Brasil.
+2. Validate the integrated bracket, second-leg aggregate flow, save recovery and navigation through CI and hands-on Android QA.
 3. Add instrumentation/UI tests for lifecycle restoration and the Android SharedPreferences adapter.
 4. Refactor MainActivity into screen-level UI modules and isolate state orchestration from composables.
 5. Expand the career archive with player biographies, club records and manager milestones.
