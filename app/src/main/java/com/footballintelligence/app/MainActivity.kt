@@ -158,10 +158,18 @@ fun FootballIntelligenceApp() {
     }
     var managerDraft by remember { mutableStateOf("Treinador da casa") }
     var selectedClub by remember { mutableStateOf(CareerSeasonEngine.clubs.first()) }
-    var pendingMatchState by remember { mutableStateOf<AlphaGameState?>(state.takeIf { it.activeMatch != null }) }
-    var liveMatch by remember { mutableStateOf<LiveMatchState?>(state.activeMatch) }
-    var matchMinute by remember { mutableIntStateOf(if (state.activeMatch?.finished == true) 89 else state.activeMatch?.minute ?: 0) }
-    var matchRunning by remember { mutableStateOf(state.activeMatch?.finished == true) }
+    val restoredActiveMatch = remember {
+        state.activeMatch?.let { saved ->
+            if (saved.periodMinute == 0 && saved.minute > 0 && saved.phase == "FIRST_HALF") {
+                if (saved.minute <= 45) saved.copy(periodMinute = saved.minute)
+                else saved.copy(phase = "SECOND_HALF", periodMinute = (saved.minute - 45).coerceAtMost(49))
+            } else saved
+        }
+    }
+    var pendingMatchState by remember { mutableStateOf<AlphaGameState?>(state.takeIf { it.activeMatch != null }?.copy(activeMatch = restoredActiveMatch)) }
+    var liveMatch by remember { mutableStateOf<LiveMatchState?>(restoredActiveMatch) }
+    var matchMinute by remember { mutableIntStateOf(restoredActiveMatch?.minute ?: 0) }
+    var matchRunning by remember { mutableStateOf(restoredActiveMatch?.finished == true) }
     var fastMatch by remember { mutableStateOf(false) }
     var tacticalPause by remember { mutableStateOf(false) }
     var pauseReason by remember { mutableStateOf("") }
@@ -261,6 +269,24 @@ fun FootballIntelligenceApp() {
         replaceCurrentRoute("Pós-jogo")
         notice = "Apito final. Resultado e classificação atualizados."
     }
+    LaunchedEffect(restoredActiveMatch) {
+        if (restoredActiveMatch != null && state.activeMatch != restoredActiveMatch) {
+            state = state.copy(activeMatch = restoredActiveMatch)
+        }
+    }
+    LaunchedEffect(state.activeMatch, state.parallelMatches) {
+        val active = state.activeMatch
+        if (active != null && !active.finished && state.parallelMatches.isEmpty()) {
+            val fixture = CareerSeasonEngine.nextClubFixture(state)
+            if (fixture != null) {
+                val parallel = state.careerFixtures.filter {
+                    it.competitionId == fixture.competitionId && it.matchDay == fixture.matchDay &&
+                        !it.played && it != fixture
+                }.map { ParallelFixtureEngine.start(it, state) }
+                if (parallel.isNotEmpty()) state = state.copy(parallelMatches = parallel)
+            }
+        }
+    }
     LaunchedEffect(matchRunning, fastMatch) {
         while (matchRunning) {
             delay(if (fastMatch) 120L else 500L)
@@ -295,7 +321,8 @@ fun FootballIntelligenceApp() {
             val mandatoryBreak = advanced.phase in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME", "PENALTIES", "FINISHED")
             if (reason != null && (!fastMatch || mandatoryBreak)) {
                 pauseReason = reason
-                tacticalPause = true
+                tacticalPause = advanced.phase != "PENALTIES"
+                if (advanced.phase == "PENALTIES") notice = reason
                 matchRunning = false
             }
             if (advanced.finished) {
@@ -657,7 +684,7 @@ fun FootballIntelligenceApp() {
                                         Text("COBRAR PRÓXIMA SÉRIE DE PÊNALTIS")
                                     }
                                 }
-                                if (liveMatch?.phase?.let { it in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME") } == true) {
+                                if (!tacticalPause && liveMatch?.phase?.let { it in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME") } == true) {
                                     Button(onClick = {
                                         tacticalPause = false
                                         matchRunning = true

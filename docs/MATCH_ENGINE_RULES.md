@@ -33,5 +33,5 @@ The event log can report goals, in-play penalties, corners, fouls, yellow cards,
 - The shooter's order cycles through eligible players by rating order; sent-off players are excluded.
 - The actual winner is persisted on the cup fixture and used to progress the bracket.
 
-## Important simulation boundary
-The current match engine is a deterministic offline game simulation, not a referee simulator. Added time is a fixed game rule rather than an estimate derived from real stoppage events; penalty and set-piece incidents are probability-based. Opponent matchday projections elsewhere in the UI remain presentation-only until the parallel-fixture career engine is integrated.
+## Simulation boundaries
+The match engine is a deterministic offline game simulation, not a referee simulator. Added time is a fixed game rule rather than an estimate derived from real stoppage events; penalty and set-piece incidents are probability-based. Other fixtures on the same competition matchday now advance in lockstep with the managed match, update the live score strip and provisional league table, and persist their results when they finish. Any remaining parallel fixtures are completed before the managed match is committed, so the career table and cup bracket use actual simulated results rather than display-only score projections.
