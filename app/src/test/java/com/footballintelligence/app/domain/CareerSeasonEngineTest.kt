@@ -94,10 +94,10 @@ class CareerSeasonEngineTest {
         )
         var completed = state
         state.careerFixtures.filter { it.competitionId == "league" }.forEach { fixture ->
-            completed = recordResult(completed, fixture, 1, 0)
+            completed = CareerSeasonEngine.recordResult(completed, fixture, 1, 0)
         }
-        assertTrue(isSeasonComplete(completed))
-        val next = finishSeason(completed).first
+        assertTrue(CareerSeasonEngine.isSeasonComplete(completed))
+        val next = CareerSeasonEngine.finishSeason(completed).first
         assertEquals("GLOBAL-ENG-SIMULATED", next.careerDivision)
         assertEquals(names, next.careerLeagueTeams)
         assertEquals(12, next.careerFixtures.size)
