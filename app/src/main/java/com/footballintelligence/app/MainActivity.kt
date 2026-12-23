@@ -381,8 +381,8 @@ fun FootballIntelligenceApp() {
             else -> "Liga nacional simulada • Brasil • divisão não vinculada"
         }
         val competitionConfigured = when {
-            importedDivisionCareer != null -> importedTeam?.competitionConfigured == true &&
-                importedTeam.advancedCompetitionFormat.not()
+            importedDivisionCareer != null -> importedDivisionCareer.competitionConfigured &&
+                !importedDivisionCareer.advancedCompetitionFormat
             selectedBrazilDivision != null -> selectedBrazilDivision != "D"
             else -> false
         }
