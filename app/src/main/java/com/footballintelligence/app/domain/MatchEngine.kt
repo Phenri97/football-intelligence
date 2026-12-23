@@ -139,7 +139,7 @@ ${(eventNotes + substitutionNotes).joinToString("\\n").ifBlank { "Sem ocorrênci
             pressAttention = (state.pressAttention + if (pointsEarned == 3) 2 else if (pointsEarned == 0) 7 else 4).coerceIn(0,100))
         return updated to report
     }
-    private fun poisson(lambda: Double): Int {
+    private fun poisson(lambda: Double, random: Random): Int {
         val limit = exp(-lambda); var product = 1.0; var count = 0
         do { count++; product *= random.nextDouble() } while (product > limit && count < 12)
         return (count - 1).coerceAtMost(7)
