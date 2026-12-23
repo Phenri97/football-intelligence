@@ -139,8 +139,9 @@ object FootballDatabaseRepository {
                                 stateFiles[path.substringAfterLast("/").substringBeforeLast(".")] = zip.readBytes().toString(Charsets.UTF_8)
                             path.endsWith("/manifest.toml") -> {
                                 val manifest = zip.readBytes().toString(Charsets.UTF_8)
-                                datasetVersion = Regex("""(?m)^version\\s*=\\s*"([^"]+)" """.trim())
-                                    .find(manifest)?.groupValues?.get(1) ?: datasetVersion
+                                datasetVersion = manifest.lineSequence()
+                                    .firstOrNull { it.trim().startsWith("version =") }
+                                    ?.substringAfter("=")?.trim()?.trim('"') ?: datasetVersion
                             }
                         }
                     }
