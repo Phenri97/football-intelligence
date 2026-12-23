@@ -1188,7 +1188,7 @@ fun FootballIntelligenceApp() {
                                 val result = state.createYouth()
                                 state = result.first
                                 notice = result.second
-                            }, enabled = state.youth.size < 8 && state.cash >= 75_000L) { Text("OBSERVAR NOVO JOVEM • R$ 75 MIL") }
+                            }, enabled = state.youth.size < 8 && state.cash >= 75_000L && state.activeMatch == null, modifier = Modifier.height(36.dp)) { Text("OBSERVAR NOVO JOVEM • R$ 75 MIL", fontSize = 10.sp) }
                         } }
                         items(state.youth) { PlayerCard(it, isYouth = true) { selectedPlayer = it } }
                     }
@@ -1359,7 +1359,7 @@ fun FootballIntelligenceApp() {
                                             else -> "Melhora o desempenho em casa e reduz lesões."
                                         }, color = muted, fontSize = 10.sp)
                                     }
-                                    Button(enabled = level < 5, onClick = {
+                                    Button(enabled = level < 5 && state.activeMatch == null, onClick = {
                                         val result = state.upgradeFacility(id); state = result.first; notice = result.second
                                     }) { Text(if (level >= 5) "MÁXIMO" else "MELHORAR") }
                                 }
@@ -2030,14 +2030,14 @@ fun FootballIntelligenceApp() {
                                     notice = result.second
                                     if (state.players.any { it.name == player.name }) selectedPlayer = null
                                 },
-                                enabled = player.age >= 16 && state.players.size < 30
+                                enabled = player.age >= 16 && state.players.size < 30 && state.activeMatch == null
                             ) { Text("PROMOVER") }
                             OutlinedButton(onClick = {
                                 val result = state.releaseYouth(player.name)
                                 state = result.first
                                 notice = result.second
                                 selectedPlayer = null
-                            }) { Text("LIBERAR VAGA") }
+                            }, enabled = state.activeMatch == null, modifier = Modifier.height(34.dp)) { Text("LIBERAR VAGA", fontSize = 9.sp) }
                         }
                     }
                     if (!isYouthPlayer && state.players.any { it.name == player.name } && state.activeMatch == null) {
