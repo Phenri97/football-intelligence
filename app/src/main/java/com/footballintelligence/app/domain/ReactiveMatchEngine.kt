@@ -18,6 +18,11 @@ fun LiveMatchEvent.notificationHeadline(): String = when (kind) {
     "CHANCE_HOME" -> "CHANCE DE GOL DO SEU TIME"
     else -> ""
 }
+/** Formats all unseen high-priority events in order, including multiple events added in one simulation tick. */
+fun matchEventAlertMessages(events: List<LiveMatchEvent>, fromIndex: Int): List<String> =
+    events.drop(fromIndex.coerceIn(0, events.size)).mapNotNull { event ->
+        event.notificationHeadline().takeIf { it.isNotBlank() }?.let { "$it • ${event.description}" }
+    }
 data class MatchSubstitutionRequest(val outgoing: String, val incoming: String)
 data class LiveMatchState(
     val opponent: String, val opponentStrength: Double, val home: Boolean,
