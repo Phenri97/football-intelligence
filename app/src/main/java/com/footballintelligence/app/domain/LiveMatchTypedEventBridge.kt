@@ -210,7 +210,7 @@ object LiveMatchTypedEventBridge {
             eventId = "${input.fixtureId}:$sequence",
             sequence = sequence,
             minute = legacy.minute,
-            period = period(before.phase),
+            period = legacy.period ?: period(before.phase),
             type = type,
             side = side,
             participantId = participantId,
