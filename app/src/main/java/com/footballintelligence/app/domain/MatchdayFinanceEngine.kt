@@ -59,11 +59,11 @@ object MatchdayFinanceEngine {
         )
         val nf = NumberFormat.getIntegerInstance(Locale.forLanguageTag("pt-BR"))
         val report = buildString {
-            append("FINANÇAS DA PARTIDA\\n")
-            append("Público estimado: ${nf.format(attendance)} • Bilheteria bruta: R$ ${nf.format(grossGate)}\\n")
-            append("Receita do clube: R$ ${nf.format(gateIncome)} (${sharePercent}% da renda líquida)\\n")
-            append("Custos do estádio (antes da divisão): R$ ${nf.format(homeOperatingCosts)}\\n")
-            append("Viagem: R$ ${nf.format(travelCosts)} • Folha semanal: R$ ${nf.format(weeklyPayroll)}\\n")
+            append("FINANÇAS DA PARTIDA\n")
+            append("Público estimado: ${nf.format(attendance)} • Bilheteria bruta: R$ ${nf.format(grossGate)}\n")
+            append("Receita do clube: R$ ${nf.format(gateIncome)} (${sharePercent}% da renda líquida)\n")
+            append("Custos do estádio (antes da divisão): R$ ${nf.format(homeOperatingCosts)}\n")
+            append("Viagem: R$ ${nf.format(travelCosts)} • Folha semanal: R$ ${nf.format(weeklyPayroll)}\n")
             append("Saldo do dia: ${if (net >= 0) "+" else "-"}R$ ${nf.format(kotlin.math.abs(net))}")
         }
         return updated to report
