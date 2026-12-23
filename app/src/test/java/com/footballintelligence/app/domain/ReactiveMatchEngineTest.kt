@@ -26,15 +26,15 @@ class ReactiveMatchEngineTest {
 
     @Test fun matchStopsAtNinetyMinutes() {
         var match = ReactiveMatchEngine.start("Rival", 65.0, true)
-        repeat(95) { match = ReactiveMatchEngine.advance(match, team()) }
-        assertEquals(90, match.minute)
+        repeat(110) { if (!match.finished) match = ReactiveMatchEngine.advance(match, team()) }
         assertTrue(match.finished)
+        assertEquals("FINISHED", match.phase)
     }
 
     @Test fun goalsIncludeScorerAndOptionalAssist() {
         var match = ReactiveMatchEngine.start("Rival", 10.0, true, seed = 99)
         val team = team()
-        repeat(90) { match = ReactiveMatchEngine.advance(match, team) }
+        repeat(110) { if (!match.finished && match.phase != "PENALTIES") match = ReactiveMatchEngine.advance(match, team) }
         val goals = match.events.filter { it.kind == "GOAL_HOME" }
         assertTrue("Expected at least one home goal for this deterministic test seed", goals.isNotEmpty())
         assertTrue(goals.all { !it.playerName.isNullOrBlank() })
@@ -44,9 +44,8 @@ class ReactiveMatchEngineTest {
     @Test fun emptyEligibleSquadDoesNotCrashOnHomeChance() {
         val exhausted = team().copy(players = emptyList(), startingLineup = emptyList())
         var match = ReactiveMatchEngine.start("Rival", 10.0, true, seed = 99)
-        repeat(90) { match = ReactiveMatchEngine.advance(match, exhausted) }
-        assertEquals(90, match.minute)
-        assertTrue(match.finished)
+        repeat(110) { if (!match.finished) match = ReactiveMatchEngine.advance(match, exhausted) }
+        assertTrue(match.finished || match.phase == "PENALTIES")
         assertFalse(match.events.any { it.kind == "GOAL_HOME" })
     }
 
@@ -234,7 +233,7 @@ class ReactiveMatchEngineTest {
         val squad = team()
         fun simulate(): LiveMatchState {
             var match = ReactiveMatchEngine.start("Rival FC", 58.0, true, seed = 4321)
-            repeat(90) { match = ReactiveMatchEngine.advance(match, squad) }
+            repeat(110) { if (!match.finished && match.phase != "PENALTIES") match = ReactiveMatchEngine.advance(match, squad) }
             return match
         }
         val first = simulate()
@@ -385,4 +384,62 @@ class ReactiveMatchEngineTest {
         assertEquals(1, advanced.playerMinutes[dismissed])
         assertTrue(advanced.playerMinutes.filterKeys { it != dismissed }.values.all { it == 1 })
     }
+
+    @Test
+    fun regularMatchHasHalfTimeAndAddedTime() {
+        val squad = team()
+        var match = ReactiveMatchEngine.start("Rival", 60.0, true)
+        repeat(47) { match = ReactiveMatchEngine.advance(match, squad) }
+        assertEquals("HALF_TIME", match.phase)
+        assertEquals("INTERVALO", ReactiveMatchEngine.displayTime(match))
+        repeat(49) { match = ReactiveMatchEngine.advance(match, squad) }
+        assertTrue(match.finished)
+        assertEquals("FINISHED", match.phase)
+    }
+
+    @Test
+    fun knockoutMatchCanReachExtraTimeAndPenaltyShootout() {
+        val squad = team().normalizeLineup()
+        var match = ReactiveMatchEngine.start("Rival", 60.0, true, knockout = true, startingLineup = squad.startingLineup)
+        repeat(47) { match = ReactiveMatchEngine.advance(match, squad) }
+        repeat(49) { match = ReactiveMatchEngine.advance(match, squad) }
+        if (match.phase == "EXTRA_TIME_BREAK") {
+            repeat(16) { match = ReactiveMatchEngine.advance(match, squad) }
+            assertEquals("EXTRA_TIME_HALF_TIME", match.phase)
+            repeat(16) { match = ReactiveMatchEngine.advance(match, squad) }
+            if (match.phase == "PENALTIES") {
+                repeat(12) { if (!match.finished) match = ReactiveMatchEngine.takePenaltyRound(match, squad) }
+                assertTrue(match.finished)
+            } else assertTrue(match.finished)
+        } else assertTrue(match.finished)
+    }
+
+    @Test
+    fun openPlaySubstitutionIsQueuedUntilStoppage() {
+        val squad = team().normalizeLineup()
+        val outgoing = squad.startingLineup.first()
+        val incoming = squad.players.first { it.name !in squad.startingLineup && it.injuryDays == 0 && it.suspensionMatches == 0 && it.fitness >= 40 }
+        val match = ReactiveMatchEngine.start("Rival", 60.0, true, startingLineup = squad.startingLineup)
+        val requested = ReactiveMatchEngine.requestSubstitution(match, squad, outgoing, incoming.name)
+        assertEquals(1, requested.first.pendingSubstitutions.size)
+        val atStoppage = requested.first.copy(isStoppage = true)
+        val advanced = ReactiveMatchEngine.advance(atStoppage, squad)
+        assertTrue(incoming.name in advanced.activeLineup)
+        assertFalse(outgoing in advanced.activeLineup)
+        assertEquals(1, advanced.substitutionsUsed)
+    }
+
+    @Test
+    fun halfTimeSubstitutionIsImmediateAndDoesNotConsumeWindow() {
+        val squad = team().normalizeLineup()
+        val outgoing = squad.startingLineup.first()
+        val incoming = squad.players.first { it.name !in squad.startingLineup && it.fitness >= 40 }
+        val match = ReactiveMatchEngine.start("Rival", 60.0, true, startingLineup = squad.startingLineup)
+            .copy(phase = "HALF_TIME", isStoppage = true)
+        val result = ReactiveMatchEngine.requestSubstitution(match, squad, outgoing, incoming.name)
+        assertEquals(1, result.first.substitutionsUsed)
+        assertEquals(0, result.first.substitutionWindowsUsed)
+        assertTrue(incoming.name in result.first.activeLineup)
+    }
+
 }
