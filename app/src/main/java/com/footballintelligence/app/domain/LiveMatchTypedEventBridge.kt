@@ -12,11 +12,15 @@ object LiveMatchTypedEventBridge {
         match: LiveMatchState,
         team: AlphaGameState
     ): Pair<MatchSimulationInput, MatchLedgerState> {
-        val fixtureId = match.typedFixtureId.ifBlank {
-            "live:${team.clubName}:${match.opponent}:${match.typedSeed}"
+        val synchronized = if (match.typedLedgerState != null &&
+            match.typedEventCursor.coerceAtLeast(0) < match.events.size) {
+            apply(match, match, team)
+        } else match
+        val fixtureId = synchronized.typedFixtureId.ifBlank {
+            "live:${team.clubName}:${synchronized.opponent}:${synchronized.typedSeed}"
         }
-        val input = createInput(match, match, team, fixtureId)
-        val ledger = match.typedLedgerState ?: legacySnapshot(match, input, team)
+        val input = createInput(synchronized, synchronized, team, fixtureId)
+        val ledger = synchronized.typedLedgerState ?: legacySnapshot(synchronized, input, team)
         return input to ledger
     }
 
