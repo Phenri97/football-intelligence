@@ -480,7 +480,7 @@ object ReactiveMatchEngine {
             opponentApproach = opponentPlan.approach, opponentPressing = opponentPlan.pressing,
             opponentCoachNote = opponentPlan.reason)
         val integrity = LiveMatchIntegrityAdapter.evaluate(candidate, team, candidate.matchRules)
-        if (integrity.requiresAbandonment) {
+        return if (integrity.requiresAbandonment) {
             val side = integrity.teamsBelowMinimum.first()
             candidate.copy(
                 phase = "ABANDONED",
