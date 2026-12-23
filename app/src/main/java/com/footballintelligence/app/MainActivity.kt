@@ -371,7 +371,7 @@ fun FootballIntelligenceApp() {
         }
         val competitionName = when {
             importedDivisionCareer != null && importedTeam?.competitionConfigured == true ->
-                "${importedTeam.leagueName} • ${importedTeam.divisionName}"
+                "${importedDivisionCareer.leagueName} • ${importedDivisionCareer.divisionName}"
             importedDivisionCareer != null ->
                 "Liga nacional simulada • ${countryLabel(importedTeam?.country.orEmpty())} • Nível ${importedTeam?.level ?: 0}"
             selectedBrazilDivision != null ->
