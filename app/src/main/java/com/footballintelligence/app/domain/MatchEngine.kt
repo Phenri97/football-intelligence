@@ -7,8 +7,15 @@ import java.util.Locale
 
 /** Offline match model: tactical choices influence simulated chances, risk and fatigue. */
 object MatchEngine {
-    data class MatchContext(val opponent: String = "Fortaleza EC", val opponentStrength: Double = 69.0, val home: Boolean = true, val refereeStrictness: Double = 0.50, val pitchQuality: Double = 0.85, val weatherPenalty: Double = 0.0, val attendanceFactor: Double = -1.0)
+    data class MatchContext(val opponent: String = "Fortaleza EC", val opponentStrength: Double = 69.0, val home: Boolean = true, val refereeStrictness: Double = 0.50, val pitchQuality: Double = 0.85, val weatherPenalty: Double = 0.0, val attendanceFactor: Double = -1.0, val seed: Int? = null)
     fun play(state: AlphaGameState, context: MatchContext = MatchContext()): Pair<AlphaGameState, String> {
+        // Batch matches now use a reproducible stream. The fallback seed is derived from
+        // stable fixture context so identical inputs do not silently produce new outcomes.
+        val seed = context.seed ?: listOf(
+            state.clubName, context.opponent, state.careerDay.toString(),
+            context.opponentStrength.toString(), context.home.toString()
+        ).joinToString("|").hashCode()
+        val random = Random(seed)
         val available = state.players.filter { it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0 }
         val qualityOrder = available.sortedByDescending { it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0) }
         val requested = state.startingLineup.mapNotNull { name -> available.firstOrNull { it.name == name } }.distinct().take(11)
@@ -40,16 +47,16 @@ object MatchEngine {
         val opponent = context.opponentStrength
         val homeLambda = (1.28 * exp((attack - opponent) / 23.0)).coerceIn(0.25, 3.2)
         val awayLambda = (1.05 * exp((opponent - (squadRating + moraleFactor * 2 + tacticalProtection + pressing * 0.35)) / 26.0)).coerceIn(0.20, 2.8)
-        val homeGoals = poisson(homeLambda); val awayGoals = poisson(awayLambda)
+        val homeGoals = poisson(homeLambda, random); val awayGoals = poisson(awayLambda, random)
         // Match presentation metrics are generated from the same match context as the score.
-        val homePossession = (50 + (attack - opponent) * 0.65 + Random.nextInt(-7, 8)).toInt().coerceIn(32, 68)
+        val homePossession = (50 + (attack - opponent) * 0.65 + random.nextInt(-7, 8)).toInt().coerceIn(32, 68)
         val awayPossession = 100 - homePossession
-        val homeShots = (homeGoals + 5 + Random.nextInt(0, 9)).coerceAtLeast(homeGoals)
-        val awayShots = (awayGoals + 4 + Random.nextInt(0, 8)).coerceAtLeast(awayGoals)
-        val homeShotsOnTarget = (homeGoals + Random.nextInt(1, 5)).coerceAtMost(homeShots)
-        val awayShotsOnTarget = (awayGoals + Random.nextInt(1, 4)).coerceAtMost(awayShots)
-        val homeXg = (homeLambda * (0.72 + Random.nextDouble() * 0.35)).coerceIn(0.1, 4.0)
-        val awayXg = (awayLambda * (0.72 + Random.nextDouble() * 0.35)).coerceIn(0.1, 4.0)
+        val homeShots = (homeGoals + 5 + random.nextInt(0, 9)).coerceAtLeast(homeGoals)
+        val awayShots = (awayGoals + 4 + random.nextInt(0, 8)).coerceAtLeast(awayGoals)
+        val homeShotsOnTarget = (homeGoals + random.nextInt(1, 5)).coerceAtMost(homeShots)
+        val awayShotsOnTarget = (awayGoals + random.nextInt(1, 4)).coerceAtMost(awayShots)
+        val homeXg = (homeLambda * (0.72 + random.nextDouble() * 0.35)).coerceIn(0.1, 4.0)
+        val awayXg = (awayLambda * (0.72 + random.nextDouble() * 0.35)).coerceIn(0.1, 4.0)
         val standout = selected.maxByOrNull { it.rating * 0.65 + it.morale * 0.15 + it.fitness * 0.20 }
         val tacticalInsight = when (state.tacticalApproach) {
             "Ofensiva" -> "A postura ofensiva elevou a produção de ataque, mas deixou mais espaço para transições."
@@ -65,9 +72,9 @@ object MatchEngine {
             (opponent - 60) / 240.0).coerceIn(0.25, 0.98)
         val attendanceRate = if (context.attendanceFactor > 0.0) context.attendanceFactor.coerceIn(0.20, 1.0) else (formDemand * priceSensitivity).coerceIn(0.25, 0.98)
         val attendance = (capacity * attendanceRate).toInt()
-        val fouls = (18 + context.refereeStrictness * 12 + (state.pressingIntensity - 50) * 0.06 + Random.nextInt(-4, 5)).toInt().coerceIn(8, 38)
-        val yellowCards = (1 + context.refereeStrictness * 4 + (if (state.pressingIntensity > 75) 1 else 0) + Random.nextInt(0, 3)).toInt().coerceIn(0, 8)
-        val redCards = if (context.refereeStrictness > 0.72 && Random.nextDouble() < 0.12) 1 else 0
+        val fouls = (18 + context.refereeStrictness * 12 + (state.pressingIntensity - 50) * 0.06 + random.nextInt(-4, 5)).toInt().coerceIn(8, 38)
+        val yellowCards = (1 + context.refereeStrictness * 4 + (if (state.pressingIntensity > 75) 1 else 0) + random.nextInt(0, 3)).toInt().coerceIn(0, 8)
+        val redCards = if (context.refereeStrictness > 0.72 && random.nextDouble() < 0.12) 1 else 0
         val grossGate = attendance.toLong() * state.averageTicketPrice.coerceAtLeast(0)
         val matchdayCosts = (grossGate * 0.18).toLong() + 85_000L
         val weeklyPayroll = (state.monthlyWageBill + state.managerSalary) / 4
@@ -80,11 +87,11 @@ object MatchEngine {
                     suspensionMatches = (p.suspensionMatches - 1).coerceAtLeast(0))
             } else {
                 val played = p in selected
-                val minutesLoad = if (played) (if (p.fitness > 50) Random.nextInt(7, 15) else Random.nextInt(2, 6)) + pressingFatigue else 0
-                val yellow = played && Random.nextDouble() < (yellowCards.toDouble() / selected.size.coerceAtLeast(1))
-                val red = played && redCards > 0 && Random.nextDouble() < 0.10
-                val injured = played && Random.nextDouble() < (0.012 + state.pressingIntensity / 10000.0)
-                val days = if (injured) Random.nextInt(3, 22) else 0
+                val minutesLoad = if (played) (if (p.fitness > 50) random.nextInt(7, 15) else random.nextInt(2, 6)) + pressingFatigue else 0
+                val yellow = played && random.nextDouble() < (yellowCards.toDouble() / selected.size.coerceAtLeast(1))
+                val red = played && redCards > 0 && random.nextDouble() < 0.10
+                val injured = played && random.nextDouble() < (0.012 + state.pressingIntensity / 10000.0)
+                val days = if (injured) random.nextInt(3, 22) else 0
                 if (injured) eventNotes += "${p.name}: lesão estimada de $days dias."
                 if (red) eventNotes += "${p.name}: expulso e suspenso."
                 p.copy(
@@ -103,11 +110,11 @@ object MatchEngine {
         }.filter { it.isNotBlank() }
         eventNotes += substitutionNotes
         val keyEvents = buildList {
-            repeat(homeGoals) { add("${Random.nextInt(5, 90)}' GOL ${state.clubName}") }
-            repeat(awayGoals) { add("${Random.nextInt(5, 90)}' GOL ${context.opponent}") }
-            if (yellowCards > 0) add("${Random.nextInt(10, 85)}' Cartão amarelo")
-            if (redCards > 0) add("${Random.nextInt(20, 88)}' Cartão vermelho")
-            if (eventNotes.any { it.contains("lesão") }) add("${Random.nextInt(15, 82)}' Atendimento médico")
+            repeat(homeGoals) { add("${random.nextInt(5, 90)}' GOL ${state.clubName}") }
+            repeat(awayGoals) { add("${random.nextInt(5, 90)}' GOL ${context.opponent}") }
+            if (yellowCards > 0) add("${random.nextInt(10, 85)}' Cartão amarelo")
+            if (redCards > 0) add("${random.nextInt(20, 88)}' Cartão vermelho")
+            if (eventNotes.any { it.contains("lesão") }) add("${random.nextInt(15, 82)}' Atendimento médico")
         }.sortedBy { it.substringBefore("'").toIntOrNull() ?: 0 }
         val nf = NumberFormat.getIntegerInstance(Locale.forLanguageTag("pt-BR"))
         val eventText = if (keyEvents.isEmpty()) "Partida sem ocorrências disciplinares ou gols." else keyEvents.joinToString("\\n")
@@ -134,7 +141,7 @@ ${(eventNotes + substitutionNotes).joinToString("\\n").ifBlank { "Sem ocorrênci
     }
     private fun poisson(lambda: Double): Int {
         val limit = exp(-lambda); var product = 1.0; var count = 0
-        do { count++; product *= Random.nextDouble() } while (product > limit && count < 12)
+        do { count++; product *= random.nextDouble() } while (product > limit && count < 12)
         return (count - 1).coerceAtMost(7)
     }
 }
