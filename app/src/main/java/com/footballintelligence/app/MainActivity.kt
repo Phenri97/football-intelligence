@@ -143,6 +143,10 @@ fun FootballIntelligenceApp() {
     var selectedPlayer by remember { mutableStateOf<Player?>(null) }
     var retirementCandidate by remember { mutableStateOf<Player?>(null) }
     var dismissedBidKey by rememberSaveable { mutableStateOf("") }
+    var loanCandidate by remember { mutableStateOf<Player?>(null) }
+    var loanDestination by remember { mutableStateOf("") }
+    var loanMonths by remember { mutableIntStateOf(6) }
+    var loanMonthlyFee by remember { mutableStateOf("") }
     var squadPositionFilter by remember { mutableStateOf("TODOS") }
     var squadSort by remember { mutableStateOf("OVR") }
     var marketSection by remember { mutableStateOf("COMPRAR") }
@@ -1142,16 +1146,30 @@ fun FootballIntelligenceApp() {
                                     }) { Text("SOLICITAR EMPRÉSTIMO") }
                                 }
                             }
-                            if (state.loanedPlayers.isNotEmpty()) {
-                                item {
-                                    CardBlock {
-                                        Text("ATLETAS EMPRESTADOS", color = green, fontWeight = FontWeight.Bold)
-                                        state.loanedPlayers.forEach { loan ->
-                                            Text("${loan.player.name} • ${loan.parentClub} • ${loan.monthsRemaining} meses • opção ${loan.purchaseOption?.let { money(it) } ?: "não disponível"}", color = Color.White, fontSize = 12.sp)
+                            item { CardBlock {
+                                Text("EMPRESTAR JOGADORES DO SEU ELENCO", color = green, fontWeight = FontWeight.Bold)
+                                Text("Escolha atleta, destino, duração e compensação mensal. O jogador ficará indisponível até retornar.", color = muted, fontSize = 11.sp)
+                            } }
+                            items(state.players.sortedByDescending { it.rating }) { squadPlayer ->
+                                CardBlock {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(squadPlayer.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                            Text("${squadPlayer.position} • ${squadPlayer.age} anos • OVR ${squadPlayer.rating} • salário ${money(squadPlayer.monthlyWage)}/mês", color = muted, fontSize = 10.sp)
                                         }
+                                        TextButton(enabled = state.players.size > 11, onClick = {
+                                            loanCandidate = squadPlayer; loanDestination = ""; loanMonths = 6
+                                            loanMonthlyFee = (squadPlayer.monthlyWage * 0.5).toLong().coerceAtLeast(1L).toString()
+                                        }) { Text("EMPRESTAR") }
                                     }
                                 }
                             }
+                            if (state.loanedPlayers.isNotEmpty()) { item { CardBlock {
+                                Text("EMPRÉSTIMOS ATIVOS", color = green, fontWeight = FontWeight.Bold)
+                                state.loanedPlayers.forEach { loan ->
+                                    Text("${loan.player.name} • ${if (loan.isOutgoing) "Destino" else "Origem"}: ${loan.parentClub} • ${loan.monthsRemaining} meses • ${money(loan.monthlyLoanFee)}/mês", color = Color.White, fontSize = 11.sp)
+                                }
+                            } } }
                         }
                         if (marketSection == "VENDAS") {
                             item {
