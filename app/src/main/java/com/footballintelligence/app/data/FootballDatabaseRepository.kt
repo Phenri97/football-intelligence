@@ -23,7 +23,8 @@ data class DatabaseTeam(
     val divisionNumber: Int = 0, val divisionName: String = "", val leagueName: String = "",
     val competitionTeamCount: Int = 0, val competitionTwoRounds: Boolean = true,
     val promotionPlaces: Int = 0, val relegatedPlaces: Int = 0,
-    val competitionConfigured: Boolean = false, val advancedCompetitionFormat: Boolean = false
+    val competitionConfigured: Boolean = false, val advancedCompetitionFormat: Boolean = false,
+    val nationalDivision: String = "", val rncRank: Int = 0, val rncPoints: Int = 0
 )
 
 data class DatabaseDivision(
@@ -70,7 +71,8 @@ object FootballDatabaseRepository {
                         t.optString("primaryColor", "#55D98A"), t.optString("secondaryColor", "#FFFFFF"),
                         t.optInt("divisionNumber"), t.optString("divisionName"), t.optString("leagueName"),
                         t.optInt("competitionTeamCount"), t.optBoolean("competitionTwoRounds", true),
-                        t.optInt("promotionPlaces"), t.optInt("relegatedPlaces"), t.optBoolean("competitionConfigured"), t.optBoolean("advancedCompetitionFormat"))
+                        t.optInt("promotionPlaces"), t.optInt("relegatedPlaces"), t.optBoolean("competitionConfigured"), t.optBoolean("advancedCompetitionFormat"),
+                        t.optString("nationalDivision"), t.optInt("rncRank"), t.optInt("rncPoints"))
                 },
                 (0 until leagues.length()).mapNotNull { i ->
                     val l = leagues.optJSONObject(i) ?: return@mapNotNull null
@@ -151,7 +153,10 @@ object FootballDatabaseRepository {
                 fields["reputation"]?.toIntOrNull() ?: 0, fields["stadium.name"].orEmpty(),
                 fields["stadium.capacity"]?.toIntOrNull() ?: 0, fields["coach.name"].orEmpty(),
                 parts["crest"].orEmpty(), parts["kit"].orEmpty(), parts["kit2"].orEmpty(), players,
-                clubColors.first, clubColors.second)
+                clubColors.first, clubColors.second,
+                nationalDivision = fields["national_division"].orEmpty(),
+                rncRank = fields["rnc_rank"]?.toIntOrNull() ?: 0,
+                rncPoints = fields["rnc_points"]?.toIntOrNull() ?: 0)
         }.sortedWith(compareBy<DatabaseTeam> { it.country }.thenBy { it.name })
 
         val leagues = buildList {
@@ -173,6 +178,7 @@ object FootballDatabaseRepository {
                     .put("competitionTwoRounds", team.competitionTwoRounds).put("promotionPlaces", team.promotionPlaces)
                     .put("relegatedPlaces", team.relegatedPlaces).put("competitionConfigured", team.competitionConfigured)
                     .put("advancedCompetitionFormat", team.advancedCompetitionFormat)
+                    .put("nationalDivision", team.nationalDivision).put("rncRank", team.rncRank).put("rncPoints", team.rncPoints)
                     .put("players", JSONArray().apply { team.players.forEach { p ->
                         put(JSONObject().put("name", p.name).put("position", p.position).put("age", p.age)
                             .put("country", p.country).put("potential", p.potential).put("starter", p.starter)
