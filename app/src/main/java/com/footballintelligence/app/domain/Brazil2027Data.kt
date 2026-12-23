@@ -14,6 +14,10 @@ data class CompetitionCatalogEntry(
     val source: String, val notes: String
 )
 
+data class BrazilClubRankingRecord(val club: String, val position: Int, val points: Int)
+
+/** Official CBF RNC 2027 extract. Points are a five-season performance index, not player strength. */
+
 /**
  * Catalogo de clubes brasileiros 2027.
  * A/B/C conferidos em publicacoes de dezembro/2026; D conforme planilha de auditoria do projeto,
@@ -21,6 +25,102 @@ data class CompetitionCatalogEntry(
  */
 object Brazil2027Data {
     const val UPDATED_AT = "2026-12-22"
+    val ranking2027: List<BrazilClubRankingRecord> = listOf(
+        BrazilClubRankingRecord("Flamengo", 1, 15832),
+        BrazilClubRankingRecord("Palmeiras", 2, 15480),
+        BrazilClubRankingRecord("Corinthians", 3, 14206),
+        BrazilClubRankingRecord("Atlético-MG", 4, 13690),
+        BrazilClubRankingRecord("Vasco da Gama", 5, 12950),
+        BrazilClubRankingRecord("Fluminense", 6, 12894),
+        BrazilClubRankingRecord("Cruzeiro", 7, 12795),
+        BrazilClubRankingRecord("Bahia", 8, 12516),
+        BrazilClubRankingRecord("Athletico-PR", 9, 12468),
+        BrazilClubRankingRecord("São Paulo", 10, 12442),
+        BrazilClubRankingRecord("Botafogo", 11, 12264),
+        BrazilClubRankingRecord("Grêmio", 12, 11765),
+        BrazilClubRankingRecord("Internacional", 13, 10957),
+        BrazilClubRankingRecord("Santos", 14, 10272),
+        BrazilClubRankingRecord("Red Bull Bragantino", 15, 10248),
+        BrazilClubRankingRecord("Fortaleza", 16, 9424),
+        BrazilClubRankingRecord("Vitória", 17, 9390),
+        BrazilClubRankingRecord("Juventude", 18, 8798),
+        BrazilClubRankingRecord("Mirassol", 19, 7854),
+        BrazilClubRankingRecord("Coritiba", 20, 7611),
+        BrazilClubRankingRecord("Atlético-GO", 21, 6996),
+        BrazilClubRankingRecord("Ceará", 22, 6784),
+        BrazilClubRankingRecord("Goiás", 23, 6508),
+        BrazilClubRankingRecord("CRB", 24, 6489),
+        BrazilClubRankingRecord("Chapecoense", 25, 6347),
+        BrazilClubRankingRecord("Remo", 26, 6191),
+        BrazilClubRankingRecord("Sport", 27, 6057),
+        BrazilClubRankingRecord("América-MG", 28, 5853),
+        BrazilClubRankingRecord("Cuiabá", 29, 5651),
+        BrazilClubRankingRecord("Novorizontino", 30, 5609),
+        BrazilClubRankingRecord("Criciúma", 31, 5542),
+        BrazilClubRankingRecord("Operário-PR", 32, 5371),
+        BrazilClubRankingRecord("Vila Nova", 33, 5128),
+        BrazilClubRankingRecord("Paysandu", 34, 4472),
+        BrazilClubRankingRecord("Avaí", 35, 4226),
+        BrazilClubRankingRecord("Athletic", 36, 4194),
+        BrazilClubRankingRecord("Botafogo-SP", 37, 4059),
+        BrazilClubRankingRecord("Ponte Preta", 38, 4009),
+        BrazilClubRankingRecord("Londrina", 39, 3431),
+        BrazilClubRankingRecord("Amazonas", 40, 3387),
+        BrazilClubRankingRecord("Volta Redonda", 41, 3270),
+        BrazilClubRankingRecord("Náutico", 42, 3267),
+        BrazilClubRankingRecord("São Bernardo", 43, 3266),
+        BrazilClubRankingRecord("Brusque", 44, 3238),
+        BrazilClubRankingRecord("Maringá", 45, 3083),
+        BrazilClubRankingRecord("Confiança", 46, 3081),
+        BrazilClubRankingRecord("CSA", 47, 2876),
+        BrazilClubRankingRecord("Ituano", 48, 2785),
+        BrazilClubRankingRecord("Guarani", 49, 2767),
+        BrazilClubRankingRecord("Ypiranga-RS", 50, 2686),
+        BrazilClubRankingRecord("Tombense", 51, 2568),
+        BrazilClubRankingRecord("Botafogo-PB", 52, 2551),
+        BrazilClubRankingRecord("Figueirense", 53, 2408),
+        BrazilClubRankingRecord("Ferroviária", 54, 2398),
+        BrazilClubRankingRecord("ABC", 55, 2375),
+        BrazilClubRankingRecord("Retrô", 56, 2355),
+        BrazilClubRankingRecord("Caxias", 57, 2190),
+        BrazilClubRankingRecord("Barra-SC", 58, 2123),
+        BrazilClubRankingRecord("Sampaio Corrêa", 59, 2033),
+        BrazilClubRankingRecord("Floresta", 60, 1904),
+        BrazilClubRankingRecord("Nova Iguaçu", 61, 1879),
+        BrazilClubRankingRecord("Anápolis", 62, 1850),
+        BrazilClubRankingRecord("Águia de Marabá", 63, 1829),
+        BrazilClubRankingRecord("América-RN", 64, 1789),
+        BrazilClubRankingRecord("Aparecidense", 65, 1694),
+        BrazilClubRankingRecord("Jacuipense", 66, 1692),
+        BrazilClubRankingRecord("Maranhão", 67, 1628),
+        BrazilClubRankingRecord("Manaus", 68, 1545),
+        BrazilClubRankingRecord("Ferroviário", 69, 1529),
+        BrazilClubRankingRecord("Sousa", 70, 1476),
+        BrazilClubRankingRecord("São José-RS", 71, 1472),
+        BrazilClubRankingRecord("Santa Cruz", 72, 1455),
+        BrazilClubRankingRecord("Inter de Limeira", 73, 1451),
+        BrazilClubRankingRecord("Itabaiana", 74, 1424),
+        BrazilClubRankingRecord("ASA", 75, 1374),
+        BrazilClubRankingRecord("Altos", 76, 1358),
+        BrazilClubRankingRecord("Porto Velho", 77, 1329),
+        BrazilClubRankingRecord("Portuguesa-RJ", 78, 1237),
+        BrazilClubRankingRecord("Tocantinópolis", 79, 1231),
+        BrazilClubRankingRecord("Tuna Luso", 80, 1194),
+        BrazilClubRankingRecord("Ceilândia", 81, 1159),
+        BrazilClubRankingRecord("Trem", 82, 1150),
+        BrazilClubRankingRecord("Portuguesa-SP", 83, 1148),
+        BrazilClubRankingRecord("Capital-DF", 84, 1139)
+    )
+    private fun rankingKey(name: String): String = name.lowercase()
+        .replace("á","a").replace("à","a").replace("ã","a").replace("â","a")
+        .replace("é","e").replace("ê","e").replace("í","i").replace("ó","o")
+        .replace("ô","o").replace("õ","o").replace("ú","u").replace("ç","c")
+        .filter { it.isLetterOrDigit() }
+    fun ranking(name: String): BrazilClubRankingRecord? {
+        val aliases = mapOf("vasco" to "vascodagama", "botafogopb" to "botafogopb", "saobernardo" to "saobernardo")
+        val key = aliases[rankingKey(name)] ?: rankingKey(name)
+        return ranking2027.firstOrNull { rankingKey(it.club) == key }
+    }
     val clubs = listOf(
         BrazilClubRecord("Athletico-PR", "A", "PR", "CBF/GE • Brasileirão 2027"),
         BrazilClubRecord("Atlético-MG", "A", "MG", "CBF/GE • Brasileirão 2027"),
