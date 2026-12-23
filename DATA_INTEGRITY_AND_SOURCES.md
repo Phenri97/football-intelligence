@@ -89,7 +89,7 @@ A base manual v27 acrescenta metadados de divisão nacional para clubes brasilei
 - Lucas Rian (26): São Bernardo para Náutico.
 - Enzo Bizzotto (23, meio-campista) incluído no Náutico e Emerson Vagalume (27, meio-campista) incluído no Guarani com atributos neutros provisórios.
 - Sávio já estava no Santa Cruz na v26 e não foi duplicado.
-- Fernandinho, Thiaguinho, Marco Antônio e Lucas Barbosa permanecem pendentes por divergência de identidade/origem ou ausência de oficialização no corte.
+- Thiaguinho e Lucas Barbosa permanecem pendentes por divergência de origem ou ausência de oficialização no corte.
 
 ### Ranking e divisões brasileiras
 - CBF RNC 2027: guardar posição e pontos como indicador de desempenho histórico do clube. Não converter automaticamente pontos RNC em overall de jogador ou força de elenco.
