@@ -39,4 +39,4 @@ This is a **domain foundation, not yet the shared match engine**. Existing `Matc
 
 ## Validation
 
-The preceding head `11ef226165d0c4396dbb03d8fa8f186b5e4dbcc5` passed Android CI run #513, including career simulation tests and debug APK build. The new typed core and its tests were added after that run and therefore require a fresh CI run. Physical-device QA remains open.
+The preceding head `11ef226165d0c4396dbb03d8fa8f186b5e4dbcc5` passed Android CI run #513, including career simulation tests and debug APK build. The typed core and tests were added after #513. Run #516 for the initial core draft was cancelled when additional commits arrived; a fresh CI run for the hardened participant lifecycle is required before treating it as validated. Physical-device QA remains open.
