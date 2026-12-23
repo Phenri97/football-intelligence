@@ -115,7 +115,6 @@ object BrazilCupCareerEngine {
             tieFixtures.forEach { fixture ->
                 val index = fixtures.indexOfFirst { it.tieId == fixture.tieId && it.leg == fixture.leg }
                 if (index >= 0) fixtures[index] = fixture.copy(
-                    played = true,
                     homeGoals = results[fixture.leg - 1].homeGoals,
                     awayGoals = results[fixture.leg - 1].awayGoals,
                     winnerOnPenalties = if (results[fixture.leg - 1].homeGoals == results[fixture.leg - 1].awayGoals &&
