@@ -17,7 +17,7 @@ object LiveMatchTypedEventBridge {
             "live:${team.clubName}:${candidate.opponent}:${candidate.typedSeed}"
         }
         val input = createInput(before, candidate, team, fixtureId)
-        var ledger = candidate.typedLedgerState ?: legacySnapshot(before, input, team)
+        var ledger = candidate.typedLedgerState ?: legacySnapshot(before, input)
         val cursor = if (candidate.typedLedgerState == null) {
             before.events.size
         } else {
@@ -95,8 +95,7 @@ object LiveMatchTypedEventBridge {
 
     private fun legacySnapshot(
         before: LiveMatchState,
-        input: MatchSimulationInput,
-        team: AlphaGameState
+        input: MatchSimulationInput
     ): MatchLedgerState {
         val managedSide = if (before.home) MatchSide.HOME else MatchSide.AWAY
         val opponentSide = if (before.home) MatchSide.AWAY else MatchSide.HOME
@@ -120,9 +119,10 @@ object LiveMatchTypedEventBridge {
                     participant.id !in dismissed && participant.id !in injured
             }
         }.map { it.id }.toSet()
-        val eventWindows = before.events.filter { it.kind == "SUBSTITUTION" }.map { it.minute }.toSet()
-        val fallbackWindows = (0 until (before.substitutionWindowsUsed - eventWindows.size).coerceAtLeast(0))
-            .map { before.lastSubstitutionWindowMinute - it }.filter { it >= 0 }.toSet()
+        val fallbackWindows = (0 until (before.substitutionWindowsUsed - if (before.lastSubstitutionWindowMinute >= 0) 1 else 0).coerceAtLeast(0))
+            .map { Int.MIN_VALUE + it }.toSet()
+        val eventWindows = if (before.lastSubstitutionWindowMinute >= 0)
+            setOf(before.lastSubstitutionWindowMinute) else emptySet()
         return MatchLedgerState(
             homeGoals = if (before.home) before.homeGoals else before.awayGoals,
             awayGoals = if (before.home) before.awayGoals else before.homeGoals,
@@ -177,6 +177,8 @@ object LiveMatchTypedEventBridge {
                 }
             }
         }
+        if (type == MatchEventType.SECOND_YELLOW && participantId != null &&
+            (ledger.yellowCards[participantId] ?: 0) >= 2) return null
         if (type !in setOf(MatchEventType.ABANDONED, MatchEventType.CORNER) && participantId == null) return null
         val relatedId = if (type == MatchEventType.SUBSTITUTION) {
             legacy.assistName?.let { name ->
