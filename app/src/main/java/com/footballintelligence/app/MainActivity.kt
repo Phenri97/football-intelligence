@@ -243,7 +243,8 @@ fun FootballIntelligenceApp() {
     }
     fun divisionLabelFor(team: DatabaseTeam): String {
         val brazilian = if (team.country.equals("BRA", true)) Brazil2027Data.club(team.name) else null
-        if (team.country.equals("BRA", true)) return brazilian?.let { "Série ${it.division}" } ?: "Divisão nacional não vinculada"
+        if (team.country.equals("BRA", true)) return team.nationalDivision.takeIf { it.isNotBlank() }?.let { "Série $it" }
+            ?: brazilian?.let { "Série ${it.division}" } ?: "Divisão nacional não vinculada"
         return team.divisionName.ifBlank { if (team.level > 0) "Nível ${team.level} • simulada" else "Divisão não cadastrada" }
     }
     fun countryLabel(code: String): String = when (code.uppercase()) {
@@ -258,6 +259,11 @@ fun FootballIntelligenceApp() {
                     ?.getDisplayCountry(java.util.Locale("pt", "BR"))
             }.getOrNull()
         }?.uppercase() ?: code.uppercase()
+    }
+    fun databaseClubForRanking(club: ClubOption): BrazilClubRankingRecord? {
+        val team = footballDatabase?.teams?.firstOrNull { canonicalClubKey(it.name) == canonicalClubKey(club.name) }
+        if (team != null && team.rncRank > 0) return BrazilClubRankingRecord(team.name, team.rncRank, team.rncPoints)
+        return Brazil2027Data.ranking(club.name)
     }
     fun databaseTeamFor(club: ClubOption): DatabaseTeam? = footballDatabase?.teams?.firstOrNull {
         canonicalClubKey(it.name) == canonicalClubKey(club.name)
@@ -761,7 +767,7 @@ fun FootballIntelligenceApp() {
                                         val rosterLabel = databaseClub?.let {
                                             if (it.players.size >= 18) "${it.players.size} atletas" else "elenco curto • ${it.players.size} atletas"
                                         } ?: "elenco gerado"
-                                        val ranking = Brazil2027Data.ranking(club.name)
+                                        val ranking = databaseClubForRanking(club)
                                         val rankingLabel = ranking?.let { "RNC #${it.position} • ${it.points} pts" }.orEmpty()
                                         Text(listOf(divisionText, rosterLabel, rankingLabel, "Força ${club.strength}")
                                             .filter { it.isNotBlank() }.joinToString(" • "),
@@ -2187,7 +2193,8 @@ fun FootballIntelligenceApp() {
                                             Text(team.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                             Text("${team.leagueName.ifBlank { countryLabel(team.country) }} • ${divisionLabelFor(team)} • ${squadStatus}",
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
-                                            val ranking = if (team.country.equals("BRA", true)) Brazil2027Data.ranking(team.name) else null
+                                            val ranking = if (team.rncRank > 0) BrazilClubRankingRecord(team.name, team.rncRank, team.rncPoints)
+                                                else if (team.country.equals("BRA", true)) Brazil2027Data.ranking(team.name) else null
                                             val rankingLabel = ranking?.let { "RNC #${it.position} • ${it.points} pts" } ?: "RNC não listado"
                                             Text("${team.players.size} atletas • ${team.players.count { it.starter }} titulares • ${team.players.count { it.worldClass }} elite • reputação ${team.reputation}/5 • $rankingLabel • ${if (team.coach.isBlank()) "técnico pendente" else team.coach}",
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
