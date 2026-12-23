@@ -17,7 +17,7 @@ object LiveMatchTypedEventBridge {
             "live:${team.clubName}:${candidate.opponent}:${candidate.typedSeed}"
         }
         val input = createInput(before, candidate, team, fixtureId)
-        var ledger = candidate.typedLedgerState ?: legacySnapshot(before, input)
+        var ledger = candidate.typedLedgerState ?: legacySnapshot(before, input, team)
         val cursor = if (candidate.typedLedgerState == null) {
             before.events.size
         } else {
@@ -58,6 +58,7 @@ object LiveMatchTypedEventBridge {
             before.participants + before.substitutedOutNames).filter { it.isNotBlank() }.distinct()
         val opponentNames = (before.opponentLineup + current.opponentLineup)
             .filter { it.isNotBlank() }.distinct()
+        val activeManagedNames = before.activeLineup.ifEmpty { team.startingLineup }
         val dismissedManaged = before.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
         val injuredManaged = before.events.filter { it.kind == "INJURY" }.mapNotNull { it.playerName }.toSet()
         val dismissedOpponent = before.opponentDismissedNames.toSet()
@@ -67,7 +68,7 @@ object LiveMatchTypedEventBridge {
                     id = managedId(name),
                     side = managedSide,
                     displayName = name,
-                    starter = name in before.activeLineup && name !in dismissedManaged && name !in injuredManaged
+                    starter = name in activeManagedNames && name !in dismissedManaged && name !in injuredManaged
                 ))
             }
             opponentNames.forEach { name ->
@@ -95,8 +96,10 @@ object LiveMatchTypedEventBridge {
 
     private fun legacySnapshot(
         before: LiveMatchState,
-        input: MatchSimulationInput
+        input: MatchSimulationInput,
+        team: AlphaGameState
     ): MatchLedgerState {
+        val activeManagedNames = before.activeLineup.ifEmpty { team.startingLineup }
         val managedSide = if (before.home) MatchSide.HOME else MatchSide.AWAY
         val opponentSide = if (before.home) MatchSide.AWAY else MatchSide.HOME
         val dismissedManaged = before.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
@@ -113,7 +116,7 @@ object LiveMatchTypedEventBridge {
         val substituted = before.substitutedOutNames.map(::managedId).toSet()
         val active = input.participants.filter { participant ->
             when (participant.side) {
-                managedSide -> participant.displayName in before.activeLineup &&
+                managedSide -> participant.displayName in activeManagedNames &&
                     participant.id !in dismissed && participant.id !in injured
                 opponentSide -> participant.displayName in before.opponentLineup &&
                     participant.id !in dismissed && participant.id !in injured
