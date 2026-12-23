@@ -172,8 +172,8 @@ data class AlphaGameState(
                 val yellows = events.count { it.kind == "YELLOW_HOME" && it.playerName == player.name }
                 val reds = events.count { it.kind == "RED_HOME" && it.playerName == player.name }
                 val injuries = events.count { it.kind == "INJURY" && it.playerName == player.name }
-                val playedMinutes = (minutesPlayed[player.name] ?: 0).coerceIn(1, 90)
-                val fitnessLoss = ((playedMinutes * 8 + 89) / 90).coerceIn(1, 8)
+                val playedMinutes = (minutesPlayed[player.name] ?: 0).coerceIn(1, 120)
+                val fitnessLoss = ((playedMinutes * 8 + 89) / 90).coerceIn(1, 11)
                 val nextAppearances = player.appearances + 1
                 val nextYellowCards = player.yellowCardsSeason + yellows
                 val yellowSuspension = if (nextYellowCards / 5 > player.yellowCardsSeason / 5) 1 else 0
