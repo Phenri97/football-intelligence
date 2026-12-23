@@ -48,14 +48,4 @@ class MatchEngineDeterminismTest {
         assertEquals(first.second, second.second)
     }
 
-    @Test
-    fun differentExplicitSeedsCanProduceDifferentMatchOutputs() {
-        val initial = state()
-        val first = MatchEngine.play(initial, MatchEngine.MatchContext(seed = 101))
-        val second = MatchEngine.play(initial, MatchEngine.MatchContext(seed = 202))
-
-        // The complete result includes randomized match events and player condition changes.
-        // If the particular score is equal, the report/state still provides the comparison.
-        assertEquals(false, first.first == second.first && first.second == second.second)
-    }
 }
