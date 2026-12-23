@@ -316,13 +316,13 @@ fun FootballIntelligenceApp() {
             if (eventKey != lastSeenMatchEventKey) {
                 lastSeenMatchEventKey = eventKey
                 val headline = when (event.kind) {
-                    "GOAL_HOME" -> "GOL DO SEU TIME"
-                    "GOAL_AWAY" -> "GOL DO ADVERSÁRIO"
-                    "RED_HOME" -> "EXPULSÃO NO SEU TIME"
-                    "RED_AWAY" -> "EXPULSÃO DO ADVERSÁRIO"
+                    "GOAL_HOME" -> if (liveMatch?.home == true) "GOL DO SEU TIME" else "GOL DO ADVERSÁRIO"
+                    "GOAL_AWAY" -> if (liveMatch?.home == true) "GOL DO ADVERSÁRIO" else "GOL DO SEU TIME"
+                    "RED_HOME" -> if (liveMatch?.home == true) "EXPULSÃO NO SEU TIME" else "EXPULSÃO DO ADVERSÁRIO"
+                    "RED_AWAY" -> if (liveMatch?.home == true) "EXPULSÃO DO ADVERSÁRIO" else "EXPULSÃO NO SEU TIME"
                     "INJURY" -> "ATENDIMENTO MÉDICO"
                     "SUBSTITUTION" -> "SUBSTITUIÇÃO REALIZADA"
-                    "YELLOW_HOME" -> "CARTÃO AMARELO"
+                    "YELLOW_HOME" -> if (liveMatch?.home == true) "AMARELO PARA SEU TIME" else "AMARELO PARA O ADVERSÁRIO"
                     "PENALTY_SHOOTOUT", "PENALTY_HOME", "PENALTY_AWAY" -> "DECISÃO POR PÊNALTIS"
                     "CHANCE_HOME" -> "CHANCE DE GOL"
                     else -> ""
@@ -834,6 +834,7 @@ fun FootballIntelligenceApp() {
                                         FilterChip(selected = (pendingMatchState ?: state).formation == shape, onClick = {
                                             state = state.copy(formation = shape, activeMatch = liveMatch)
                                             pendingMatchState = (pendingMatchState ?: state).copy(formation = shape)
+                                            matchEventAlert = "AJUSTE TÁTICO • Formação alterada para $shape."
                                         }, label = { Text(shape, fontSize = 10.sp) })
                                     }
                                 }
@@ -843,6 +844,7 @@ fun FootballIntelligenceApp() {
                                         FilterChip(selected = (pendingMatchState ?: state).tacticalApproach == approach, onClick = {
                                             state = state.copy(tacticalApproach = approach, activeMatch = liveMatch)
                                             pendingMatchState = (pendingMatchState ?: state).copy(tacticalApproach = approach)
+                                            matchEventAlert = "AJUSTE TÁTICO • Abordagem alterada para $approach."
                                         }, label = { Text(approach, fontSize = 10.sp) })
                                     }
                                 }
