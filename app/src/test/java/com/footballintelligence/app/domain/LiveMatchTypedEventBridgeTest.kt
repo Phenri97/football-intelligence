@@ -90,6 +90,23 @@ class LiveMatchTypedEventBridgeTest {
     }
 
     @Test
+    fun halftimeSubstitutionKeepsItsIntervalPeriodAfterSecondHalfStarts() {
+        val team = team()
+        val outgoing = team.startingLineup.first()
+        val incoming = team.players.first { it.name !in team.startingLineup }
+        val kickoff = live(team).copy(phase = "HALF_TIME", minute = 47)
+        val initialized = LiveMatchTypedEventBridge.apply(kickoff, kickoff, team)
+        val request = ReactiveMatchEngine.requestSubstitution(initialized, team, outgoing, incoming.name)
+        val advanced = ReactiveMatchEngine.advance(request.first, team)
+        val ledger = advanced.typedLedgerState!!
+
+        assertEquals("SECOND_HALF", advanced.phase)
+        assertEquals(MatchPeriod.HALF_TIME, advanced.typedEvents.first().period)
+        assertEquals(1, ledger.substitutionsUsed)
+        assertTrue(ledger.substitutionWindowMinutes.isEmpty())
+    }
+
+    @Test
     fun secondYellowFromLiveCommentaryDismissesThePlayerInTypedLedger() {
         val team = team()
         val booked = team.startingLineup.first()
