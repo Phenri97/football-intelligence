@@ -483,7 +483,7 @@ fun FootballIntelligenceApp() {
                                                 val startedMatch = ReactiveMatchEngine.start(
                                                     opponent, CareerSeasonEngine.opponentStrength(state, opponent), home,
                                                     seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue,
-                                                    knockout = fixture.competitionId == "cup",
+                                                    knockout = fixture.competitionId == "cup" || fixture.competitionId == BrazilCupCareerEngine.competitionId,
                                                     startingLineup = matchReadyState.startingLineup
                                                 ).copy(participants = matchReadyState.startingLineup)
                                                 pendingMatchState = matchReadyState
@@ -1310,7 +1310,10 @@ fun FootballIntelligenceApp() {
                         item { CardBlock {
                             Text("CAMPEONATOS", color = gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf("league" to "LIGA", "cup" to "COPA").forEach { (id, label) ->
+                                (listOf("league" to "LIGA", "cup" to "COPA") +
+                                    if (state.careerFixtures.any { it.competitionId == BrazilCupCareerEngine.competitionId })
+                                        listOf(BrazilCupCareerEngine.competitionId to "COPA BR") else emptyList()
+                                ).forEach { (id, label) ->
                                     Button(onClick = { state = state.copy(activeCompetitionId = id) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.activeCompetitionId == id) green else surfaceAlt, contentColor = if (state.activeCompetitionId == id) bg else Color.White)) { Text(label) }
                                 }
                             }
@@ -1365,7 +1368,7 @@ fun FootballIntelligenceApp() {
                             }
                         } else {
                             item { Text("CHAVEAMENTO DA COPA", color = green, fontWeight = FontWeight.Bold) }
-                            items(state.careerFixtures.filter { it.competitionId == "cup" }) { fixture ->
+                            items(state.careerFixtures.filter { it.competitionId == state.activeCompetitionId }) { fixture ->
                                 Text("${fixture.round}ª fase • ${fixture.home} ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"} ${fixture.away}" + (fixture.winnerOnPenalties?.let { " • Pênaltis: $it" } ?: ""), color = Color.White, fontSize = 12.sp)
                             }
                         }
