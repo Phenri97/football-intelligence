@@ -54,3 +54,10 @@ This is a first structural review of the Android application, domain rules, live
 ## Validation policy
 
 Changes are deliberately batched to avoid wasting CI time on each individual file. The current code is not yet declared build-verified. A single grouped CI run should validate the domain tests, Android compilation, APK generation, and artifact upload after the audit package is assembled.
+
+## Additional match-state consistency pass
+
+- Career-week progression, weekly training, manager-offer generation/rejection/renewal, board review, season rollover, and facility/youth operations now refuse to mutate career state while a match is active.
+- The manager-career and weekly-system guards have regression tests alongside the transfer and squad-action guards.
+- A substitution-window edge case was corrected: reaching the maximum number of windows no longer permits a fresh stoppage to open an extra window; multiple changes within the already-counted same stoppage remain legal.
+- The live-match event card now shows a short recent-event feed rather than reprinting the previous full match report while play is paused.
