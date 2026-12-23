@@ -74,7 +74,13 @@ object LiveMatchTypedEventBridge {
             before.participants + before.substitutedOutNames).filter { it.isNotBlank() }.distinct()
         val opponentNames = (before.opponentLineup + current.opponentLineup)
             .filter { it.isNotBlank() }.distinct()
-        val activeManagedNames = before.activeLineup.ifEmpty { team.startingLineup }
+        val activeManagedNames = before.activeLineup.ifEmpty {
+            team.startingLineup.ifEmpty {
+                team.players.filter {
+                    it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40
+                }.take(11).map { it.name }
+            }
+        }
         val dismissedManaged = before.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
         val injuredManaged = before.events.filter { it.kind == "INJURY" }.mapNotNull { it.playerName }.toSet()
         val dismissedOpponent = before.opponentDismissedNames.toSet()
