@@ -15,8 +15,8 @@ object CareerSeasonEngine {
     }
 
     val rules = mapOf(
-        "league" to CompetitionRules("Campeonato Brasileiro • Modo carreira", "Formato conforme divisão selecionada", promotionPlaces = 0, relegationPlaces = 2,
-            rulesSummary = "Modo carreira: Série A e B em turno e returno; Série C em turno único; Série D em grupo regional simulado de seis clubes. Ao fim da temporada: A rebaixa dois; B promove quatro e rebaixa quatro; C promove quatro e rebaixa quatro; D promove quatro. Formatos simplificados de carreira, não substituem os regulamentos oficiais. O catálogo de clubes parte da base 2027 e as temporadas seguintes são simulações. Ratings e orçamento são estimativas do motor."),
+        "league" to CompetitionRules("Campeonato Brasileiro • Modo carreira", "Formato conforme divisão selecionada", promotionPlaces = 0, relegationPlaces = 4,
+            rulesSummary = "Modo carreira: Série A e B em turno e returno; Série C em turno único; Série D em grupo regional simulado de seis clubes. Ao fim da temporada: A rebaixa quatro; B promove quatro e rebaixa quatro; C promove quatro e rebaixa quatro; D promove quatro. Formatos simplificados de carreira, não substituem os regulamentos oficiais. O catálogo de clubes parte da base 2027 e as temporadas seguintes são simulações. Ratings e orçamento são estimativas do motor."),
         "cup" to CompetitionRules("Copa da Divisão (simulada)", "Eliminatória • jogo único", promotionPlaces = 0, relegationPlaces = 0,
             rulesSummary = "Copa paralela simulada com clubes da mesma divisão. Não representa a Copa do Brasil oficial, que possui 128 classificados e fases de entrada distintas.")
     )
@@ -205,7 +205,7 @@ object CareerSeasonEngine {
         val position = standings.indexOfFirst { it.team == state.clubName } + 1
         val currentDivision = state.careerDivision.ifBlank { divisionOf(state.clubName) }
         val nextDivision = when (currentDivision) {
-            "A" -> if (position >= 19) "B" else "A"
+            "A" -> if (position >= 17) "B" else "A"
             "B" -> when { position in 1..4 -> "A"; position >= 17 -> "C"; else -> "B" }
             "C" -> when { position in 1..4 -> "B"; position >= 21 -> "D"; else -> "C" }
             else -> if (position in 1..4) "C" else "D"

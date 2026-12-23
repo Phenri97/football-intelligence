@@ -71,7 +71,7 @@ class SeasonLifecycleTest {
     }
 
     @Test
-    fun bottomTwoInSerieAAreRelegatedToSerieB() {
+    fun bottomFourInSerieAAreRelegatedToSerieB() {
         val club = "Relegated FC"
         val state = AlphaGameState.initial().copy(
             clubName = club, careerStarted = true, careerDivision = "A",
