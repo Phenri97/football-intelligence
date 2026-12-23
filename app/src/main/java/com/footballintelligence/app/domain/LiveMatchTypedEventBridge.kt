@@ -126,7 +126,13 @@ object LiveMatchTypedEventBridge {
         input: MatchSimulationInput,
         team: AlphaGameState
     ): MatchLedgerState {
-        val activeManagedNames = before.activeLineup.ifEmpty { team.startingLineup }
+        val activeManagedNames = before.activeLineup.ifEmpty {
+            team.startingLineup.ifEmpty {
+                team.players.filter {
+                    it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40
+                }.take(11).map { it.name }
+            }
+        }
         val managedSide = if (before.home) MatchSide.HOME else MatchSide.AWAY
         val opponentSide = if (before.home) MatchSide.AWAY else MatchSide.HOME
         val dismissedManaged = before.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
