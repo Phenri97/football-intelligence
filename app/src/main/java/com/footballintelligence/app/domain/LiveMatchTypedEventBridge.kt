@@ -78,13 +78,17 @@ object LiveMatchTypedEventBridge {
         val dismissedManaged = before.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
         val injuredManaged = before.events.filter { it.kind == "INJURY" }.mapNotNull { it.playerName }.toSet()
         val dismissedOpponent = before.opponentDismissedNames.toSet()
+        val injuredOpponent = before.events.filter { it.kind == "INJURY_AWAY" }.mapNotNull { it.playerName }.toSet()
         val participants = buildList {
             managedNames.forEach { name ->
                 add(MatchParticipant(
                     id = managedId(name),
                     side = managedSide,
                     displayName = name,
-                    starter = name in activeManagedNames && name !in dismissedManaged && name !in injuredManaged
+                    starter = name in activeManagedNames && name !in dismissedManaged && name !in injuredManaged &&
+                        (team.players.firstOrNull { it.name == name }?.let {
+                            it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40
+                        } ?: true)
                 ))
             }
             opponentNames.forEach { name ->
@@ -92,7 +96,7 @@ object LiveMatchTypedEventBridge {
                     id = opponentId(name),
                     side = opponentSide,
                     displayName = name,
-                    starter = name !in dismissedOpponent
+                    starter = name !in dismissedOpponent && name !in injuredOpponent
                 ))
             }
         }
@@ -132,11 +136,14 @@ object LiveMatchTypedEventBridge {
         val injured = (injuredManaged.map(::managedId) + injuredOpponent.map(::opponentId)).toSet()
         val substituted = before.substitutedOutNames.map(::managedId).toSet()
         val active = input.participants.filter { participant ->
-            when (participant.side) {
-                managedSide -> participant.displayName in activeManagedNames &&
+            when {
+                participant.side == managedSide -> participant.starter &&
+                    participant.displayName in activeManagedNames &&
                     participant.id !in dismissed && participant.id !in injured
-                opponentSide -> participant.displayName in before.opponentLineup &&
+                participant.side == opponentSide -> participant.starter &&
+                    participant.displayName in before.opponentLineup &&
                     participant.id !in dismissed && participant.id !in injured
+                else -> false
             }
         }.map { it.id }.toSet()
         val fallbackWindows = (0 until (before.substitutionWindowsUsed - if (before.lastSubstitutionWindowMinute >= 0) 1 else 0).coerceAtLeast(0))
