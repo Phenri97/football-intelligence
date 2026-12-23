@@ -179,7 +179,10 @@ object ReactiveMatchEngine {
         if (match.pendingSubstitutions.any { it.outgoing == outgoing || it.incoming == incoming }) return match to "Já existe uma solicitação conflitante pendente."
         val interval = isInterval(match.phase)
         val maxWindows = 3 + extra
-        if (!interval && !match.isStoppage && match.substitutionWindowsUsed >= maxWindows) return match to "As três janelas de substituição já foram utilizadas."
+        if (!interval && match.substitutionWindowsUsed >= maxWindows &&
+            (!match.isStoppage || match.lastSubstitutionWindowMinute != match.minute)) {
+            return match to "Todas as janelas de substituição permitidas já foram utilizadas."
+        }
         val normalized = if (match.activeLineup.isEmpty()) match.copy(activeLineup = lineup) else match
         return if (interval || normalized.isStoppage) {
             applySubstitution(normalized, outgoing, incoming, !interval) to "Substituição realizada: " + outgoing + " saiu; " + incoming + " entrou."
