@@ -355,33 +355,56 @@ object ReactiveMatchEngine {
         val (eventInput, eventLedger) = LiveMatchTypedEventBridge.generationContext(activeMatch, team)
         val managedSide = if (activeMatch.home) MatchSide.HOME else MatchSide.AWAY
         val opponentSide = if (activeMatch.home) MatchSide.AWAY else MatchSide.HOME
+        val managedYellowProbability = 0.018
+        val opponentYellowProbability = 0.018
+        val managedRedProbability = 0.0018
+        val opponentRedProbability = 0.0018
+        val injuryProbability = injuryRisk(team).coerceIn(0.0, 0.04)
         val eventProfile = if (activeMatch.home) {
-            MatchEventGenerationProfile(homeGoalProbability = goalChance, awayGoalProbability = opponentChance)
+            MatchEventGenerationProfile(
+                homeGoalProbability = goalChance,
+                awayGoalProbability = opponentChance,
+                homeYellowProbability = managedYellowProbability,
+                awayYellowProbability = opponentYellowProbability,
+                homeRedProbability = managedRedProbability,
+                awayRedProbability = opponentRedProbability,
+                homeInjuryProbability = injuryProbability,
+                awayInjuryProbability = injuryProbability
+            )
         } else {
-            MatchEventGenerationProfile(homeGoalProbability = opponentChance, awayGoalProbability = goalChance)
+            MatchEventGenerationProfile(
+                homeGoalProbability = opponentChance,
+                awayGoalProbability = goalChance,
+                homeYellowProbability = opponentYellowProbability,
+                awayYellowProbability = managedYellowProbability,
+                homeRedProbability = opponentRedProbability,
+                awayRedProbability = managedRedProbability,
+                homeInjuryProbability = injuryProbability,
+                awayInjuryProbability = injuryProbability
+            )
         }
-        val typedGoal = SeededMatchEventGenerator.generate(
-            eventInput, eventLedger, minute,
-            when (activeMatch.phase) {
-                "HALF_TIME" -> MatchPeriod.HALF_TIME
-                "SECOND_HALF" -> MatchPeriod.SECOND_HALF
-                "EXTRA_TIME_BREAK" -> MatchPeriod.EXTRA_TIME_BREAK
-                "EXTRA_TIME_FIRST_HALF" -> MatchPeriod.EXTRA_TIME_FIRST_HALF
-                "EXTRA_TIME_HALF_TIME" -> MatchPeriod.EXTRA_TIME_HALF_TIME
-                "EXTRA_TIME_SECOND_HALF" -> MatchPeriod.EXTRA_TIME_SECOND_HALF
-                else -> MatchPeriod.FIRST_HALF
-            },
-            eventProfile
+        val eventPeriod = when (activeMatch.phase) {
+            "HALF_TIME" -> MatchPeriod.HALF_TIME
+            "SECOND_HALF" -> MatchPeriod.SECOND_HALF
+            "EXTRA_TIME_BREAK" -> MatchPeriod.EXTRA_TIME_BREAK
+            "EXTRA_TIME_FIRST_HALF" -> MatchPeriod.EXTRA_TIME_FIRST_HALF
+            "EXTRA_TIME_HALF_TIME" -> MatchPeriod.EXTRA_TIME_HALF_TIME
+            "EXTRA_TIME_SECOND_HALF" -> MatchPeriod.EXTRA_TIME_SECOND_HALF
+            else -> MatchPeriod.FIRST_HALF
+        }
+        val typedEvent = SeededMatchEventGenerator.generate(
+            eventInput, eventLedger, minute, eventPeriod, eventProfile
         )
-        val generatedScorer = typedGoal?.participantId?.let { id ->
+        val generatedPlayer = typedEvent?.participantId?.let { id ->
             eventInput.participants.firstOrNull { it.id == id }?.displayName
         }
+        val generatedIsManaged = typedEvent?.side == managedSide
         when {
-            typedGoal?.side == managedSide -> {
+            typedEvent?.type == MatchEventType.GOAL && generatedIsManaged -> {
                 clubShots++
                 clubShotsOnTarget++
                 homeGoals++
-                val scorer = generatedScorer ?: attackPool.randomOrNull(random)?.name ?: team.clubName
+                val scorer = generatedPlayer ?: attackPool.randomOrNull(random)?.name ?: team.clubName
                 val assistPool = starters.filter {
                     it.name != scorer && PlayerPositionClassifier.group(it.position) in listOf("MID", "ATT")
                 }
@@ -390,74 +413,75 @@ object ReactiveMatchEngine {
                     else "$clockMinute' GOL! $scorer, ${team.clubName}. Assistência: ${assist.name}."
                 events += LiveMatchEvent(minute, "GOAL_HOME", detail, scorer, assist?.name)
             }
-            typedGoal?.side == opponentSide -> {
+            typedEvent?.type == MatchEventType.GOAL && !generatedIsManaged -> {
                 opponentShots++
                 opponentShotsOnTarget++
                 awayGoals++
-                val scorer = generatedScorer ?: activeMatch.opponent
+                val scorer = generatedPlayer ?: activeMatch.opponent
                 events += LiveMatchEvent(minute, "GOAL_AWAY", "$clockMinute' GOL! ${activeMatch.opponent}.", scorer)
             }
-            random.nextDouble() < 0.0015 -> {
+            typedEvent?.type == MatchEventType.YELLOW_CARD && generatedPlayer != null -> {
+                val id = typedEvent.participantId!!
+                val previousBookings = eventLedger.yellowCards[id] ?: 0
+                val sideKind = if (generatedIsManaged) "HOME" else "AWAY"
+                events += LiveMatchEvent(minute, "YELLOW_$sideKind",
+                    "$clockMinute' Cartão amarelo para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.
+",
+                    generatedPlayer)
+                if (previousBookings >= 1) {
+                    if (generatedIsManaged) homeReds++ else {
+                        awayReds++
+                        opponentDismissed += generatedPlayer
+                    }
+                    events += LiveMatchEvent(minute, "RED_$sideKind",
+                        "$clockMinute' Segundo amarelo e expulsão para $generatedPlayer.", generatedPlayer)
+                } else if (!generatedIsManaged) {
+                    opponentYellow[generatedPlayer] = previousBookings + 1
+                }
+            }
+            typedEvent?.type == MatchEventType.RED_CARD && generatedPlayer != null -> {
+                val sideKind = if (generatedIsManaged) "HOME" else "AWAY"
+                if (generatedIsManaged) homeReds++ else {
+                    awayReds++
+                    opponentDismissed += generatedPlayer
+                }
+                events += LiveMatchEvent(minute, "RED_$sideKind",
+                    "$clockMinute' Expulsão direta para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.
+",
+                    generatedPlayer)
+            }
+            typedEvent?.type == MatchEventType.INJURY && generatedPlayer != null -> {
+                val sideKind = if (generatedIsManaged) "HOME" else "AWAY"
+                events += LiveMatchEvent(minute, if (generatedIsManaged) "INJURY" else "INJURY_AWAY",
+                    "$clockMinute' Atendimento médico para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.
+",
+                    generatedPlayer)
+            }
+            typedEvent == null && random.nextDouble() < 0.0015 -> {
                 clubShots++
                 clubShotsOnTarget++
                 val scored = random.nextDouble() < 0.76
                 if (scored) homeGoals++
                 events += LiveMatchEvent(minute, "PENALTY_HOME", "$clockMinute' PÊNALTI para ${team.clubName}: ${if (scored) "convertido" else "defendido/perdido"}.")
             }
-            random.nextDouble() < 0.0015 -> {
+            typedEvent == null && random.nextDouble() < 0.0015 -> {
                 opponentShots++
                 opponentShotsOnTarget++
                 val scored = random.nextDouble() < 0.76
                 if (scored) awayGoals++
                 events += LiveMatchEvent(minute, "PENALTY_AWAY", "$clockMinute' PÊNALTI para ${activeMatch.opponent}: ${if (scored) "convertido" else "defendido/perdido"}.")
             }
-            random.nextDouble() < 0.0018 -> {
-                homeReds++
-                val offender = starters.randomOrNull(random)
-                events += LiveMatchEvent(minute, "RED_HOME", "$clockMinute' Expulsão para ${offender?.name ?: team.clubName}.", offender?.name)
+        }
+        if (typedEvent?.type != MatchEventType.GOAL) {
+            if (random.nextDouble() < clubShotChance) {
+                clubShots++
+                if (random.nextDouble() < 0.42) clubShotsOnTarget++
             }
-            random.nextDouble() < 0.0018 -> {
-                val offender = activeMatch.opponentLineup.firstOrNull { it !in opponentDismissed }
-                if (offender != null) {
-                    awayReds++
-                    opponentDismissed += offender
-                    events += LiveMatchEvent(minute, "RED_AWAY", "$clockMinute' Expulsão para $offender, ${activeMatch.opponent}.", offender)
-                }
-            }
-            random.nextDouble() < 0.018 -> {
-                val booked = starters.randomOrNull(random)
-                val secondYellow = booked != null && events.any { it.kind == "YELLOW_HOME" && it.playerName == booked.name }
-                if (secondYellow) {
-                    homeReds++
-                    events += LiveMatchEvent(minute, "RED_HOME", "$clockMinute' Segundo amarelo e expulsão para ${booked?.name ?: team.clubName}.", booked?.name)
-                } else {
-                    events += LiveMatchEvent(minute, "YELLOW_HOME", "$clockMinute' Cartão amarelo para ${booked?.name ?: team.clubName}.", booked?.name)
-                }
-            }
-            random.nextDouble() < 0.018 -> {
-                val booked = activeMatch.opponentLineup.filter { it !in opponentDismissed }.randomOrNull(random)
-                if (booked != null) {
-                    val nextYellow = (opponentYellow[booked] ?: 0) + 1
-                    opponentYellow[booked] = nextYellow
-                    events += LiveMatchEvent(minute, "YELLOW_AWAY", "$clockMinute' Cartão amarelo para $booked, ${activeMatch.opponent}.", booked)
-                    if (nextYellow >= 2) {
-                        awayReds++
-                        opponentDismissed += booked
-                        events += LiveMatchEvent(minute, "RED_AWAY", "$clockMinute' Segundo amarelo e expulsão para $booked.", booked)
-                    }
-                }
-            }
-            random.nextDouble() < injuryRisk(team) -> {
-                val injured = starters.randomOrNull(random)
-                events += LiveMatchEvent(minute, "INJURY", "$clockMinute' Atendimento médico para ${injured?.name ?: team.clubName}.", injured?.name)
-            }
-            random.nextDouble() < injuryRisk(team) -> {
-                val injured = activeMatch.opponentLineup.filter { it !in opponentDismissed }.randomOrNull(random)
-                if (injured != null) events += LiveMatchEvent(minute, "INJURY_AWAY",
-                    "$clockMinute' Atendimento médico para $injured, ${activeMatch.opponent}.", injured)
+            if (random.nextDouble() < opponentShotChance) {
+                opponentShots++
+                if (random.nextDouble() < 0.40) opponentShotsOnTarget++
             }
         }
-        if (typedGoal == null) {
             if (random.nextDouble() < clubShotChance) {
                 clubShots++
                 if (random.nextDouble() < 0.42) clubShotsOnTarget++
