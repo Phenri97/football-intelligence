@@ -639,7 +639,7 @@ fun FootballIntelligenceApp() {
                                         Text("COBRAR PRÓXIMA SÉRIE DE PÊNALTIS")
                                     }
                                 }
-                                if (liveMatch?.phase in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME")) {
+                                if (liveMatch?.phase?.let { it in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME") } == true) {
                                     Button(onClick = {
                                         tacticalPause = false
                                         matchRunning = true
