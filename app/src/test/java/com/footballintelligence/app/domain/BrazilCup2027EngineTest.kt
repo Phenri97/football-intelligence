@@ -13,6 +13,53 @@ class BrazilCup2027EngineTest {
         assertEquals(157, BrazilCup2027Engine.totalScheduledMatchCount())
     }
 
+
+    @Test
+    fun phaseOneAndTwoDrawsAvoidSameStateWhenPossible() {
+        val entrants = listOf(
+            BrazilCupEntrant("A", "SP"), BrazilCupEntrant("B", "SP"),
+            BrazilCupEntrant("C", "RJ"), BrazilCupEntrant("D", "RJ")
+        )
+        val pairings = BrazilCup2027Engine.drawAvoidingSameState(entrants, seed = 44)
+
+        assertEquals(2, pairings.size)
+        assertTrue(pairings.all { first ->
+            val firstState = entrants.first { it.club == first.home }.state
+            val secondState = entrants.first { it.club == first.away }.state
+            firstState != secondState
+        })
+    }
+
+    @Test
+    fun phaseThreeDirectEntrantsNeverMeetEachOther() {
+        val direct = (1..8).map { BrazilCupEntrant("Direct $it", "SP", 3) }
+        val winners = (1..40).map { BrazilCupEntrant("Winner $it", "RJ") }
+        val pairings = BrazilCup2027Engine.drawPhaseThree(direct, winners, seed = 12)
+
+        assertEquals(24, pairings.size)
+        assertTrue(pairings.take(8).all { it.home.startsWith("Direct ") })
+        assertTrue(pairings.all { it.home != it.away })
+    }
+
+    @Test
+    fun phaseFiveUsesTopSixteenRncClubsAsSeeds() {
+        val direct = CopaDoBrasil2027.entries.filter { it.entryPhase == 5 }
+            .map { BrazilCupEntrant(it.club, it.state, it.entryPhase) }
+        val winners = listOf(
+            "Botafogo", "Internacional", "Atlético-GO", "Ceará", "Goiás", "CRB",
+            "Chapecoense", "Remo", "Sport", "América-MG", "Cuiabá", "Operário-PR"
+        ).map { BrazilCupEntrant(it, "XX") }
+        val entrants = direct + winners
+        val seeded = BrazilCup2027Engine.phase5SeededClubs(entrants).toSet()
+        val pairings = BrazilCup2027Engine.drawPhaseFive(entrants, seed = 2027)
+
+        assertEquals(16, seeded.size)
+        assertEquals(16, pairings.size)
+        assertTrue(pairings.all { it.home in seeded && it.away !in seeded })
+        assertTrue(seeded.contains("Botafogo"))
+        assertTrue(seeded.contains("Internacional"))
+    }
+
     @Test
     fun firstFourPhasesAndFinalAreSingleMatchTies() {
         listOf(1, 2, 3, 4, 9).forEach {
