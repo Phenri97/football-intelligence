@@ -605,12 +605,11 @@ fun FootballIntelligenceApp() {
                         } }
                         item { SectionHeading("ACESSO RÁPIDO", "Escolha o próximo passo da carreira") }
                         item {
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                QuickAction("Elenco", "Escalação e contratos", Modifier.width(154.dp)) { navigateTo("Elenco") }
-                                QuickAction("Mercado", "Negociar atletas", Modifier.width(154.dp)) { navigateTo("Mercado") }
-                                QuickAction("Tática", "Plano de jogo", Modifier.width(154.dp)) { navigateTo("Tática") }
-                                QuickAction("Imprensa", "Repercussão", Modifier.width(154.dp)) { navigateTo("Imprensa") }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                QuickAction("Elenco", "Escalação e contratos", Modifier.weight(1f), compact = true) { navigateTo("Elenco") }
+                                QuickAction("Mercado", "Negociar atletas", Modifier.weight(1f), compact = true) { navigateTo("Mercado") }
+                                QuickAction("Tática", "Plano de jogo", Modifier.weight(1f), compact = true) { navigateTo("Tática") }
+                                QuickAction("Imprensa", "Repercussão", Modifier.weight(1f), compact = true) { navigateTo("Imprensa") }
                             }
                         }
                     }
@@ -2059,7 +2058,13 @@ private fun DashboardMetric(label: String, value: String, modifier: Modifier = M
     }
 }
 @Composable
-private fun QuickAction(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun QuickAction(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    onClick: () -> Unit
+) {
     val actionIcon = when (title.lowercase()) {
         "meu clube", "clube" -> Icons.Default.Stadium
         "finanças" -> Icons.Default.AccountBalanceWallet
@@ -2078,16 +2083,25 @@ private fun QuickAction(title: String, subtitle: String, modifier: Modifier = Mo
         "tática" -> Icons.Default.SportsSoccer
         else -> Icons.Default.Apps
     }
-    Surface(modifier = modifier.heightIn(min = 54.dp), color = panel, shape = MaterialTheme.shapes.medium,
-        border = androidx.compose.foundation.BorderStroke(1.dp, line), onClick = onClick) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Surface(color = surfaceAlt, shape = MaterialTheme.shapes.small, modifier = Modifier.size(34.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(actionIcon, contentDescription = null, tint = green, modifier = Modifier.size(19.dp)) }
+    Surface(modifier = modifier.heightIn(min = if (compact) 60.dp else 54.dp), color = panel,
+        shape = MaterialTheme.shapes.medium, border = androidx.compose.foundation.BorderStroke(1.dp, line),
+        onClick = onClick) {
+        if (compact) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Icon(actionIcon, contentDescription = null, tint = green, modifier = Modifier.size(21.dp))
+                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
-                Text(subtitle, color = muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1)
+        } else {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(color = surfaceAlt, shape = MaterialTheme.shapes.small, modifier = Modifier.size(34.dp)) {
+                    Box(contentAlignment = Alignment.Center) { Icon(actionIcon, contentDescription = null, tint = green, modifier = Modifier.size(19.dp)) }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                    Text(subtitle, color = muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1)
+                }
             }
         }
     }
