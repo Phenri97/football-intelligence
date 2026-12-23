@@ -43,6 +43,7 @@ data class LiveMatchState(
     val substitutionsUsed: Int = 0,
     val participants: List<String> = emptyList(),
     val opponentLineup: List<String> = emptyList(),
+    val matchRules: CompetitionMatchRules = CompetitionMatchRules(),
     val opponentDismissedNames: List<String> = emptyList(),
     val opponentYellowCards: Map<String, Int> = emptyMap(),
     val abandonmentPending: Boolean = false,
@@ -141,12 +142,14 @@ object ReactiveMatchEngine {
         opponent: String, opponentStrength: Double, home: Boolean, seed: Int = 73421,
         knockout: Boolean = false, startingLineup: List<String> = emptyList(),
         aggregateClubGoals: Int = 0, aggregateOpponentGoals: Int = 0,
-        opponentLineup: List<String> = emptyList()
+        opponentLineup: List<String> = emptyList(),
+        matchRules: CompetitionMatchRules = CompetitionMatchRules()
     ) = LiveMatchState(opponent, opponentStrength, home, seed = seed, knockout = knockout,
         activeLineup = startingLineup,
         opponentLineup = opponentLineup.distinct().take(11).ifEmpty {
             (1..11).map { "$opponent • Atleta $it" }
         },
+        matchRules = matchRules,
         aggregateClubGoals = aggregateClubGoals.coerceAtLeast(0),
         aggregateOpponentGoals = aggregateOpponentGoals.coerceAtLeast(0))
 
@@ -195,12 +198,14 @@ object ReactiveMatchEngine {
         val player = team.players.firstOrNull { it.name == incoming } ?: return match to "Atleta não encontrado."
         if (!player.isEligibleFor(team) || incoming in injured) return match to "O atleta escolhido não está apto."
         val extraTimePhase = match.phase in setOf("EXTRA_TIME_BREAK", "EXTRA_TIME_FIRST_HALF", "EXTRA_TIME_HALF_TIME", "EXTRA_TIME_SECOND_HALF")
-        val extra = if (match.knockout && match.extraTimeAdditionalSubstitution && extraTimePhase) 1 else 0
-        val maxSubs = 5 + extra
+        val extra = if (match.knockout && match.extraTimeAdditionalSubstitution && extraTimePhase)
+            match.matchRules.extraTimeAdditionalSubstitutions else 0
+        val maxSubs = match.matchRules.regulationSubstitutions + extra
         if (match.substitutionsUsed + match.pendingSubstitutions.size >= maxSubs) return match to "Limite de substituições atingido."
         if (match.pendingSubstitutions.any { it.outgoing == outgoing || it.incoming == incoming }) return match to "Já existe uma solicitação conflitante pendente."
         val interval = isInterval(match.phase)
-        val maxWindows = 3 + extra
+        val maxWindows = match.matchRules.regulationSubstitutionWindows +
+            if (extra > 0) match.matchRules.extraTimeAdditionalWindows else 0
         if (!interval && match.substitutionWindowsUsed >= maxWindows &&
             (!match.isStoppage || match.lastSubstitutionWindowMinute != match.minute)) {
             return match to "Todas as janelas de substituição permitidas já foram utilizadas."
@@ -473,7 +478,7 @@ object ReactiveMatchEngine {
             seed = activeMatch.seed + 1, finished = nextPhase == "FINISHED",
             opponentApproach = opponentPlan.approach, opponentPressing = opponentPlan.pressing,
             opponentCoachNote = opponentPlan.reason)
-        val integrity = LiveMatchIntegrityAdapter.evaluate(candidate, team)
+        val integrity = LiveMatchIntegrityAdapter.evaluate(candidate, team, candidate.matchRules)
         if (integrity.requiresAbandonment) {
             val side = integrity.teamsBelowMinimum.first()
             candidate.copy(
