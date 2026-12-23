@@ -209,3 +209,15 @@ Not yet integrated:
 - The new helpers do not yet change the current match UI or save schema.
 
 No full build, CI pass, APK artifact or device QA is claimed in this document.
+
+## Implementation checkpoint — global database and live match integrity
+
+- The career selector now merges the imported v26 club universe with the Brazilian career catalogue and supports name/country search. Imported clubs outside Brazil start a local double round-robin using clubs from the same country and level (or same country when that level is too sparse); the career is labelled as a simulated global division. The Brazilian competition path remains on its Brazilian competition model.
+- Global career setup imports the selected club's roster, stadium capacity and same-country/same-division rivals. Rival clubs hydrate their player squads from the local database after save restoration, rather than serializing the full global player universe into every save.
+- LiveMatchState now snapshots CompetitionMatchRules; substitution counts/windows and minimum-player checks use that snapshot with legacy-safe defaults.
+- LiveMatchIntegrityAdapter evaluates both teams from the actual live lineup, cards, substitutions and injury events. The live engine now records opponent player identities, opponent cautions/second cautions, dismissals and injuries symmetrically. An injured managed player is excluded from play but remains a replaceable slot until a legal substitution.
+- When either team falls below the configured minimum, the match enters ABANDONED, stops, and does not write the partial score to the league table. It is reported as awaiting the competition's administrative decision; the fixture remains unplayed. This deliberately avoids inventing a universal forfeit/replay rule.
+- New live integrity fields and competition rule snapshots are serialized with defaults, preserving older saves.
+- Tests added for imported global league schedules, global career fixture setup, both-team integrity counts, injured-player replacement, competition-specific substitution limits and save round-tripping.
+- The exact reviewed v26 ZIP is still not bundled under app/src/main/assets/: the connector can commit text blobs but cannot transfer the 31.5 MB local binary directly in this workflow. Manual ZIP import and persistent local storage remain functional. Do not claim automatic first-launch installation until that asset is actually packaged.
+- The live and batch simulation engines still have separate event generators. Full shared-generator/reducer unification remains an explicit architectural gate, not silently considered complete.
