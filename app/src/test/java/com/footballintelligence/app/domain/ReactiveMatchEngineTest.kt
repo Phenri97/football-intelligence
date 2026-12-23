@@ -97,6 +97,22 @@ class ReactiveMatchEngineTest {
     }
 
     @Test
+    fun injuredPlayerLeavesActivePlayButCanBeReplacedAtTheNextStoppage() {
+        val squad = team().normalizeLineup()
+        val lineup = squad.startingLineup
+        val injured = lineup.first()
+        val substitute = squad.players.first { it.name !in lineup && it.injuryDays == 0 }
+        val match = ReactiveMatchEngine.start("Rival", 60.0, true, startingLineup = lineup).copy(
+            activeLineup = lineup,
+            events = listOf(LiveMatchEvent(25, "INJURY", "Atendimento", injured))
+        )
+        assertTrue(ReactiveMatchEngine.substitutionEligibleStarters(match, squad).none { it.name == injured })
+        val request = ReactiveMatchEngine.requestSubstitution(match, squad, injured, substitute.name)
+        assertTrue(request.second.contains("solicitada") || request.second.contains("Substituição realizada"))
+        assertTrue(request.first.pendingSubstitutions.any { it.outgoing == injured && it.incoming == substitute.name })
+    }
+
+    @Test
     fun kickoffCreatesAnElevenPlayerOpponentWhenNoImportedSquadExists() {
         val match = ReactiveMatchEngine.start("Rival", 60.0, true)
         assertEquals(11, match.opponentLineup.size)
