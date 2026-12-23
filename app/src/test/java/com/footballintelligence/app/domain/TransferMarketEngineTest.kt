@@ -2,6 +2,7 @@ package com.footballintelligence.app.domain
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,6 +55,21 @@ class TransferMarketEngineTest {
         assertFalse(updated.players.any { it.name == player.name })
         assertFalse(updated.startingLineup.contains(player.name))
         assertEquals((prepared.monthlyWageBill - player.monthlyWage).coerceAtLeast(0), updated.monthlyWageBill)
+    }
+
+    @Test
+    fun careerAdministrationIsBlockedWhileMatchIsActive() {
+        val base = career()
+        val player = base.players.first()
+        val live = base.copy(activeMatch = LiveMatchState("Rival", 60.0, true))
+
+        assertSame(live, live.retirePlayer(player.name).first)
+        assertSame(live, live.sellPlayer(player.name, player.marketValue).first)
+        assertSame(live, live.renewPlayerContract(player.name, player.monthlyWage, 24).first)
+        val listing = live.availableListings().first()
+        assertSame(live, live.makeOffer(listing.id, listing.askingPrice).first)
+        assertSame(live, live.signFreeAgent(live.availableFreeAgents().first().name).first)
+        assertSame(live, live.takePlayerOnLoan(listing.player.name).first)
     }
 
     @Test
