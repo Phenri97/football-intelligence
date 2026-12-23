@@ -1379,6 +1379,7 @@ fun FootballIntelligenceApp() {
                         PlayerStat("ASSIST.", player.careerAssists)
                     }
                     Text("Nota média: ${"%.1f".format(java.util.Locale.US, player.averageMatchRating)} • Temporada: ${player.appearances} jogos", color = gold, fontSize = 11.sp)
+                    Text("Minutos: ${player.minutesPlayedSeason} na temporada • ${player.careerMinutesPlayed} na carreira", color = muted, fontSize = 10.sp)
                     Text("Disciplina: ${player.yellowCardsSeason} amarelos • ${player.redCardsSeason} vermelhos • ${player.suspensionMatches} suspensão(ões)", color = muted, fontSize = 10.sp)
                     if (isYouthPlayer) {
                         Text("ATLETA DA BASE • SEM CONTRATO PROFISSIONAL", color = gold, fontSize = 10.sp)
