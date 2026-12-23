@@ -166,6 +166,10 @@ fun FootballIntelligenceApp() {
     var tacticalPause by remember { mutableStateOf(false) }
     var pauseReason by remember { mutableStateOf("") }
     var substitutionCount by remember { mutableIntStateOf(state.activeMatch?.substitutionsUsed ?: 0) }
+    var selectedOutgoingName by remember { mutableStateOf("") }
+    var selectedIncomingName by remember { mutableStateOf("") }
+    var outgoingMenuOpen by remember { mutableStateOf(false) }
+    var incomingMenuOpen by remember { mutableStateOf(false) }
     var selectedCompetition by remember(state.importedCompetitions) { mutableStateOf(state.importedCompetitions.firstOrNull().orEmpty()) }
     var competitionMenu by remember { mutableStateOf(false) }
     fun startSelectedCareer() {
@@ -206,59 +210,79 @@ fun FootballIntelligenceApp() {
     }
     val sound = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }
     DisposableEffect(Unit) { onDispose { sound.release() } }
+    fun finalizeLiveMatch(advanced: LiveMatchState) {
+        val fixture = CareerSeasonEngine.nextFixture(state)
+        val clubGoals = advanced.homeGoals
+        val opponentGoals = advanced.awayGoals
+        val matchId = fixture?.let {
+            "\${state.seasonYear}:\${it.competitionId}:\${it.round}:\${it.matchDay}:\${it.home}:\${it.away}"
+        } ?: "friendly:\${state.seasonYear}:\${state.careerDay}:\${advanced.opponent}:\${advanced.seed}"
+        val tacticalState = (pendingMatchState ?: state).copy(
+            startingLineup = advanced.activeLineup.ifEmpty { (pendingMatchState ?: state).startingLineup }
+        )
+        var finishedState = state.recordMatchPlayerStats(
+            advanced.participants.ifEmpty { tacticalState.startingLineup },
+            advanced.events, matchId, advanced.playerMinutes
+        ).copy(activeMatch = null, lastMatchReport = buildString {
+            append("APITO FINAL • \${state.clubName} $clubGoals x $opponentGoals \${advanced.opponent}\n")
+            if (advanced.penaltyRoundsTaken > 0) append("PÊNALTIS • \${advanced.penaltyClubScore} x \${advanced.penaltyOpponentScore}\n")
+            append("Formação: \${tacticalState.formation} • \${tacticalState.tacticalApproach} • Pressão \${tacticalState.pressingIntensity}/100\n")
+            append("ESTATÍSTICAS\n")
+            val possessionTotal = advanced.clubPossessionMinutes + advanced.opponentPossessionMinutes
+            val clubPossession = if (possessionTotal > 0) advanced.clubPossessionMinutes * 100 / possessionTotal else 50
+            append("Finalizações: \${advanced.clubShots} x \${advanced.opponentShots} • No alvo: \${advanced.clubShotsOnTarget} x \${advanced.opponentShotsOnTarget}\n")
+            append("Posse: \${clubPossession}% x \${100 - clubPossession}% • Escanteios: \${advanced.clubCorners} x \${advanced.opponentCorners} • Faltas: \${advanced.clubFouls} x \${advanced.opponentFouls}\n")
+            append("EVENTOS\n")
+            append(advanced.events.joinToString("\n") { it.description }.ifBlank { "Partida sem ocorrências relevantes." })
+        })
+        if (fixture != null) {
+            val winner = if (advanced.penaltyRoundsTaken > 0) {
+                if (advanced.penaltyClubScore > advanced.penaltyOpponentScore) state.clubName else advanced.opponent
+            } else null
+            finishedState = CareerSeasonEngine.recordClubResult(finishedState, fixture, state.clubName, clubGoals, opponentGoals, winner)
+        }
+        pendingMatchState = finishedState
+        state = finishedState
+        matchRunning = false
+        tacticalPause = false
+        replaceCurrentRoute("Pós-jogo")
+        notice = "Apito final. Resultado e classificação atualizados."
+    }
     LaunchedEffect(matchRunning, fastMatch) {
-        while (matchRunning && matchMinute < 90) {
+        while (matchRunning) {
             delay(if (fastMatch) 120L else 500L)
             val before = liveMatch ?: break
+            if (before.finished) {
+                finalizeLiveMatch(before)
+                break
+            }
+            if (before.phase == "PENALTIES") break
             val tacticalState = pendingMatchState ?: state
             val advanced = ReactiveMatchEngine.advance(before, tacticalState)
             liveMatch = advanced
-            // Never persist a finished live match as an intermediate state. The final
-            // career result, player stats and activeMatch=null are committed together below.
             if (!advanced.finished) state = state.copy(activeMatch = advanced)
             matchMinute = advanced.minute
             val latestEvent = advanced.events.lastOrNull()?.takeIf { it.minute == advanced.minute }
             val reason = when {
+                advanced.phase == "HALF_TIME" -> "INTERVALO • reorganize a equipe para o segundo tempo."
+                advanced.phase == "EXTRA_TIME_BREAK" -> "FIM DO TEMPO NORMAL • empate no mata-mata. Prepare a prorrogação."
+                advanced.phase == "EXTRA_TIME_HALF_TIME" -> "INTERVALO DA PRORROGAÇÃO • ajuste o time para os 15 minutos finais."
+                advanced.phase == "PENALTIES" -> "DECISÃO POR PÊNALTIS • acompanhe a disputa."
                 latestEvent?.kind == "INJURY" -> "CONTUSÃO: atendimento médico. Avalie uma substituição."
                 latestEvent?.kind == "RED_HOME" -> "EXPULSÃO: sua equipe está com um jogador a menos."
-                advanced.minute == 45 -> "INTERVALO: reorganize a equipe para o segundo tempo."
                 advanced.minute == 63 -> "PARADA TÁTICA: ajuste estratégia e intensidade."
                 advanced.minute == 84 -> "RETA FINAL: administre o resultado."
                 else -> null
             }
-            if (reason != null && !fastMatch) {
+            val mandatoryBreak = advanced.phase in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME", "PENALTIES", "FINISHED")
+            if (reason != null && (!fastMatch || mandatoryBreak)) {
                 pauseReason = reason
                 tacticalPause = true
                 matchRunning = false
             }
             if (advanced.finished) {
-                val fixture = CareerSeasonEngine.nextFixture(state)
-                val clubGoals = advanced.homeGoals
-                val opponentGoals = advanced.awayGoals
-                val matchId = fixture?.let {
-                    "${state.seasonYear}:${it.competitionId}:${it.round}:${it.matchDay}:${it.home}:${it.away}"
-                } ?: "friendly:${state.seasonYear}:${state.careerDay}:${advanced.opponent}:${advanced.seed}"
-                var finishedState = state.recordMatchPlayerStats(
-                    advanced.participants.ifEmpty { tacticalState.startingLineup },
-                    advanced.events, matchId, advanced.playerMinutes
-                ).copy(activeMatch = null, lastMatchReport = buildString {
-                    append("APITO FINAL • ${state.clubName} $clubGoals x $opponentGoals ${advanced.opponent}\n")
-                    append("Formação: ${tacticalState.formation} • ${tacticalState.tacticalApproach} • Pressão ${tacticalState.pressingIntensity}/100\n")
-                    append("ESTATÍSTICAS\n")
-                    val possessionTotal = advanced.clubPossessionMinutes + advanced.opponentPossessionMinutes
-                    val clubPossession = if (possessionTotal > 0) advanced.clubPossessionMinutes * 100 / possessionTotal else 50
-                    append("Finalizações: ${advanced.clubShots} x ${advanced.opponentShots} • No alvo: ${advanced.clubShotsOnTarget} x ${advanced.opponentShotsOnTarget}\n")
-                    append("Posse: ${clubPossession}% x ${100 - clubPossession}% • Escanteios: ${advanced.clubCorners} x ${advanced.opponentCorners} • Faltas: ${advanced.clubFouls} x ${advanced.opponentFouls}\n")
-                    append("EVENTOS\n")
-                    append(advanced.events.joinToString("\n") { it.description }.ifBlank { "Partida sem ocorrências relevantes." })
-                })
-                if (fixture != null) finishedState = CareerSeasonEngine.recordClubResult(
-                    finishedState, fixture, state.clubName, clubGoals, opponentGoals)
-                pendingMatchState = finishedState
-                state = finishedState
-                matchRunning = false
-                replaceCurrentRoute("Pós-jogo")
-                notice = "Apito final. Resultado e classificação atualizados."
+                finalizeLiveMatch(advanced)
+                break
             }
         }
     }
@@ -404,9 +428,12 @@ fun FootballIntelligenceApp() {
                                                 val opponent = if (fixture.home == state.clubName) fixture.away else fixture.home
                                                 val home = fixture.home == state.clubName && !fixture.neutralVenue
                                                 val matchReadyState = state.copy(activeCompetitionId = fixture.competitionId).normalizeLineup()
-                                                val startedMatch = ReactiveMatchEngine.start(opponent, CareerSeasonEngine.opponentStrength(state, opponent), home,
-                                                    seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue)
-                                                    .copy(participants = matchReadyState.startingLineup)
+                                                val startedMatch = ReactiveMatchEngine.start(
+                                                    opponent, CareerSeasonEngine.opponentStrength(state, opponent), home,
+                                                    seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue,
+                                                    knockout = fixture.competitionId == "cup",
+                                                    startingLineup = matchReadyState.startingLineup
+                                                ).copy(participants = matchReadyState.startingLineup)
                                                 pendingMatchState = matchReadyState
                                                 liveMatch = startedMatch
                                                 state = matchReadyState.copy(activeMatch = startedMatch)
