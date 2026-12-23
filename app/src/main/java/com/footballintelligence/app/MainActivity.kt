@@ -245,11 +245,11 @@ fun FootballIntelligenceApp() {
         "BRA" -> "BRASIL"; "ENG" -> "INGLATERRA"; "ESP" -> "ESPANHA"; "ITA" -> "ITÁLIA"
         "GER" -> "ALEMANHA"; "FRA" -> "FRANÇA"; "POR" -> "PORTUGAL"; "NED" -> "PAÍSES BAIXOS"
         "ARG" -> "ARGENTINA"; "USA" -> "ESTADOS UNIDOS"; "MEX" -> "MÉXICO"
-        "ENG" -> "INGLATERRA"; "SCO" -> "ESCÓCIA"; "WAL" -> "PAÍS DE GALES"; "NIR" -> "IRLANDA DO NORTE"
+        "SCO" -> "ESCÓCIA"; "WAL" -> "PAÍS DE GALES"; "NIR" -> "IRLANDA DO NORTE"
         else -> java.util.Locale.getISOCountries().firstNotNullOfOrNull { iso ->
             runCatching {
                 val locale = java.util.Locale("", iso)
-                locale.takeIf { it.isO3Country.equals(code, true) }
+                locale.takeIf { it.getISO3Country().equals(code, true) }
                     ?.getDisplayCountry(java.util.Locale("pt", "BR"))
             }.getOrNull()
         }?.uppercase() ?: code.uppercase()
