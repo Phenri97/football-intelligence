@@ -260,15 +260,20 @@ fun FootballIntelligenceApp() {
                     canonicalClubKey(it.name) != canonicalClubKey(selected.name)
             }.sortedWith(compareByDescending<DatabaseTeam> { it.reputation }.thenBy { it.name })
         }.orEmpty()
-        val importedRivals = (sameCompetitionTeams + allImportedTeams
-            .filterNot { canonicalClubKey(it.name) == canonicalClubKey(selectedClub.name) }
+        val prioritizedSameCountry = sameCompetitionTeams.take(79)
+        val prioritizedKeys = prioritizedSameCountry.map { canonicalClubKey(it.name) }.toSet()
+        val otherRivals = allImportedTeams
+            .filterNot {
+                canonicalClubKey(it.name) == canonicalClubKey(selectedClub.name) ||
+                    canonicalClubKey(it.name) in prioritizedKeys
+            }
             .groupBy { it.country }
             .flatMap { (country, teams) ->
                 teams.sortedWith(compareByDescending<DatabaseTeam> { it.reputation }.thenBy { it.name })
                     .take(if (country.equals("BRA", true)) 8 else 2)
-            })
+            }
+        val importedRivals = (prioritizedSameCountry + otherRivals)
             .distinctBy { canonicalClubKey(it.name) }
-            .sortedWith(compareByDescending<DatabaseTeam> { it.reputation }.thenBy { it.name })
             .take(80)
             .map { team ->
                 val strength = (42 + team.reputation * 7 + (26 - team.level).coerceIn(1, 25) / 4)
