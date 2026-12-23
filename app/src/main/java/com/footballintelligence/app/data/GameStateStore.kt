@@ -107,7 +107,24 @@ object GameStateStore {
             put("opponent", current.opponent); put("opponentStrength", current.opponentStrength); put("home", current.home)
             put("minute", current.minute); put("homeGoals", current.homeGoals); put("awayGoals", current.awayGoals)
             put("homeRedCards", current.homeRedCards); put("awayRedCards", current.awayRedCards)
-            put("seed", current.seed); put("finished", current.finished); put("substitutionsUsed", current.substitutionsUsed); put("participants", JSONArray().apply { current.participants.forEach { put(it) } }); put("clubShots", current.clubShots); put("opponentShots", current.opponentShots); put("clubShotsOnTarget", current.clubShotsOnTarget); put("opponentShotsOnTarget", current.opponentShotsOnTarget); put("clubPossessionMinutes", current.clubPossessionMinutes); put("opponentPossessionMinutes", current.opponentPossessionMinutes); put("clubCorners", current.clubCorners); put("opponentCorners", current.opponentCorners); put("clubFouls", current.clubFouls); put("opponentFouls", current.opponentFouls); put("playerMinutes", JSONObject().apply { current.playerMinutes.forEach { (name, minutes) -> put(name, minutes) } })
+            put("seed", current.seed); put("finished", current.finished); put("phase", current.phase)
+            put("periodMinute", current.periodMinute); put("knockout", current.knockout)
+            put("extraTimeAdditionalSubstitution", current.extraTimeAdditionalSubstitution)
+            put("activeLineup", JSONArray(current.activeLineup)); put("substitutedOutNames", JSONArray(current.substitutedOutNames))
+            put("isStoppage", current.isStoppage); put("substitutionWindowsUsed", current.substitutionWindowsUsed)
+            put("lastSubstitutionWindowMinute", current.lastSubstitutionWindowMinute)
+            put("penaltyClubScore", current.penaltyClubScore); put("penaltyOpponentScore", current.penaltyOpponentScore)
+            put("penaltyRoundsTaken", current.penaltyRoundsTaken); put("penaltyHistory", JSONArray(current.penaltyHistory))
+            put("pendingSubstitutions", JSONArray().apply { current.pendingSubstitutions.forEach { request ->
+                put(JSONObject().apply { put("outgoing", request.outgoing); put("incoming", request.incoming) })
+            } })
+            put("substitutionsUsed", current.substitutionsUsed); put("participants", JSONArray().apply { current.participants.forEach { put(it) } })
+            put("clubShots", current.clubShots); put("opponentShots", current.opponentShots)
+            put("clubShotsOnTarget", current.clubShotsOnTarget); put("opponentShotsOnTarget", current.opponentShotsOnTarget)
+            put("clubPossessionMinutes", current.clubPossessionMinutes); put("opponentPossessionMinutes", current.opponentPossessionMinutes)
+            put("clubCorners", current.clubCorners); put("opponentCorners", current.opponentCorners)
+            put("clubFouls", current.clubFouls); put("opponentFouls", current.opponentFouls)
+            put("playerMinutes", JSONObject().apply { current.playerMinutes.forEach { (name, minutes) -> put(name, minutes) } })
             put("aggregateClubGoals", current.aggregateClubGoals); put("aggregateOpponentGoals", current.aggregateOpponentGoals)
             put("events", JSONArray().apply { current.events.forEach { event ->
                 put(JSONObject().apply {
@@ -124,7 +141,7 @@ object GameStateStore {
             val keys = value.keys()
             while (keys.hasNext()) {
                 val name = keys.next()
-                val minutes = value.optInt(name, 0).coerceIn(0, 90)
+                val minutes = value.optInt(name, 0).coerceIn(0, 120)
                 if (minutes > 0) put(name, minutes)
             }
         }
@@ -142,11 +159,20 @@ object GameStateStore {
                 ))
             }
         }
+        val pendingSubstitutions = buildList {
+            val requests = saved.optJSONArray("pendingSubstitutions")
+            if (requests != null) for (index in 0 until requests.length()) {
+                val request = requests.optJSONObject(index) ?: continue
+                val outgoing = request.optString("outgoing")
+                val incoming = request.optString("incoming")
+                if (outgoing.isNotBlank() && incoming.isNotBlank()) add(MatchSubstitutionRequest(outgoing, incoming))
+            }
+        }
         LiveMatchState(
             opponent = saved.optString("opponent"),
             opponentStrength = saved.optDouble("opponentStrength", 50.0),
             home = saved.optBoolean("home"),
-            minute = saved.optInt("minute").coerceIn(0, 90),
+            minute = saved.optInt("minute").coerceIn(0, 120),
             homeGoals = saved.optInt("homeGoals").coerceAtLeast(0),
             awayGoals = saved.optInt("awayGoals").coerceAtLeast(0),
             homeRedCards = saved.optInt("homeRedCards").coerceAtLeast(0),
@@ -154,6 +180,20 @@ object GameStateStore {
             events = events,
             seed = saved.optInt("seed", 73421),
             finished = saved.optBoolean("finished"),
+            phase = saved.optString("phase", "FIRST_HALF"),
+            periodMinute = saved.optInt("periodMinute", 0).coerceAtLeast(0),
+            knockout = saved.optBoolean("knockout", false),
+            extraTimeAdditionalSubstitution = saved.optBoolean("extraTimeAdditionalSubstitution", true),
+            activeLineup = readStrings(saved.optJSONArray("activeLineup")),
+            substitutedOutNames = readStrings(saved.optJSONArray("substitutedOutNames")),
+            isStoppage = saved.optBoolean("isStoppage", false),
+            pendingSubstitutions = pendingSubstitutions,
+            substitutionWindowsUsed = saved.optInt("substitutionWindowsUsed", 0).coerceAtLeast(0),
+            lastSubstitutionWindowMinute = saved.optInt("lastSubstitutionWindowMinute", -1),
+            penaltyClubScore = saved.optInt("penaltyClubScore", 0).coerceAtLeast(0),
+            penaltyOpponentScore = saved.optInt("penaltyOpponentScore", 0).coerceAtLeast(0),
+            penaltyRoundsTaken = saved.optInt("penaltyRoundsTaken", 0).coerceAtLeast(0),
+            penaltyHistory = readStrings(saved.optJSONArray("penaltyHistory")),
             substitutionsUsed = saved.optInt("substitutionsUsed", 0).coerceIn(0, 5),
             participants = readStrings(saved.optJSONArray("participants")),
             clubShots = saved.optInt("clubShots", 0), opponentShots = saved.optInt("opponentShots", 0),
