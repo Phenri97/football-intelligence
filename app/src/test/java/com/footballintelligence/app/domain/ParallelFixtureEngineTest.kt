@@ -45,6 +45,8 @@ class ParallelFixtureEngineTest {
         assertTrue(events.any { it.type == MatchEventType.PENALTY_SCORED || it.type == MatchEventType.PENALTY_MISSED })
         assertTrue(events.any { it.type == MatchEventType.CORNER })
         assertTrue(events.any { it.type == MatchEventType.FOUL })
+        assertTrue(events.any { it.type == MatchEventType.SHOT })
+        assertTrue(events.any { it.type == MatchEventType.SHOT_ON_TARGET })
         outcomes.forEach { match ->
             val ledger = match.ledgerState!!
             assertEquals(match.homeGoals, ledger.homeGoals)

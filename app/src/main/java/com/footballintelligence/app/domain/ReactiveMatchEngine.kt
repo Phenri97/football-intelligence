@@ -375,7 +375,11 @@ object ReactiveMatchEngine {
                 homeCornerProbability = 0.035,
                 awayCornerProbability = 0.035,
                 homeFoulProbability = 0.105,
-                awayFoulProbability = 0.11
+                awayFoulProbability = 0.11,
+                homeShotProbability = clubShotChance,
+                awayShotProbability = opponentShotChance,
+                homeShotOnTargetProbability = 0.42,
+                awayShotOnTargetProbability = 0.40
             )
         } else {
             MatchEventGenerationProfile(
@@ -392,7 +396,11 @@ object ReactiveMatchEngine {
                 homeCornerProbability = 0.035,
                 awayCornerProbability = 0.035,
                 homeFoulProbability = 0.11,
-                awayFoulProbability = 0.105
+                awayFoulProbability = 0.105,
+                homeShotProbability = opponentShotChance,
+                awayShotProbability = clubShotChance,
+                homeShotOnTargetProbability = 0.40,
+                awayShotOnTargetProbability = 0.42
             )
         }
         val eventPeriod = when (activeMatch.phase) {
@@ -459,6 +467,25 @@ object ReactiveMatchEngine {
                     "$clockMinute' Expulsão direta para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.",
                     generatedPlayer)
             }
+            typedEvent?.type in setOf(MatchEventType.SHOT, MatchEventType.SHOT_ON_TARGET) && generatedPlayer != null -> {
+                val onTarget = typedEvent?.type == MatchEventType.SHOT_ON_TARGET
+                val kind = when {
+                    generatedIsManaged && onTarget -> "SHOT_ON_TARGET_HOME"
+                    generatedIsManaged -> "SHOT_HOME"
+                    onTarget -> "SHOT_ON_TARGET_AWAY"
+                    else -> "SHOT_AWAY"
+                }
+                if (generatedIsManaged) {
+                    clubShots++
+                    if (onTarget) clubShotsOnTarget++
+                } else {
+                    opponentShots++
+                    if (onTarget) opponentShotsOnTarget++
+                }
+                events += LiveMatchEvent(minute, kind,
+                    "$clockMinute' ${if (onTarget) "Finalização no alvo" else "Finalização para fora"} de $generatedPlayer.",
+                    generatedPlayer)
+            }
             typedEvent?.type == MatchEventType.INJURY && generatedPlayer != null -> {
                 events += LiveMatchEvent(minute, if (generatedIsManaged) "INJURY" else "INJURY_AWAY",
                     "$clockMinute' Atendimento médico para $generatedPlayer${if (generatedIsManaged) "" else ", ${activeMatch.opponent}"}.",
@@ -490,18 +517,6 @@ object ReactiveMatchEngine {
                 events += LiveMatchEvent(minute,
                     if (generatedIsManaged) "FOUL_HOME" else "FOUL_AWAY",
                     if (generatedIsManaged) "$clockMinute' Falta cometida pelo seu time." else "$clockMinute' Falta cometida por ${activeMatch.opponent}.")
-            }
-        }
-        if (typedEvent?.type !in setOf(
-                MatchEventType.GOAL, MatchEventType.PENALTY_SCORED, MatchEventType.PENALTY_MISSED
-            )) {
-            if (random.nextDouble() < clubShotChance) {
-                clubShots++
-                if (random.nextDouble() < 0.42) clubShotsOnTarget++
-            }
-            if (random.nextDouble() < opponentShotChance) {
-                opponentShots++
-                if (random.nextDouble() < 0.40) opponentShotsOnTarget++
             }
         }
         val activeNames = starters.map { it.name }

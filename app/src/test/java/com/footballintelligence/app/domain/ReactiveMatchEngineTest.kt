@@ -79,6 +79,8 @@ class ReactiveMatchEngineTest {
         assertTrue(events.any { it.type == MatchEventType.PENALTY_SCORED || it.type == MatchEventType.PENALTY_MISSED })
         assertTrue(events.any { it.type == MatchEventType.CORNER })
         assertTrue(events.any { it.type == MatchEventType.FOUL })
+        assertTrue(events.any { it.type == MatchEventType.SHOT })
+        assertTrue(events.any { it.type == MatchEventType.SHOT_ON_TARGET })
         matches.forEach { match ->
             val ledger = match.typedLedgerState!!
             assertEquals(match.events.size, match.typedEventCursor)

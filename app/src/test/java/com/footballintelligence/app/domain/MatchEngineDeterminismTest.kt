@@ -51,6 +51,8 @@ class MatchEngineDeterminismTest {
             assertTrue(report.contains("Amarelos:"))
             assertTrue(report.contains("Vermelhos:"))
             assertTrue(report.contains("Escanteios:"))
+            assertTrue(report.contains("Finalizações:"))
+            assertTrue(report.contains("No alvo:"))
         }
     }
 

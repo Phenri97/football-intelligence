@@ -91,7 +91,11 @@ object MatchEngine {
                 homeCornerProbability = 0.035,
                 awayCornerProbability = 0.035,
                 homeFoulProbability = (0.08 + context.refereeStrictness.coerceIn(0.0, 1.0) * 0.04),
-                awayFoulProbability = (0.08 + context.refereeStrictness.coerceIn(0.0, 1.0) * 0.04)
+                awayFoulProbability = (0.08 + context.refereeStrictness.coerceIn(0.0, 1.0) * 0.04),
+                homeShotProbability = 0.085,
+                awayShotProbability = 0.085,
+                homeShotOnTargetProbability = 0.42,
+                awayShotOnTargetProbability = 0.40
             )
         } else {
             MatchEventGenerationProfile(
@@ -108,7 +112,11 @@ object MatchEngine {
                 homeCornerProbability = 0.035,
                 awayCornerProbability = 0.035,
                 homeFoulProbability = (0.08 + context.refereeStrictness.coerceIn(0.0, 1.0) * 0.04),
-                awayFoulProbability = (0.08 + context.refereeStrictness.coerceIn(0.0, 1.0) * 0.04)
+                awayFoulProbability = (0.08 + context.refereeStrictness.coerceIn(0.0, 1.0) * 0.04),
+                homeShotProbability = 0.085,
+                awayShotProbability = 0.085,
+                homeShotOnTargetProbability = 0.42,
+                awayShotOnTargetProbability = 0.40
             )
         }
         var eventLedger = MatchLedgerState.initial(eventInput)

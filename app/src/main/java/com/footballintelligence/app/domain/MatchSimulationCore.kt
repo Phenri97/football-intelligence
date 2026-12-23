@@ -14,7 +14,7 @@ enum class MatchPeriod {
 enum class MatchEventType {
     GOAL, YELLOW_CARD, SECOND_YELLOW, RED_CARD, INJURY,
     SUBSTITUTION, PENALTY_AWARDED, PENALTY_SCORED, PENALTY_MISSED,
-    CORNER, SHOT, FOUL, PERIOD_STARTED, PERIOD_ENDED, ABANDONED
+    CORNER, SHOT, SHOT_ON_TARGET, FOUL, PERIOD_STARTED, PERIOD_ENDED, ABANDONED
 }
 
 /** Match-scoped identity; names are display data and must never be used as identity. */
@@ -135,7 +135,7 @@ object MatchEventReducer {
         }
         val requiresActiveParticipant = event.type in setOf(
             MatchEventType.GOAL, MatchEventType.YELLOW_CARD, MatchEventType.SECOND_YELLOW,
-            MatchEventType.RED_CARD, MatchEventType.INJURY, MatchEventType.SHOT,
+            MatchEventType.RED_CARD, MatchEventType.INJURY, MatchEventType.SHOT, MatchEventType.SHOT_ON_TARGET,
             MatchEventType.PENALTY_SCORED, MatchEventType.PENALTY_MISSED
         )
         if (requiresActiveParticipant && participant != null && participant.id !in state.activeParticipantIds) {

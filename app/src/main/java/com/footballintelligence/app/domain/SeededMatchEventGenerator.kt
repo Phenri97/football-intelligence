@@ -24,6 +24,8 @@ data class MatchEventGenerationProfile(
     val awayCornerProbability: Double = 0.0,
     val homeShotProbability: Double = 0.0,
     val awayShotProbability: Double = 0.0,
+    val homeShotOnTargetProbability: Double = 0.42,
+    val awayShotOnTargetProbability: Double = 0.40,
     val homeFoulProbability: Double = 0.0,
     val awayFoulProbability: Double = 0.0
 ) {
@@ -40,6 +42,10 @@ data class MatchEventGenerationProfile(
         )
         require(probabilities.all { it.isFinite() && it in 0.0..1.0 }) {
             "Event probabilities must be finite values between zero and one"
+        }
+        require(homeShotOnTargetProbability.isFinite() && homeShotOnTargetProbability in 0.0..1.0 &&
+            awayShotOnTargetProbability.isFinite() && awayShotOnTargetProbability in 0.0..1.0) {
+            "Shot on-target probabilities must be between zero and one"
         }
         require(penaltyConversionProbability.isFinite() && penaltyConversionProbability in 0.0..1.0) {
             "Penalty conversion probability must be between zero and one"
@@ -89,8 +95,14 @@ object SeededMatchEventGenerator {
                 profile.awayPenaltyProbability * (1.0 - profile.penaltyConversionProbability), true),
             Candidate(MatchEventType.CORNER, MatchSide.HOME, profile.homeCornerProbability, false),
             Candidate(MatchEventType.CORNER, MatchSide.AWAY, profile.awayCornerProbability, false),
-            Candidate(MatchEventType.SHOT, MatchSide.HOME, profile.homeShotProbability, false),
-            Candidate(MatchEventType.SHOT, MatchSide.AWAY, profile.awayShotProbability, false),
+            Candidate(MatchEventType.SHOT, MatchSide.HOME,
+                profile.homeShotProbability * (1.0 - profile.homeShotOnTargetProbability), true),
+            Candidate(MatchEventType.SHOT_ON_TARGET, MatchSide.HOME,
+                profile.homeShotProbability * profile.homeShotOnTargetProbability, true),
+            Candidate(MatchEventType.SHOT, MatchSide.AWAY,
+                profile.awayShotProbability * (1.0 - profile.awayShotOnTargetProbability), true),
+            Candidate(MatchEventType.SHOT_ON_TARGET, MatchSide.AWAY,
+                profile.awayShotProbability * profile.awayShotOnTargetProbability, true),
             Candidate(MatchEventType.FOUL, MatchSide.HOME, profile.homeFoulProbability, false),
             Candidate(MatchEventType.FOUL, MatchSide.AWAY, profile.awayFoulProbability, false)
         ).filter { it.probability > 0.0 }

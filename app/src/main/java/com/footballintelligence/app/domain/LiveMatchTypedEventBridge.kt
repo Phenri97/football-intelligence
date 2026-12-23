@@ -193,6 +193,8 @@ object LiveMatchTypedEventBridge {
             "INJURY", "INJURY_AWAY" -> MatchEventType.INJURY
             "CORNER_HOME", "CORNER_AWAY" -> MatchEventType.CORNER
             "FOUL_HOME", "FOUL_AWAY" -> MatchEventType.FOUL
+            "SHOT_HOME", "SHOT_AWAY" -> MatchEventType.SHOT
+            "SHOT_ON_TARGET_HOME", "SHOT_ON_TARGET_AWAY" -> MatchEventType.SHOT_ON_TARGET
             "PENALTY_HOME", "PENALTY_AWAY" -> if (legacy.description.contains("convertido", true))
                 MatchEventType.PENALTY_SCORED else MatchEventType.PENALTY_MISSED
             "SUBSTITUTION" -> MatchEventType.SUBSTITUTION
@@ -200,8 +202,8 @@ object LiveMatchTypedEventBridge {
             else -> return null
         }
         val side = when (legacy.kind) {
-            "GOAL_HOME", "YELLOW_HOME", "RED_HOME", "INJURY", "CORNER_HOME", "FOUL_HOME", "PENALTY_HOME", "SUBSTITUTION" -> managedSide
-            "GOAL_AWAY", "YELLOW_AWAY", "RED_AWAY", "INJURY_AWAY", "CORNER_AWAY", "FOUL_AWAY", "PENALTY_AWAY" -> opponentSide
+            "GOAL_HOME", "YELLOW_HOME", "RED_HOME", "INJURY", "CORNER_HOME", "FOUL_HOME", "SHOT_HOME", "SHOT_ON_TARGET_HOME", "PENALTY_HOME", "SUBSTITUTION" -> managedSide
+            "GOAL_AWAY", "YELLOW_AWAY", "RED_AWAY", "INJURY_AWAY", "CORNER_AWAY", "FOUL_AWAY", "SHOT_AWAY", "SHOT_ON_TARGET_AWAY", "PENALTY_AWAY" -> opponentSide
             else -> null
         }
         val participantId = when (type) {
