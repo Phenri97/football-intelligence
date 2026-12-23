@@ -28,25 +28,43 @@ internal object FiDesign {
     val warning = Color(0xFFFFC66D)
     val danger = Color(0xFFFF927F)
 
-    val colorScheme: ColorScheme = darkColorScheme(
-        primary = primary,
-        onPrimary = Color(0xFF082012),
-        primaryContainer = primaryContainer,
-        onPrimaryContainer = Color(0xFFD7FBE2),
-        secondary = accent,
-        onSecondary = Color(0xFF352400),
-        tertiary = Color(0xFF9BC7FF),
-        background = background,
-        onBackground = Color(0xFFF3F7F3),
-        surface = surface,
-        onSurface = Color(0xFFF3F7F3),
-        surfaceVariant = surfaceElevated,
-        onSurfaceVariant = textSecondary,
-        outline = outline,
-        outlineVariant = Color(0xFF2B4033),
-        error = danger,
-        onError = Color(0xFF3B0802)
+    private fun mix(base: Color, tint: Color, amount: Float): Color = Color(
+        red = base.red * (1f - amount) + tint.red * amount,
+        green = base.green * (1f - amount) + tint.green * amount,
+        blue = base.blue * (1f - amount) + tint.blue * amount,
+        alpha = 1f
     )
+
+    private fun luminance(color: Color): Float =
+        color.red * 0.2126f + color.green * 0.7152f + color.blue * 0.0722f
+
+    fun colorSchemeFor(clubPrimary: Color, clubSecondary: Color): ColorScheme {
+        val primary = clubPrimary
+        val onPrimary = if (luminance(primary) > 0.48f) Color(0xFF101510) else Color.White
+        val background = mix(Color(0xFF0B1118), primary, 0.13f)
+        val surface = mix(Color(0xFF121A22), primary, 0.18f)
+        val surfaceElevated = mix(Color(0xFF1B2630), primary, 0.22f)
+        val primaryContainer = mix(Color(0xFF17251D), primary, 0.52f)
+        return darkColorScheme(
+            primary = primary,
+            onPrimary = onPrimary,
+            primaryContainer = primaryContainer,
+            onPrimaryContainer = Color(0xFFF3F7F3),
+            secondary = clubSecondary,
+            onSecondary = if (luminance(clubSecondary) > 0.48f) Color(0xFF101510) else Color.White,
+            tertiary = Color(0xFF9BC7FF),
+            background = background,
+            onBackground = Color(0xFFF3F7F3),
+            surface = surface,
+            onSurface = Color(0xFFF3F7F3),
+            surfaceVariant = surfaceElevated,
+            onSurfaceVariant = mix(textSecondary, Color.White, 0.12f),
+            outline = mix(outline, primary, 0.28f),
+            outlineVariant = mix(Color(0xFF2B4033), primary, 0.22f),
+            error = danger,
+            onError = Color(0xFF3B0802)
+        )
+    }
 
     val shapes = Shapes(
         extraSmall = RoundedCornerShape(8.dp),
