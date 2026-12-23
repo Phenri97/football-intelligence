@@ -16,7 +16,7 @@ data class CompetitionCatalogEntry(
 
 data class BrazilClubRankingRecord(val club: String, val position: Int, val points: Int)
 
-/** Official CBF RNC 2027 extract. Points are a five-season performance index, not player strength. */
+/** Selected official CBF RNC 2027 records for the local club catalogue. Points are a five-season performance index, not player strength. */
 
 /**
  * Catalogo de clubes brasileiros 2027.
