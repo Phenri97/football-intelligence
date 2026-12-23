@@ -1668,7 +1668,7 @@ fun FootballIntelligenceApp() {
                                 Text("Sua próxima partida é da ${CareerSeasonEngine.rules[nextClubFixture.competitionId]?.name ?: nextClubFixture.competitionId}. Selecione essa competição para continuar.", color = gold, fontSize = 11.sp)
                             }
                             val rules = if (globalCareer) CompetitionRules(
-                                "Liga nacional simulada • ${state.clubName.substringBefore(" ")}",
+                                "Liga nacional simulada • ${state.careerDivision.removePrefix("GLOBAL-").removeSuffix("-SIMULATED")}",
                                 "Turno e returno • até 20 clubes importados",
                                 relegationPlaces = 0,
                                 rulesSummary = "Competição de carreira simulada a partir dos clubes e elencos da base comunitária v26. A base não fornece associação confiável de cada clube a uma divisão nacional; por isso os participantes são selecionados por reputação, sem alegar que esta seja uma tabela oficial."
