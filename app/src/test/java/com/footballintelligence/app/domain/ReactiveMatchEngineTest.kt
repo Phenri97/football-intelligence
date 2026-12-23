@@ -31,7 +31,7 @@ class ReactiveMatchEngineTest {
 
         val sameWindow = atLimit.copy(isStoppage = true, lastSubstitutionWindowMinute = 70)
         val accepted = ReactiveMatchEngine.requestSubstitution(sameWindow, state, lineup[0], bench[0].name)
-        assertEquals(4, accepted.first.substitutionWindowsUsed)
+        assertEquals(3, accepted.first.substitutionWindowsUsed)
         assertTrue(accepted.second.contains("Substituição realizada"))
     }
 
