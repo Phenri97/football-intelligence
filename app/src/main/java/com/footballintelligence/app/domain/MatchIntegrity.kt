@@ -181,3 +181,41 @@ object PenaltyShootoutOrder {
         return managed.take(target) to opponent.take(target)
     }
 }
+
+
+/** Legal lifecycle transitions. A replay is a new fixture; it must not rewind this match. */
+object MatchPhaseTransitions {
+    private val transitions: Map<MatchPhase, Set<MatchPhase>> = mapOf(
+        MatchPhase.SCHEDULED to setOf(MatchPhase.TEAM_SELECTION, MatchPhase.ABANDONED),
+        MatchPhase.TEAM_SELECTION to setOf(MatchPhase.PRE_MATCH, MatchPhase.ABANDONED),
+        MatchPhase.PRE_MATCH to setOf(MatchPhase.FIRST_HALF, MatchPhase.ABANDONED),
+        MatchPhase.FIRST_HALF to setOf(MatchPhase.HALF_TIME, MatchPhase.ABANDONED),
+        MatchPhase.HALF_TIME to setOf(MatchPhase.SECOND_HALF, MatchPhase.ABANDONED),
+        MatchPhase.SECOND_HALF to setOf(
+            MatchPhase.FULL_TIME, MatchPhase.EXTRA_TIME_BREAK,
+            MatchPhase.PENALTY_SHOOTOUT_SETUP, MatchPhase.ABANDONED
+        ),
+        MatchPhase.EXTRA_TIME_BREAK to setOf(MatchPhase.EXTRA_TIME_FIRST_HALF, MatchPhase.ABANDONED),
+        MatchPhase.EXTRA_TIME_FIRST_HALF to setOf(MatchPhase.EXTRA_TIME_HALF_TIME, MatchPhase.ABANDONED),
+        MatchPhase.EXTRA_TIME_HALF_TIME to setOf(MatchPhase.EXTRA_TIME_SECOND_HALF, MatchPhase.ABANDONED),
+        MatchPhase.EXTRA_TIME_SECOND_HALF to setOf(
+            MatchPhase.POST_MATCH, MatchPhase.PENALTY_SHOOTOUT_SETUP, MatchPhase.ABANDONED
+        ),
+        MatchPhase.FULL_TIME to setOf(
+            MatchPhase.POST_MATCH, MatchPhase.EXTRA_TIME_BREAK,
+            MatchPhase.PENALTY_SHOOTOUT_SETUP
+        ),
+        MatchPhase.PENALTY_SHOOTOUT_SETUP to setOf(MatchPhase.PENALTY_SHOOTOUT, MatchPhase.ABANDONED),
+        MatchPhase.PENALTY_SHOOTOUT to setOf(MatchPhase.POST_MATCH, MatchPhase.ABANDONED),
+        MatchPhase.ABANDONED to setOf(MatchPhase.AWAITING_COMPETITION_DECISION),
+        MatchPhase.AWAITING_COMPETITION_DECISION to setOf(MatchPhase.FORFEITED, MatchPhase.POST_MATCH),
+        MatchPhase.FORFEITED to setOf(MatchPhase.COMMITTED),
+        MatchPhase.POST_MATCH to setOf(MatchPhase.COMMITTED)
+    )
+
+    fun canTransition(from: MatchPhase, to: MatchPhase): Boolean =
+        to in transitions[from].orEmpty()
+
+    fun isTerminal(phase: MatchPhase): Boolean =
+        phase == MatchPhase.COMMITTED
+}
