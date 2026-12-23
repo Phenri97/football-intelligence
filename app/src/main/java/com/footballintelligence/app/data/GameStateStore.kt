@@ -229,7 +229,7 @@ object GameStateStore {
 
     private fun writeLoans(list: List<PlayerLoan>) = JSONArray().apply { list.forEach { loan -> put(JSONObject().apply {
         put("player", writePlayers(listOf(loan.player)).optJSONObject(0))
-        put("parentClub", loan.parentClub); put("monthlyFee", loan.monthlyLoanFee); put("months", loan.monthsRemaining)
+        put("parentClub", loan.parentClub); put("monthlyFee", loan.monthlyLoanFee); put("months", loan.monthsRemaining); put("outgoing", loan.isOutgoing)
         if (loan.purchaseOption != null) put("purchaseOption", loan.purchaseOption)
     }) } }
     private fun readLoans(a: JSONArray?): List<PlayerLoan> = buildList { if (a != null) for (i in 0 until a.length()) {
@@ -237,7 +237,7 @@ object GameStateStore {
         val playerArray = JSONArray().put(item.optJSONObject("player") ?: continue)
         val player = readPlayers(playerArray).firstOrNull() ?: continue
         add(PlayerLoan(player, item.optString("parentClub"), item.optLong("monthlyFee"), item.optInt("months", 12),
-            if (item.has("purchaseOption")) item.optLong("purchaseOption") else null))
+            if (item.has("purchaseOption")) item.optLong("purchaseOption") else null, item.optBoolean("outgoing", false)))
     } }
     private fun writePlayers(list: List<Player>)=JSONArray().apply { list.forEach { p -> put(JSONObject().apply {
         put("name",p.name); put("position",p.position); put("rating",p.rating); put("age",p.age); put("potential",p.potential)
