@@ -141,6 +141,8 @@ fun FootballIntelligenceApp() {
     var confirmNewCareer by remember { mutableStateOf(false) }
     var showRoundDetails by rememberSaveable { mutableStateOf(false) }
     var selectedPlayer by remember { mutableStateOf<Player?>(null) }
+    var retirementCandidate by remember { mutableStateOf<Player?>(null) }
+    var dismissedBidKey by rememberSaveable { mutableStateOf("") }
     var squadPositionFilter by remember { mutableStateOf("TODOS") }
     var squadSort by remember { mutableStateOf("OVR") }
     var marketSection by remember { mutableStateOf("COMPRAR") }
@@ -1718,6 +1720,37 @@ fun FootballIntelligenceApp() {
             dismissButton = { TextButton(onClick = { confirmNewCareer = false }) { Text("CANCELAR") } }
         )
     }
+    val currentBid = state.incomingBids.firstOrNull()
+    val currentBidKey = currentBid?.let { "${it.playerName}|${it.buyingClub}|${it.fee}" }.orEmpty()
+    if (currentBid != null && currentBidKey != dismissedBidKey) {
+        AlertDialog(
+            onDismissRequest = { dismissedBidKey = currentBidKey },
+            containerColor = panel,
+            title = { Text("PROPOSTA DE TRANSFERÊNCIA", color = gold, fontWeight = FontWeight.Black) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(currentBid.playerName, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("${currentBid.buyingClub} oferece ${money(currentBid.fee)}.", color = green, fontWeight = FontWeight.Bold)
+                    val player = state.players.firstOrNull { it.name == currentBid.playerName }
+                    if (player != null) Text("OVR ${player.rating} • ${player.age} anos • Valor estimado ${money(player.marketValue)}", color = muted, fontSize = 11.sp)
+                    Text("A oferta expira ao fim da semana da carreira. Você pode decidir agora ou consultar a aba Mercado.", color = muted, fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Button(onClick = {
+                        val result = TransferMarketEngine.resolveBid(state, 0, true)
+                        state = result.first; notice = result.second; dismissedBidKey = ""
+                    }) { Text("ACEITAR") }
+                    OutlinedButton(onClick = {
+                        val result = TransferMarketEngine.resolveBid(state, 0, false)
+                        state = result.first; notice = result.second; dismissedBidKey = ""
+                    }) { Text("RECUSAR") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { dismissedBidKey = currentBidKey }) { Text("VER DEPOIS") } }
+        )
+    }
     selectedDatabaseTeam?.let { team ->
         AlertDialog(
             onDismissRequest = { selectedDatabaseTeam = null },
@@ -1751,6 +1784,20 @@ fun FootballIntelligenceApp() {
                 }
             },
             confirmButton = { TextButton(onClick = { selectedDatabaseTeam = null }) { Text("FECHAR") } }
+        )
+    }
+    retirementCandidate?.let { player ->
+        AlertDialog(
+            onDismissRequest = { retirementCandidate = null },
+            containerColor = panel,
+            title = { Text("Confirmar aposentadoria", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = { Text("Encerrar a carreira de ${player.name}? O atleta sairá do elenco, mas jogos, gols, assistências e registro da aposentadoria permanecerão no histórico.", color = muted) },
+            confirmButton = { Button(onClick = {
+                val result = state.retirePlayer(player.name)
+                state = result.first; notice = result.second
+                selectedPlayer = null; retirementCandidate = null
+            }) { Text("CONFIRMAR") } },
+            dismissButton = { TextButton(onClick = { retirementCandidate = null }) { Text("CANCELAR") } }
         )
     }
     selectedPlayer?.let { player ->
@@ -1810,6 +1857,16 @@ fun FootballIntelligenceApp() {
                                 notice = result.second
                                 selectedPlayer = null
                             }) { Text("LIBERAR VAGA") }
+                        }
+                    }
+                    if (!isYouthPlayer && state.players.any { it.name == player.name }) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(onClick = {
+                                val result = state.sellPlayer(player.name, player.marketValue.coerceAtLeast(1L))
+                                state = result.first; notice = result.second; selectedPlayer = null
+                            }, enabled = state.players.size > 1 && state.loanedPlayers.none { it.player.name == player.name }) { Text("VENDER") }
+                            OutlinedButton(onClick = { retirementCandidate = player },
+                                enabled = state.players.size > 1 && state.loanedPlayers.none { it.player.name == player.name }) { Text("APOSENTAR") }
                         }
                     }
                     TextButton(onClick = { selectedPlayer = null }) { Text("FECHAR") }
