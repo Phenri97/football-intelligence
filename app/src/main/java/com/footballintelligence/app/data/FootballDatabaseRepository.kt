@@ -10,7 +10,7 @@ import java.util.zip.ZipInputStream
 data class DatabasePlayer(
     val name: String, val position: String, val age: Int, val country: String,
     val potential: Int, val starter: Boolean, val star: Boolean,
-    val trait1: String, val trait2: String
+    val trait1: String, val trait2: String, val side: String = "R"
 )
 
 data class DatabaseTeam(
@@ -52,7 +52,7 @@ object FootballDatabaseRepository {
                             DatabasePlayer(item.optString("name"), item.optString("position"),
                                 item.optInt("age"), item.optString("country"), item.optInt("potential"),
                                 item.optBoolean("starter"), item.optBoolean("star"),
-                                item.optString("trait1"), item.optString("trait2"))
+                                item.optString("trait1"), item.optString("trait2"), item.optString("side", "R"))
                         })
                 },
                 (0 until leagues.length()).mapNotNull { i ->
@@ -119,7 +119,7 @@ object FootballDatabaseRepository {
                 DatabasePlayer(row.getOrNull(0).orEmpty(), row.getOrNull(1).orEmpty(),
                     row.getOrNull(3)?.toIntOrNull() ?: 0, row.getOrNull(4).orEmpty(),
                     row.getOrNull(5)?.toIntOrNull() ?: 0, row.getOrNull(6).equals("true", true),
-                    row.getOrNull(7).equals("true", true), row.getOrNull(9).orEmpty(), row.getOrNull(10).orEmpty())
+                    row.getOrNull(7).equals("true", true), row.getOrNull(9).orEmpty(), row.getOrNull(10).orEmpty(), row.getOrNull(2).orEmpty())
             }
             DatabaseTeam(id, fields["name"].orEmpty(), fields["country"].orEmpty(),
                 fields["state"].orEmpty(), fields["level"]?.toIntOrNull() ?: 0,
@@ -142,7 +142,7 @@ object FootballDatabaseRepository {
                     .put("crestPath", team.crestPath).put("kitPath", team.kitPath).put("kit2Path", team.kit2Path).put("players", JSONArray().apply { team.players.forEach { p ->
                         put(JSONObject().put("name", p.name).put("position", p.position).put("age", p.age)
                             .put("country", p.country).put("potential", p.potential).put("starter", p.starter)
-                            .put("star", p.star).put("trait1", p.trait1).put("trait2", p.trait2))
+                            .put("star", p.star).put("trait1", p.trait1).put("trait2", p.trait2).put("side", p.side))
                     } }))
             } })
             .put("leagues", JSONArray().apply { leagues.forEach { league ->
