@@ -70,6 +70,17 @@ class CareerSeasonEngineTest {
     }
 
     @Test
+    fun importedLeagueHonorsSingleRoundFormatAndActualClubCount() {
+        val clubs = (1..6).map { "Country Club $it" }
+        val fixtures = CareerSeasonEngine.createImportedLeague("Country Club 1", clubs, twoRounds = false)
+
+        assertEquals(15, fixtures.size)
+        assertEquals(5, fixtures.map { it.matchDay }.distinct().size)
+        assertEquals(5, fixtures.count { it.home == "Country Club 1" || it.away == "Country Club 1" })
+        assertTrue(fixtures.all { it.competitionId == "league" })
+    }
+
+    @Test
     fun globalCareerUsesImportedLeagueFixturesAndDoesNotInjectBrazilCup() {
         val names = listOf("Club A", "Club B", "Club C", "Club D")
         val club = ClubOption("Club A", 64, 2_000_000L, 18_000)
