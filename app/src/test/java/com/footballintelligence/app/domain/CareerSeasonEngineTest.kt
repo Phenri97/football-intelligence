@@ -120,6 +120,7 @@ class CareerSeasonEngineTest {
         assertEquals(157, brazilCup.size)
         assertTrue(brazilCup.all { it.played })
         assertTrue(brazilCup.none { it.home == state.clubName || it.away == state.clubName })
+        assertTrue(brazilCup.single { it.round == 9 }.neutralVenue)
     }
 
     @Test
