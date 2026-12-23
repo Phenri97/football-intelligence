@@ -16,7 +16,6 @@ class MatchIntegrityTest {
     fun sevenPlayersCanContinueButSixCannot() {
         val seven = players(MatchTeamSide.MANAGED, 7) + players(MatchTeamSide.OPPONENT, 11)
         val six = players(MatchTeamSide.MANAGED, 6) + players(MatchTeamSide.OPPONENT, 11)
-
         assertTrue(MatchIntegrityEvaluator.evaluate(seven, rules).canContinue)
         val result = MatchIntegrityEvaluator.evaluate(six, rules)
         assertFalse(result.canContinue)
@@ -28,7 +27,6 @@ class MatchIntegrityTest {
         val squad = players(MatchTeamSide.MANAGED, 7).toMutableList()
         squad[0] = squad[0].copy(participation = MatchParticipation.TEMPORARILY_OFF_FIELD)
         squad += players(MatchTeamSide.OPPONENT, 11)
-
         val result = MatchIntegrityEvaluator.evaluate(squad, rules)
         assertEquals(6, result.teams.getValue(MatchTeamSide.MANAGED).onField)
         assertTrue(result.requiresAbandonment)
@@ -41,7 +39,6 @@ class MatchIntegrityTest {
             val first = MatchDisciplineEngine.caution(booked)
             assertEquals(MatchDisciplineEvent.YELLOW_CARD, first.event)
             assertEquals(1, first.participant.yellowCards)
-
             val second = MatchDisciplineEngine.caution(first.participant)
             assertEquals(MatchDisciplineEvent.SECOND_YELLOW_AND_RED, second.event)
             assertEquals(MatchParticipation.DISMISSED, second.participant.participation)
@@ -80,12 +77,9 @@ class MatchIntegrityTest {
             listOf(
                 MatchParticipantState("same", MatchTeamSide.MANAGED, MatchParticipation.ON_FIELD),
                 MatchParticipantState("same", MatchTeamSide.MANAGED, MatchParticipation.SUBSTITUTED)
-            ),
-            rules
+            ), rules
         )
     }
-}
-
 
     @Test(expected = IllegalArgumentException::class)
     fun playerCannotBeRegisteredForBothTeams() {
@@ -93,11 +87,9 @@ class MatchIntegrityTest {
             listOf(
                 MatchParticipantState("same", MatchTeamSide.MANAGED, MatchParticipation.ON_FIELD),
                 MatchParticipantState("same", MatchTeamSide.OPPONENT, MatchParticipation.ON_FIELD)
-            ),
-            rules
+            ), rules
         )
     }
-
 
     @Test
     fun matchPhaseTransitionsRejectImpossibleLifecycleJumps() {
@@ -108,3 +100,4 @@ class MatchIntegrityTest {
         assertFalse(MatchPhaseTransitions.canTransition(MatchPhase.COMMITTED, MatchPhase.FIRST_HALF))
         assertTrue(MatchPhaseTransitions.isTerminal(MatchPhase.COMMITTED))
     }
+}
