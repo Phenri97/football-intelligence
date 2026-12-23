@@ -7,6 +7,25 @@ object PlayerPositionClassifier {
     const val MIDFIELDER = "MID"
     const val ATTACKER = "ATT"
 
+    /** Maps Brasfoot Next's five broad roles into the game's tactical position vocabulary. */
+    fun fromBrasfoot(position: String, side: String, trait1: String, trait2: String): String? {
+        val traits = setOf(trait1.trim().lowercase(), trait2.trim().lowercase())
+        return when (position.trim().uppercase()) {
+            "GK" -> "GOL"
+            "CB" -> "ZAG"
+            "FB" -> if (side.trim().uppercase() == "L") "LE" else "LD"
+            "MF" -> when {
+                "tackling" in traits || "marking" in traits -> "VOL"
+                "playmaking" in traits -> "MEI"
+                else -> "MC"
+            }
+            "FW" -> if ("crossing" in traits || ("dribbling" in traits && "finishing" !in traits)) {
+                if (side.trim().uppercase() == "L") "PE" else "PD"
+            } else "ATA"
+            else -> null
+        }
+    }
+
     fun group(position: String): String = when (position.trim().uppercase()) {
         "GOL", "GK", "GOALKEEPER" -> GOALKEEPER
         "ZAG", "LE", "LD", "LAT", "DEF", "ZAGUEIRO",
