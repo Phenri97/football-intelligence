@@ -44,6 +44,7 @@ Pull request: #13 (open; not merged into main)
 - Extraiu o codec JSON do estado de carreira e isolou a política de recuperação do backup; testes cobrem round-trip de carreira/partida ativa e fallback de save.
 - Moved career JSON serialization and SharedPreferences writes off the main thread, with a mutex that preserves snapshot order during rapid match updates.
 - Corrected the red-card advantage direction and made offensive/defensive tactical approaches trade attacking output against opponent threat; formation and scoring now recognize common Portuguese and English position aliases.
+- Centralized player-position classification across squad filters, automatic lineup selection, formation fit and match scoring; English and Portuguese abbreviations now share one vocabulary.
 
 ## Validation
 
@@ -52,7 +53,7 @@ The GitHub Actions workflow runs:
 2. `:app:assembleDebug`
 3. Uploads the debug APK artifact.
 
-Latest verified run at this review: GitHub Actions run `51211484585`, commit `a0c396232359982dd663c8ed9e3116d6bb5e02b4` — unit tests passed, debug APK compiled and artifact `football-intelligence-alpha-debug` uploaded. Do not treat unit tests and APK compilation as proof of full device QA. Record the exact latest run status before a release claim.
+Latest verified run at this review: GitHub Actions run `51211892108`, commit `baadb0bf554f4a805b90c95e0ad513e1b26b65b3` — unit tests passed, debug APK compiled and artifact `football-intelligence-alpha-debug` uploaded. Do not treat unit tests and APK compilation as proof of full device QA. Record the exact latest run status before a release claim.
 
 ## Known scope and limitations
 

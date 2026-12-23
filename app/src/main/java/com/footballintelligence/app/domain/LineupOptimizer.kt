@@ -41,10 +41,10 @@ object LineupOptimizer {
             eligible.asSequence().filter(predicate).filterNot { it in selected }
                 .sortedWith(quality).take(missing).forEach { selected += it }
         }
-        select(shape.goalkeepers) { it.position == "GOL" }
-        select(shape.defenders) { it.position in listOf("ZAG", "LE", "LD") }
-        select(shape.midfielders) { it.position in listOf("VOL", "MC", "MEI") }
-        select(shape.forwards) { it.position in listOf("PE", "PD", "ATA") }
+        select(shape.goalkeepers) { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.GOALKEEPER }
+        select(shape.defenders) { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.DEFENDER }
+        select(shape.midfielders) { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.MIDFIELDER }
+        select(shape.forwards) { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.ATTACKER }
         eligible.asSequence().filterNot { it in selected }.sortedWith(quality)
             .take((11 - selected.size).coerceAtLeast(0)).forEach { selected += it }
         return selected.take(11).map { it.name }

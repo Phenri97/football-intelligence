@@ -34,6 +34,25 @@ class LineupOptimizerTest {
     }
 
     @Test
+    fun optimizerUsesSharedPositionClassifierForEnglishSquadData() {
+        val base = career()
+        val positions = listOf("GK", "CB", "CB", "LWB", "RWB", "CDM", "CM", "CAM", "LW", "RW", "CF")
+        val players = base.players.take(11).mapIndexed { index, player ->
+            player.copy(position = positions[index])
+        }
+        val prepared = base.copy(players = players, startingLineup = emptyList(), formation = "4-3-3")
+
+        val lineup = LineupOptimizer.bestStartingEleven(prepared)
+        val selected = players.filter { it.name in lineup }
+
+        assertEquals(11, lineup.size)
+        assertEquals(1, selected.count { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.GOALKEEPER })
+        assertEquals(4, selected.count { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.DEFENDER })
+        assertEquals(3, selected.count { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.MIDFIELDER })
+        assertEquals(3, selected.count { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.ATTACKER })
+    }
+
+    @Test
     fun optimizerNeverSelectsInjuredSuspendedOrUnfitPlayers() {
         val state = career()
         val blocked = state.players.take(3).mapIndexed { index, player ->

@@ -59,14 +59,6 @@ object ReactiveMatchEngine {
         else -> 0.0
     }
 
-    private fun normalizedPositionGroup(position: String): String = when (position.uppercase()) {
-        "GOL", "GK", "GOALKEEPER" -> "GOL"
-        "ZAG", "LE", "LD", "LAT", "DEF", "ZAGUEIRO", "CB", "LB", "RB", "LWB", "RWB", "DEFENDER" -> "DEF"
-        "VOL", "MC", "MEI", "MID", "DM", "CDM", "CM", "AM", "CAM", "LM", "RM", "MF", "MIDFIELDER" -> "MID"
-        "PE", "PD", "ATA", "ATT", "ST", "CF", "FW", "LW", "RW", "FORWARD", "WINGER" -> "ATT"
-        else -> "ATT"
-    }
-
     fun injuryRisk(team: AlphaGameState): Double =
         ((0.004 + team.pressingIntensity / 10_000.0) /
             (1.0 + team.medicalCenterLevel * 0.18) /
@@ -81,10 +73,10 @@ object ReactiveMatchEngine {
         if (lines.size < 3 || lines.any { it <= 0 }) return 100
         val available = team.players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
         val starters = available.filter { it.name in team.startingLineup }.ifEmpty { available.take(11) }.take(11)
-        val goalkeepers = starters.count { normalizedPositionGroup(it.position) == "GOL" }
-        val defenders = starters.count { normalizedPositionGroup(it.position) == "DEF" }
-        val midfielders = starters.count { normalizedPositionGroup(it.position) == "MID" }
-        val forwards = starters.count { normalizedPositionGroup(it.position) == "ATT" }
+        val goalkeepers = starters.count { PlayerPositionClassifier.group(it.position) == "GOL" }
+        val defenders = starters.count { PlayerPositionClassifier.group(it.position) == "DEF" }
+        val midfielders = starters.count { PlayerPositionClassifier.group(it.position) == "MID" }
+        val forwards = starters.count { PlayerPositionClassifier.group(it.position) == "ATT" }
         val expectedDefenders = lines.first()
         val expectedForwards = lines.last()
         val expectedMidfielders = lines.drop(1).dropLast(1).sum()
@@ -110,7 +102,7 @@ object ReactiveMatchEngine {
         } else {
             available.filterNot { it.name in sentOffNames }.take(11)
         }
-        val attackPool = starters.filter { normalizedPositionGroup(it.position) in listOf("ATT", "MID") }.ifEmpty { starters }
+        val attackPool = starters.filter { PlayerPositionClassifier.group(it.position) in listOf("ATT", "MID") }.ifEmpty { starters }
         val averageRating = starters.map { it.rating * (0.7 + it.fitness / 330.0) }.average().takeIf { it.isFinite() } ?: 55.0
         val homeAdvantage = if (match.home) 2.8 else 0.0
         val tacticalAttack = tacticalAttackModifier(team.tacticalApproach)
@@ -153,7 +145,7 @@ object ReactiveMatchEngine {
                     homeGoals++
                     val scorer = attackPool[random.nextInt(attackPool.size)]
                     val assistPool = starters.filter {
-                        it.name != scorer.name && normalizedPositionGroup(it.position) in listOf("MID", "ATT")
+                        it.name != scorer.name && PlayerPositionClassifier.group(it.position) in listOf("MID", "ATT")
                     }
                     val assist = if (assistPool.isNotEmpty() && random.nextDouble() < 0.72) assistPool[random.nextInt(assistPool.size)] else null
                     val detail = if (assist == null) "$minute' GOL! ${scorer.name}, ${team.clubName}."

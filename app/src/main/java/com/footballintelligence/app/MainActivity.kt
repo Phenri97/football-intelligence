@@ -58,13 +58,7 @@ private val surfaceAlt = Color(0xFF2A3C31)
 private val line = Color(0xFF3B5544)
 private val gold = Color(0xFFF2C66D)
 private fun money(v: Long) = "R$ " + NumberFormat.getIntegerInstance(Locale("pt","BR")).format(v)
-private fun positionGroup(position: String): String = when (position.uppercase()) {
-    "GOL", "GK", "GOALKEEPER" -> "GOL"
-    "ZAG", "LAT", "LD", "LE", "DEF", "ZAGUEIRO", "CB", "LB", "RB", "LWB", "RWB", "DEFENDER" -> "DEF"
-    "VOL", "MC", "MEI", "MID", "DM", "CDM", "CM", "AM", "CAM", "LM", "RM", "MF", "MIDFIELDER" -> "MID"
-    "PE", "PD", "ATA", "ATT", "ST", "CF", "FW", "LW", "RW", "FORWARD", "WINGER" -> "ATT"
-    else -> "ATT"
-}
+private fun positionGroup(position: String): String = PlayerPositionClassifier.group(position)
 
 private fun canonicalClubKey(value: String): String {
     val clean = java.text.Normalizer.normalize(value.lowercase(Locale.ROOT), java.text.Normalizer.Form.NFD)
