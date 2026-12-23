@@ -401,6 +401,17 @@ class ReactiveMatchEngineTest {
     }
 
     @Test
+    fun twoLeggedSecondLegChecksAggregateScoreBeforeExtraTime() {
+        val secondLeg = ReactiveMatchEngine.start(
+            "Rival", 60.0, true, knockout = true,
+            aggregateClubGoals = 1, aggregateOpponentGoals = 0
+        )
+
+        assertFalse(ReactiveMatchEngine.isAggregateLevel(secondLeg, 0, 0))
+        assertTrue(ReactiveMatchEngine.isAggregateLevel(secondLeg, 0, 1))
+    }
+
+    @Test
     fun knockoutMatchCanReachExtraTimeAndPenaltyShootout() {
         val squad = team().normalizeLineup()
         var match = ReactiveMatchEngine.start("Rival", 60.0, true, knockout = true, startingLineup = squad.startingLineup)
