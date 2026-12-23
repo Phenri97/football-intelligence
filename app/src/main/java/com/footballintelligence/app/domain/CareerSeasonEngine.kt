@@ -111,6 +111,38 @@ object CareerSeasonEngine {
     }
 
     /** Converts the live engine's club-relative score into the fixture's home/away orientation. */
+    fun recordRivalFixtureResult(state: AlphaGameState, live: ParallelFixtureState): AlphaGameState {
+        val fixture = state.careerFixtures.firstOrNull {
+            it.competitionId == live.competitionId && it.round == live.round &&
+                it.matchDay == live.matchDay && it.home == live.home && it.away == live.away
+        } ?: return state
+        if (fixture.played || !live.finished) return state
+        val revised = state.careerFixtures.map {
+            if (it == fixture) it.copy(
+                homeGoals = live.homeGoals,
+                awayGoals = live.awayGoals,
+                winnerOnPenalties = live.winnerOnPenalties
+            ) else it
+        }.toMutableList()
+        if (fixture.competitionId == "cup") {
+            val sameRound = revised.filter { it.competitionId == "cup" && it.round == fixture.round }
+            if (sameRound.isNotEmpty() && sameRound.all { it.played }) {
+                val winners = sameRound.map { tie ->
+                    tie.winnerOnPenalties ?: if ((tie.homeGoals ?: 0) > (tie.awayGoals ?: 0)) tie.home else tie.away
+                }
+                if (winners.size > 1) {
+                    val nextRound = fixture.round + 1
+                    if (revised.none { it.competitionId == "cup" && it.round == nextRound }) {
+                        winners.chunked(2).filter { it.size == 2 }.forEach { pair ->
+                            revised += CareerFixture("cup", nextRound, fixture.matchDay + 2, pair[0], pair[1])
+                        }
+                    }
+                }
+            }
+        }
+        return state.copy(careerFixtures = revised)
+    }
+
     fun recordClubResult(state: AlphaGameState, fixture: CareerFixture, clubName: String, clubGoals: Int, opponentGoals: Int, penaltyWinner: String? = null): AlphaGameState {
         require(fixture.home == clubName || fixture.away == clubName) {
             "The fixture does not belong to the managed club."

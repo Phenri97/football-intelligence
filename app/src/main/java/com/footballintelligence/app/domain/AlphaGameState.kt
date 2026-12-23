@@ -76,6 +76,7 @@ data class AlphaGameState(
     val trainingCenterLevel: Int = 1, val academyLevel: Int = 1,
     val medicalCenterLevel: Int = 1, val pitchQualityLevel: Int = 1,
     val activeMatch: LiveMatchState? = null,
+    val parallelMatches: List<ParallelFixtureState> = emptyList(),
     val transferMarketInitialized: Boolean = false,
     val freeAgentsInitialized: Boolean = false,
     val careerDivision: String = "D",

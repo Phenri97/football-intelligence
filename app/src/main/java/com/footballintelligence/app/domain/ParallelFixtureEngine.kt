@@ -1,0 +1,116 @@
+package com.footballintelligence.app.domain
+
+import kotlin.random.Random
+
+/** Persisted state for a rival fixture that advances in lockstep with the managed club's match. */
+data class ParallelFixtureState(
+    val competitionId: String,
+    val round: Int,
+    val matchDay: Int,
+    val home: String,
+    val away: String,
+    val homeStrength: Double,
+    val awayStrength: Double,
+    val minute: Int,
+    val periodMinute: Int = 0,
+    val phase: String = "FIRST_HALF",
+    val homeGoals: Int = 0,
+    val awayGoals: Int = 0,
+    val seed: Int,
+    val knockout: Boolean = false,
+    val penaltyHomeScore: Int = 0,
+    val penaltyAwayScore: Int = 0,
+    val penaltyRoundsTaken: Int = 0,
+    val winnerOnPenalties: String? = null,
+    val finished: Boolean = false
+)
+
+object ParallelFixtureEngine {
+    fun start(fixture: CareerFixture, state: AlphaGameState): ParallelFixtureState =
+        ParallelFixtureState(
+            competitionId = fixture.competitionId,
+            round = fixture.round,
+            matchDay = fixture.matchDay,
+            home = fixture.home,
+            away = fixture.away,
+            homeStrength = CareerSeasonEngine.opponentStrength(state, fixture.home),
+            awayStrength = CareerSeasonEngine.opponentStrength(state, fixture.away),
+            minute = 0,
+            seed = (fixture.home.hashCode() * 31 + fixture.away.hashCode() * 17 + fixture.matchDay * 101 + fixture.round * 13).absoluteValueCompat(),
+            knockout = fixture.competitionId == "cup"
+        )
+
+    fun advance(match: ParallelFixtureState): ParallelFixtureState {
+        if (match.finished) return match
+        if (match.phase == "PENALTIES") return resolveShootout(match)
+        val active = when (match.phase) {
+            "HALF_TIME" -> match.copy(phase = "SECOND_HALF", periodMinute = 0)
+            "EXTRA_TIME_BREAK" -> match.copy(phase = "EXTRA_TIME_FIRST_HALF", periodMinute = 0)
+            "EXTRA_TIME_HALF_TIME" -> match.copy(phase = "EXTRA_TIME_SECOND_HALF", periodMinute = 0)
+            else -> match
+        }
+        val minute = active.minute + 1
+        val periodMinute = active.periodMinute + 1
+        val random = Random(active.seed + minute * 7919)
+        val homeChance = (0.022 + (active.homeStrength - active.awayStrength) / 1900.0).coerceIn(0.006, 0.075)
+        val awayChance = (0.020 + (active.awayStrength - active.homeStrength) / 1900.0).coerceIn(0.006, 0.075)
+        val roll = random.nextDouble()
+        val homeGoals = active.homeGoals + if (roll < homeChance) 1 else 0
+        val awayGoals = active.awayGoals + if (roll >= homeChance && roll < homeChance + awayChance) 1 else 0
+        val limit = when (active.phase) {
+            "FIRST_HALF" -> 47
+            "SECOND_HALF" -> 49
+            "EXTRA_TIME_FIRST_HALF", "EXTRA_TIME_SECOND_HALF" -> 16
+            else -> 45
+        }
+        val nextPhase = when {
+            periodMinute < limit -> active.phase
+            active.phase == "FIRST_HALF" -> "HALF_TIME"
+            active.phase == "SECOND_HALF" && active.knockout && homeGoals == awayGoals -> "EXTRA_TIME_BREAK"
+            active.phase == "EXTRA_TIME_FIRST_HALF" -> "EXTRA_TIME_HALF_TIME"
+            active.phase == "EXTRA_TIME_SECOND_HALF" && homeGoals == awayGoals -> "PENALTIES"
+            else -> "FINISHED"
+        }
+        val next = active.copy(
+            minute = minute,
+            periodMinute = periodMinute,
+            phase = nextPhase,
+            homeGoals = homeGoals,
+            awayGoals = awayGoals,
+            seed = active.seed + 1,
+            finished = nextPhase == "FINISHED"
+        )
+        return if (next.phase == "PENALTIES") resolveShootout(next) else next
+    }
+
+    private fun resolveShootout(match: ParallelFixtureState): ParallelFixtureState {
+        var homeScore = 0
+        var awayScore = 0
+        var round = 0
+        var winner: String? = null
+        while (round < 30 && winner == null) {
+            round++
+            val random = Random(match.seed + round * 104729)
+            val homeScored = random.nextDouble() < (0.72 + (match.homeStrength - 60.0) / 300.0).coerceIn(0.55, 0.90)
+            val awayScored = random.nextDouble() < (0.72 + (match.awayStrength - 60.0) / 300.0).coerceIn(0.55, 0.90)
+            if (homeScored) homeScore++
+            if (awayScored) awayScore++
+            val remaining = (5 - round).coerceAtLeast(0)
+            val decided = if (round < 5) {
+                homeScore > awayScore + remaining || awayScore > homeScore + remaining
+            } else round >= 5 && homeScore != awayScore
+            if (decided) winner = if (homeScore > awayScore) match.home else match.away
+        }
+        if (winner == null) winner = if (Random(match.seed + 999_983).nextBoolean()) match.home else match.away
+        return match.copy(
+            phase = "FINISHED",
+            finished = true,
+            penaltyHomeScore = homeScore,
+            penaltyAwayScore = awayScore,
+            penaltyRoundsTaken = round,
+            winnerOnPenalties = winner
+        )
+    }
+
+    private fun Int.absoluteValueCompat(): Int = if (this == Int.MIN_VALUE) Int.MAX_VALUE else kotlin.math.abs(this)
+}
