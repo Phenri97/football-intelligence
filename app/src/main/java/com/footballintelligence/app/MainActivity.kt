@@ -974,7 +974,8 @@ fun FootballIntelligenceApp() {
                                     else if (selectedTacticalSlot == index) { selectedTacticalSlot = -1; selectedPlayer = player }
                                     else applyTacticalSwap(selectedTacticalSlot, index)
                                 },
-                                onSwapSlots = { from, to -> applyTacticalSwap(from, to) }
+                                onSwapSlots = { from, to -> applyTacticalSwap(from, to) },
+                                selectedSlot = selectedTacticalSlot
                             )
                             Button(onClick = {
                                 tacticalPause = false
@@ -2043,7 +2044,8 @@ private fun TacticalPitchBoard(
     state: AlphaGameState,
     onPlayerClick: (Player) -> Unit = {},
     onSlotTap: (Int, Player) -> Unit = { _, _ -> },
-    onSwapSlots: (Int, Int) -> Unit = { _, _ -> }
+    onSwapSlots: (Int, Int) -> Unit = { _, _ -> },
+    selectedSlot: Int = -1
 ) {
     val shape = LineupOptimizer.shapeFor(state.formation) ?: FormationShape(1, 4, 3, 3)
     val lineup = state.startingLineup.take(11)
@@ -2078,10 +2080,10 @@ private fun TacticalPitchBoard(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text("ATAQUE", color = Color(0xFFB9E9C5), fontSize = 9.sp, fontWeight = FontWeight.Black)
-                TacticalFormationLine(attack, "ATA", slotBounds, onPlayerClick, onSlotTap, onSwapSlots)
-                TacticalFormationLine(midfield, "MEI", slotBounds, onPlayerClick, onSlotTap, onSwapSlots)
-                TacticalFormationLine(defense, "DEF", slotBounds, onPlayerClick, onSlotTap, onSwapSlots)
-                TacticalFormationLine(listOf(goalkeeper), "GOL", slotBounds, onPlayerClick, onSlotTap, onSwapSlots)
+                TacticalFormationLine(attack, "ATA", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot)
+                TacticalFormationLine(midfield, "MEI", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot)
+                TacticalFormationLine(defense, "DEF", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot)
+                TacticalFormationLine(listOf(goalkeeper), "GOL", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot)
                 Text("DEFESA", color = Color(0xFFB9E9C5), fontSize = 9.sp, fontWeight = FontWeight.Black)
             }
             Surface(color = Color(0xDD0C321D), shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopEnd)) {
@@ -2102,11 +2104,12 @@ private fun TacticalFormationLine(
     slotBounds: MutableMap<Int, Rect>,
     onPlayerClick: (Player) -> Unit,
     onSlotTap: (Int, Player) -> Unit,
-    onSwapSlots: (Int, Int) -> Unit
+    onSwapSlots: (Int, Int) -> Unit,
+    selectedSlot: Int
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         slots.forEach { (index, player) ->
-            TacticalPlayerMarker(index, player, role, slotBounds, onPlayerClick, onSlotTap, onSwapSlots)
+            TacticalPlayerMarker(index, player, role, slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot == index)
         }
     }
 }
@@ -2119,7 +2122,8 @@ private fun TacticalPlayerMarker(
     slotBounds: MutableMap<Int, Rect>,
     onPlayerClick: (Player) -> Unit,
     onSlotTap: (Int, Player) -> Unit,
-    onSwapSlots: (Int, Int) -> Unit
+    onSwapSlots: (Int, Int) -> Unit,
+    selected: Boolean
 ) {
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var dropPosition by remember { mutableStateOf<Offset?>(null) }
@@ -2151,7 +2155,7 @@ private fun TacticalPlayerMarker(
         Surface(
             color = if (player == null) Color(0xFF275E3C) else Color(0xFFE8F5EA),
             shape = MaterialTheme.shapes.large,
-            border = androidx.compose.foundation.BorderStroke(1.dp, if (player == null) Color(0xFF8AB99A) else Color(0xFFB7E5C2)),
+            border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, if (selected) gold else if (player == null) Color(0xFF8AB99A) else Color(0xFFB7E5C2)),
             modifier = Modifier.size(34.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
