@@ -163,3 +163,9 @@ The project is not considered finished until:
 - Added regression tests for club-relative goal/dismissal labels, injury/substitution/card/penalty/chance categories, ignored low-priority events and ordered multi-event batches.
 - The UI now tracks the count of processed events rather than only the last event key; a new match resets the counter, and restored matches begin at the saved event count.
 - CI for the new code is pending; do not treat this iteration as validated until the matching head run completes.
+## Penalty alert precision and CI recovery
+
+- In-match penalties are labeled by the beneficiary team; penalty-shootout decisions remain a separate alert category.
+- Android CI now interrupts a Gradle test or APK build command after 9 minutes and retries that task up to three times only for timeout exit code 124. Non-timeout failures are surfaced immediately.
+- The build job has a 35-minute overall ceiling. This is bounded recovery for Gradle tasks, not an always-on watchdog for every GitHub infrastructure step or for assistant work between chat turns.
+- Validation for this workflow and alert-label update is running on the current beta PR head.
