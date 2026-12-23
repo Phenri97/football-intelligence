@@ -1398,7 +1398,7 @@ fun FootballIntelligenceApp() {
                             Text("FOCO", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("Equilibrado", "Técnico", "Físico").forEach { focus ->
-                                    FilterChip(selected = state.trainingFocus == focus, onClick = { state = state.copy(trainingFocus = focus) }, label = { Text(focus, fontSize = 10.sp) })
+                                    FilterChip(selected = state.trainingFocus == focus, enabled = state.activeMatch == null, onClick = { state = state.copy(trainingFocus = focus) }, label = { Text(focus, fontSize = 10.sp) })
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1409,7 +1409,7 @@ fun FootballIntelligenceApp() {
                             Text("INTENSIDADE", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("Leve", "Normal", "Intenso").forEach { intensity ->
-                                    FilterChip(selected = state.trainingIntensity == intensity, onClick = { state = state.copy(trainingIntensity = intensity) }, label = { Text(intensity, fontSize = 10.sp) })
+                                    FilterChip(selected = state.trainingIntensity == intensity, enabled = state.activeMatch == null, onClick = { state = state.copy(trainingIntensity = intensity) }, label = { Text(intensity, fontSize = 10.sp) })
                                 }
                             }
                             Text("O treino é aplicado automaticamente ao avançar cada semana. Intensidade intensa aumenta a carga; recuperação prioriza condição física.", color = muted, fontSize = 11.sp)
@@ -1422,9 +1422,9 @@ fun FootballIntelligenceApp() {
                             LinearProgressIndicator(progress = { state.boardConfidence / 100f }, modifier = Modifier.fillMaxWidth())
                             if (state.managerDismissed) {
                                 Text("Você está sem clube. Sua carreira continua.", color = Color.White)
-                                Button(onClick = { state = ManagerCareerEngine.approachJobMarket(state); notice = "Mercado de treinadores consultado." }) { Text("BUSCAR NOVO CLUBE") }
+                                Button(onClick = { state = ManagerCareerEngine.approachJobMarket(state); notice = "Mercado de treinadores consultado." }, enabled = state.activeMatch == null, modifier = Modifier.height(34.dp)) { Text("BUSCAR NOVO CLUBE", fontSize = 9.sp) }
                             } else {
-                                Button(onClick = { state = ManagerCareerEngine.generateOffers(state); notice = if (state.managerOffers.isEmpty()) "Nenhuma proposta chegou desta vez." else "Você recebeu proposta(s) de trabalho." }) { Text("CONSULTAR MERCADO DE TREINADORES") }
+                                Button(onClick = { state = ManagerCareerEngine.generateOffers(state); notice = if (state.managerOffers.isEmpty()) "Nenhuma proposta chegou desta vez." else "Você recebeu proposta(s) de trabalho." }, enabled = state.activeMatch == null, modifier = Modifier.height(34.dp)) { Text("CONSULTAR MERCADO DE TREINADORES", fontSize = 9.sp) }
                                 OutlinedButton(onClick = { val r = ManagerCareerEngine.boardReview(state); state = r.first; notice = r.second }, enabled = state.activeMatch == null, modifier = Modifier.height(34.dp)) { Text("REUNIÃO COM A DIRETORIA", fontSize = 9.sp) }
                                 if (state.managerContractMonths <= 3) {
                                     OutlinedButton(onClick = {
