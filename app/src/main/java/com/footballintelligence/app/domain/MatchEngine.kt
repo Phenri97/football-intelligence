@@ -47,7 +47,60 @@ object MatchEngine {
         val opponent = context.opponentStrength
         val homeLambda = (1.28 * exp((attack - opponent) / 23.0)).coerceIn(0.25, 3.2)
         val awayLambda = (1.05 * exp((opponent - (squadRating + moraleFactor * 2 + tacticalProtection + pressing * 0.35)) / 26.0)).coerceIn(0.20, 2.8)
-        val homeGoals = poisson(homeLambda, random); val awayGoals = poisson(awayLambda, random)
+        val managedSide = if (context.home) MatchSide.HOME else MatchSide.AWAY
+        val opponentSide = if (context.home) MatchSide.AWAY else MatchSide.HOME
+        val managedClubId = state.clubName.ifBlank { "MANAGED" }
+        val opponentClubId = context.opponent.ifBlank { "OPPONENT" }
+        val homeClubId = if (context.home) managedClubId else opponentClubId
+        val proposedAwayClubId = if (context.home) opponentClubId else managedClubId
+        val awayClubId = if (proposedAwayClubId == homeClubId) "$proposedAwayClubId:opponent" else proposedAwayClubId
+        val eventParticipants = buildList {
+            selected.distinctBy { it.name }.forEach { player ->
+                add(MatchParticipant("managed:${player.name}", managedSide, player.name, starter = true))
+            }
+            repeat(11) { index ->
+                add(MatchParticipant("opponent:${index + 1}", opponentSide,
+                    "${context.opponent} • Atleta ${index + 1}", starter = true))
+            }
+        }
+        val eventInput = MatchSimulationInput(
+            fixtureId = "batch:${state.clubName}:${context.opponent}:${state.careerDay}",
+            seed = seed.toLong(),
+            homeClubId = homeClubId,
+            awayClubId = awayClubId,
+            participants = eventParticipants,
+            rules = CompetitionMatchRules()
+        )
+        val managedGoalProbability = (1.0 - exp(-homeLambda / 90.0)).coerceIn(0.0, 1.0)
+        val opponentGoalProbability = (1.0 - exp(-awayLambda / 90.0)).coerceIn(0.0, 1.0)
+        val eventProfile = if (context.home) {
+            MatchEventGenerationProfile(
+                homeGoalProbability = managedGoalProbability,
+                awayGoalProbability = opponentGoalProbability
+            )
+        } else {
+            MatchEventGenerationProfile(
+                homeGoalProbability = opponentGoalProbability,
+                awayGoalProbability = managedGoalProbability
+            )
+        }
+        var eventLedger = MatchLedgerState.initial(eventInput)
+        val typedMatchEvents = mutableListOf<MatchEvent>()
+        for (minute in 1..90) {
+            val period = if (minute <= 45) MatchPeriod.FIRST_HALF else MatchPeriod.SECOND_HALF
+            val generated = SeededMatchEventGenerator.generate(
+                eventInput, eventLedger, minute, period, eventProfile
+            ) ?: continue
+            when (val reduction = MatchEventReducer.reduce(eventLedger, generated, eventInput)) {
+                is MatchEventReduction.Applied -> {
+                    eventLedger = reduction.state
+                    typedMatchEvents += generated
+                }
+                else -> Unit
+            }
+        }
+        val homeGoals = if (context.home) eventLedger.homeGoals else eventLedger.awayGoals
+        val awayGoals = if (context.home) eventLedger.awayGoals else eventLedger.homeGoals
         // Match presentation metrics are generated from the same match context as the score.
         val homePossession = (50 + (attack - opponent) * 0.65 + random.nextInt(-7, 8)).toInt().coerceIn(32, 68)
         val awayPossession = 100 - homePossession
@@ -110,8 +163,10 @@ object MatchEngine {
         }.filter { it.isNotBlank() }
         eventNotes += substitutionNotes
         val keyEvents = buildList {
-            repeat(homeGoals) { add("${random.nextInt(5, 90)}' GOL ${state.clubName}") }
-            repeat(awayGoals) { add("${random.nextInt(5, 90)}' GOL ${context.opponent}") }
+            typedMatchEvents.filter { it.type == MatchEventType.GOAL }.forEach { event ->
+                val managedScored = event.side == managedSide
+                add("${event.minute}' GOL ${if (managedScored) state.clubName else context.opponent}")
+            }
             if (yellowCards > 0) add("${random.nextInt(10, 85)}' Cartão amarelo")
             if (redCards > 0) add("${random.nextInt(20, 88)}' Cartão vermelho")
             if (eventNotes.any { it.contains("lesão") }) add("${random.nextInt(15, 82)}' Atendimento médico")
