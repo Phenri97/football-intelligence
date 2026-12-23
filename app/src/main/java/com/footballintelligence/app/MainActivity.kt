@@ -52,13 +52,13 @@ import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.absoluteValue
 
-private val bg = Color(0xFF101A15)
-private val panel = Color(0xFF202D25)
-private val green = Color(0xFF36D477)
-private val muted = Color(0xFF9BAAA1)
-private val surfaceAlt = Color(0xFF2A3C31)
-private val line = Color(0xFF3B5544)
-private val gold = Color(0xFFF2C66D)
+private val bg = FiDesign.background
+private val panel = FiDesign.surface
+private val green = FiDesign.primary
+private val muted = FiDesign.textSecondary
+private val surfaceAlt = FiDesign.surfaceElevated
+private val line = FiDesign.outline
+private val gold = FiDesign.accent
 private fun money(v: Long) = "R$ " + NumberFormat.getIntegerInstance(Locale("pt","BR")).format(v)
 private fun positionGroup(position: String): String = PlayerPositionClassifier.group(position)
 
@@ -202,13 +202,13 @@ fun FootballIntelligenceApp() {
             }
         }
     }
-    MaterialTheme(colorScheme = darkColorScheme(primary = green, background = bg, surface = panel)) {
+    MaterialTheme(colorScheme = FiDesign.colorScheme, shapes = FiDesign.shapes, typography = FiDesign.typography) {
         Scaffold(containerColor = bg, bottomBar = {
             if (state.careerStarted && state.activeMatch == null) NavigationBar(containerColor = panel, contentColor = Color.White) {
-                NavigationBarItem(selected = tab == "Início", onClick = { tab = "Início" }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Início", fontSize = 10.sp) })
-                NavigationBarItem(selected = tab == "Elenco", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Elenco", fontSize = 10.sp) })
-                NavigationBarItem(selected = tab == "Escalação" || tab == "Tática", onClick = { tab = "Escalação" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Tática", fontSize = 10.sp) })
-                NavigationBarItem(selected = tab == "Mercado", onClick = { tab = "Mercado" }, icon = { Icon(Icons.Default.SwapHoriz, null) }, label = { Text("Mercado", fontSize = 10.sp) })
+                NavigationBarItem(selected = tab == "Início", onClick = { tab = "Início" }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Início", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
+                NavigationBarItem(selected = tab == "Elenco", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Elenco", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
+                NavigationBarItem(selected = tab == "Escalação" || tab == "Tática", onClick = { tab = "Escalação" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Tática", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
+                NavigationBarItem(selected = tab == "Mercado", onClick = { tab = "Mercado" }, icon = { Icon(Icons.Default.SwapHoriz, null) }, label = { Text("Mercado", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
                 NavigationBarItem(selected = tab in listOf("Liga","Calendário","Partida","Pós-jogo","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base de dados","Rankings","Base","Clube","Finanças","Nova carreira"), onClick = { moreMenu = !moreMenu }, icon = {
                     Box {
                         Icon(Icons.Default.Apps, null)
@@ -218,7 +218,7 @@ fun FootballIntelligenceApp() {
                             }
                         }
                     }
-                }, label = { Text("Menu", fontSize = 10.sp) })
+                }, label = { Text("Menu", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
             }
         }) { padding ->
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -287,7 +287,7 @@ fun FootballIntelligenceApp() {
                                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                             Column(Modifier.weight(1f)) {
-                                                Text("PAINEL DA TEMPORADA", color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                                Text("PAINEL DA TEMPORADA", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                                                 Text(state.clubName, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                                                 Text("Comandante: ${state.managerName}", color = Color(0xFFD0DDD3), fontSize = 12.sp)
                                             }
@@ -300,7 +300,7 @@ fun FootballIntelligenceApp() {
                                         }
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                             Column(Modifier.weight(1f)) {
-                                                Text("ORÇAMENTO DISPONÍVEL", color = Color(0xFFB6C8BB), fontSize = 9.sp, letterSpacing = 1.sp)
+                                                Text("ORÇAMENTO DISPONÍVEL", color = Color(0xFFD0DDD3), fontSize = 11.sp, letterSpacing = 0.7.sp)
                                                 Text(money(state.cash), color = gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
                                             }
                                             val nextCareerFixture = CareerSeasonEngine.nextClubFixture(state)
@@ -1494,7 +1494,7 @@ private fun TacticalFormationLine(players: List<Player?>, role: String, onPlayer
 @Composable
 private fun TacticalPlayerMarker(player: Player?, role: String, onPlayerClick: (Player) -> Unit) {
     Column(
-        modifier = Modifier.widthIn(min = 42.dp, max = 70.dp).padding(horizontal = 1.dp)
+        modifier = Modifier.widthIn(min = 48.dp, max = 70.dp).heightIn(min = 64.dp).padding(horizontal = 1.dp)
             .clickable(enabled = player != null) { player?.let(onPlayerClick) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -1503,15 +1503,15 @@ private fun TacticalPlayerMarker(player: Player?, role: String, onPlayerClick: (
             color = if (player == null) Color(0xFF275E3C) else Color(0xFFE8F5EA),
             shape = MaterialTheme.shapes.large,
             border = androidx.compose.foundation.BorderStroke(1.dp, if (player == null) Color(0xFF8AB99A) else Color(0xFFB7E5C2)),
-            modifier = Modifier.size(34.dp)
+            modifier = Modifier.size(40.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(if (player == null) "+" else player.position, color = if (player == null) Color.White else Color(0xFF174B32), fontSize = 9.sp, fontWeight = FontWeight.Black)
             }
         }
-        Text(player?.name?.substringBefore(" ") ?: "VAGA", color = Color.White, fontSize = 8.sp,
+        Text(player?.name?.substringBefore(" ") ?: "VAGA", color = Color.White, fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text(if (player == null) role else "${player.rating} OVR", color = Color(0xFFB7DCC2), fontSize = 7.sp)
+        Text(if (player == null) role else "${player.rating} OVR", color = Color(0xFFB7DCC2), fontSize = 9.sp)
     }
 }
 
@@ -1593,8 +1593,8 @@ private fun ClubCrest(name: String, size: Int) {
 
 @Composable
 private fun CardBlock(content: @Composable ColumnScope.() -> Unit) {
-    Surface(color=panel, shape=MaterialTheme.shapes.medium, border = androidx.compose.foundation.BorderStroke(0.6.dp, line), modifier=Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement=Arrangement.spacedBy(7.dp), content=content)
+    Surface(color=panel, shape=MaterialTheme.shapes.medium, border = androidx.compose.foundation.BorderStroke(1.dp, line), modifier=Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(10.dp), content=content)
     }
 }
 @Composable
@@ -1616,24 +1616,24 @@ private fun PlayerCard(player: Player, isYouth: Boolean = false, onClick: () -> 
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(player.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(player.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
                     if (player.generated) Surface(color = Color(0xFF493B26), shape = MaterialTheme.shapes.small) {
                         Text("SIMULADO", color = gold, fontSize = 7.sp, fontWeight = FontWeight.Black,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 3.dp))
                     }
                 }
                 Text("${player.age} anos • Potencial ${player.potential} • ${money(player.marketValue)}",
-                    color = muted, fontSize = 10.sp)
+                    color = muted, fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Físico", color = muted, fontSize = 9.sp)
+                    Text("Físico", color = muted, fontSize = 11.sp)
                     LinearProgressIndicator(progress = { player.fitness.coerceIn(0,100) / 100f },
                         modifier = Modifier.weight(1f).height(6.dp), color = green, trackColor = line)
-                    Text("${player.fitness}%", color = Color.White, fontSize = 9.sp)
+                    Text("${player.fitness}%", color = Color.White, fontSize = 11.sp)
                 }
                 Text(
                     if (isYouth) "Moral ${player.morale}% • Atleta da base • Sem contrato"
                     else "Moral ${player.morale}% • Contrato ${player.contractMonths} meses",
-                    color = muted, fontSize = 9.sp
+                    color = muted, fontSize = 11.sp
                 )
             }
             Icon(Icons.Default.Groups, contentDescription = "Ver atleta", tint = muted)
@@ -1643,25 +1643,26 @@ private fun PlayerCard(player: Player, isYouth: Boolean = false, onClick: () -> 
 @Composable
 private fun SectionHeading(title: String, subtitle: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, color = green, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-        Text(subtitle, color = muted, fontSize = 11.sp)
+        Text(title, color = green, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+        Text(subtitle, color = muted, fontSize = 12.sp, lineHeight = 17.sp)
     }
 }
 @Composable
 private fun DashboardMetric(label: String, value: String, modifier: Modifier = Modifier, color: Color = surfaceAlt) {
     Surface(modifier = modifier, color = color, shape = MaterialTheme.shapes.large) {
         Column(Modifier.padding(horizontal = 11.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(label, color = muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text(value, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+            Text(label, color = FiDesign.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+            Text(value, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
         }
     }
 }
 @Composable
 private fun QuickAction(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(modifier = modifier, color = panel, shape = MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, line), onClick = onClick) {
-        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text(subtitle, color = muted, fontSize = 10.sp)
+        Column(Modifier.padding(14.dp).heightIn(min = 64.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalAlignment = Alignment.Start) {
+            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(subtitle, color = muted, fontSize = 12.sp, lineHeight = 16.sp)
         }
     }
 }
