@@ -199,8 +199,8 @@ object GameStateStore {
             periodMinute = saved.optInt("periodMinute", 0).coerceAtLeast(0),
             knockout = saved.optBoolean("knockout", false),
             extraTimeAdditionalSubstitution = saved.optBoolean("extraTimeAdditionalSubstitution", true),
-            activeLineup = readStrings(saved.optJSONArray("activeLineup")),
-            substitutedOutNames = readStrings(saved.optJSONArray("substitutedOutNames")),
+            activeLineup = readParallelStrings(saved.optJSONArray("activeLineup")),
+            substitutedOutNames = readParallelStrings(saved.optJSONArray("substitutedOutNames")),
             isStoppage = saved.optBoolean("isStoppage", false),
             pendingSubstitutions = pendingSubstitutions,
             substitutionWindowsUsed = saved.optInt("substitutionWindowsUsed", 0).coerceAtLeast(0),
@@ -208,10 +208,10 @@ object GameStateStore {
             penaltyClubScore = saved.optInt("penaltyClubScore", 0).coerceAtLeast(0),
             penaltyOpponentScore = saved.optInt("penaltyOpponentScore", 0).coerceAtLeast(0),
             penaltyRoundsTaken = saved.optInt("penaltyRoundsTaken", 0).coerceAtLeast(0),
-            penaltyHistory = readStrings(saved.optJSONArray("penaltyHistory")),
+            penaltyHistory = readParallelStrings(saved.optJSONArray("penaltyHistory")),
             substitutionsUsed = saved.optInt("substitutionsUsed", 0).coerceIn(0, 11),
-            participants = readStrings(saved.optJSONArray("participants")),
-            opponentLineup = readStrings(saved.optJSONArray("opponentLineup")).ifEmpty {
+            participants = readParallelStrings(saved.optJSONArray("participants")),
+            opponentLineup = readParallelStrings(saved.optJSONArray("opponentLineup")).ifEmpty {
                 (1..11).map { "${saved.optString("opponent")} • Atleta $it" }
             },
             matchRules = saved.optJSONObject("matchRules")?.let { rules ->
@@ -225,7 +225,7 @@ object GameStateStore {
                     returnSubstitutionsEnabled = rules.optBoolean("returnSubstitutionsEnabled", false)
                 )
             } ?: CompetitionMatchRules(),
-            opponentDismissedNames = readStrings(saved.optJSONArray("opponentDismissedNames")),
+            opponentDismissedNames = readParallelStrings(saved.optJSONArray("opponentDismissedNames")),
             opponentYellowCards = buildMap {
                 val cards = saved.optJSONObject("opponentYellowCards")
                 if (cards != null) {
@@ -398,6 +398,10 @@ private fun writeParallelMatches(matches: List<ParallelFixtureState>) = JSONArra
     }
 }
 
+private fun readParallelStrings(array: JSONArray?): List<String> = buildList {
+    if (array != null) for (index in 0 until array.length()) add(array.optString(index))
+}
+
 private fun readParallelMatches(array: JSONArray?): List<ParallelFixtureState> = buildList {
     if (array == null) return@buildList
     for (index in 0 until array.length()) {
@@ -410,7 +414,7 @@ private fun readParallelMatches(array: JSONArray?): List<ParallelFixtureState> =
                 val type = runCatching { MatchEventType.valueOf(event.optString("type")) }.getOrNull() ?: continue
                 val side = if (event.has("side")) runCatching { MatchSide.valueOf(event.optString("side")) }.getOrNull() else null
                 val sequence = event.optLong("sequence", 0L)
-                if (sequence <= 0L) continue
+                if (sequence <= 0L || event.optString("eventId").isBlank()) continue
                 add(MatchEvent(
                     event.optString("eventId"), sequence, event.optInt("minute"), period, type, side,
                     event.optString("participantId").takeIf { event.has("participantId") },
@@ -432,14 +436,14 @@ private fun readParallelMatches(array: JSONArray?): List<ParallelFixtureState> =
             }
             MatchLedgerState(
                 lastSequence = saved.optLong("lastSequence", 0L).coerceAtLeast(0L),
-                appliedEventIds = readStrings(saved.optJSONArray("appliedEventIds")).toSet(),
+                appliedEventIds = readParallelStrings(saved.optJSONArray("appliedEventIds")).toSet(),
                 homeGoals = saved.optInt("homeGoals", 0).coerceAtLeast(0),
                 awayGoals = saved.optInt("awayGoals", 0).coerceAtLeast(0),
                 yellowCards = yellowCards,
-                dismissedParticipantIds = readStrings(saved.optJSONArray("dismissedParticipantIds")).toSet(),
-                injuredParticipantIds = readStrings(saved.optJSONArray("injuredParticipantIds")).toSet(),
-                substitutedOutParticipantIds = readStrings(saved.optJSONArray("substitutedOutParticipantIds")).toSet(),
-                activeParticipantIds = readStrings(saved.optJSONArray("activeParticipantIds")).toSet(),
+                dismissedParticipantIds = readParallelStrings(saved.optJSONArray("dismissedParticipantIds")).toSet(),
+                injuredParticipantIds = readParallelStrings(saved.optJSONArray("injuredParticipantIds")).toSet(),
+                substitutedOutParticipantIds = readParallelStrings(saved.optJSONArray("substitutedOutParticipantIds")).toSet(),
+                activeParticipantIds = readParallelStrings(saved.optJSONArray("activeParticipantIds")).toSet(),
                 substitutionsUsed = saved.optInt("substitutionsUsed", 0).coerceAtLeast(0),
                 substitutionWindowMinutes = (0 until (saved.optJSONArray("substitutionWindowMinutes")?.length() ?: 0))
                     .map { saved.optJSONArray("substitutionWindowMinutes")!!.optInt(it) }.toSet(),
