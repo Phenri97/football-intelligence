@@ -5,6 +5,7 @@ import kotlin.random.Random
 object ManagerCareerEngine {
     private val clubs = listOf("Atlético do Vale", "União Serrana", "Ferroviário Central", "Real do Norte", "Portuários FC", "Aurora Esporte")
     fun generateOffers(state: AlphaGameState): AlphaGameState {
+        if (state.activeMatch != null) return state
         if (state.managerDismissed || state.managerOffers.isNotEmpty()) return state
         val chance = (0.12 + state.managerReputation / 250.0 + state.boardConfidence / 500.0).coerceIn(0.12, 0.55)
         if (Random.nextDouble() > chance) return state
@@ -38,11 +39,13 @@ object ManagerCareerEngine {
         return updated to "Você aceitou o desafio no ${offer.club}. Novo elenco e calendário preparados."
     }
     fun rejectOffer(state: AlphaGameState, index: Int): Pair<AlphaGameState, String> {
+        if (state.activeMatch != null) return state to "Propostas de trabalho ficam disponíveis após a partida."
         val offer = state.managerOffers.getOrNull(index) ?: return state to "Proposta não encontrada."
         return state.copy(managerOffers = state.managerOffers.filterIndexed { i, _ -> i != index },
             managerInbox = (listOf("Você recusou a proposta do ${offer.club}.") + state.managerInbox).take(12)) to "Proposta recusada."
     }
     fun renewContract(state: AlphaGameState): Pair<AlphaGameState, String> {
+        if (state.activeMatch != null) return state to "A renovação do treinador será tratada após a partida."
         if (state.managerDismissed) return state to "Você precisa assumir um clube antes de renovar."
         if (state.managerContractMonths > 3) return state to "A renovação será negociada nos últimos três meses do contrato."
         if (state.boardConfidence < 35) return state to "A diretoria não autorizou a renovação devido à baixa confiança."
@@ -69,6 +72,7 @@ object ManagerCareerEngine {
         else state to "A diretoria manteve o treinador, mas seguirá avaliando os resultados."
     }
     fun approachJobMarket(state: AlphaGameState): AlphaGameState {
+        if (state.activeMatch != null) return state
         if (!state.managerDismissed) return state
         val generated = generateOffers(state.copy(managerDismissed = false, managerOffers = emptyList()))
         return generated.copy(managerDismissed = true)
