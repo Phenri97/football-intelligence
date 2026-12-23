@@ -238,14 +238,21 @@ fun FootballIntelligenceApp() {
     }
     fun divisionLabelFor(team: DatabaseTeam): String {
         val brazilian = if (team.country.equals("BRA", true)) Brazil2027Data.club(team.name) else null
-        return brazilian?.let { "Série ${it.division}" }
-            ?: team.divisionName.ifBlank { if (team.level > 0) "Nível ${team.level}" else "Divisão não cadastrada" }
+        if (team.country.equals("BRA", true)) return brazilian?.let { "Série ${it.division}" } ?: "Divisão nacional não vinculada"
+        return team.divisionName.ifBlank { if (team.level > 0) "Nível ${team.level} • simulada" else "Divisão não cadastrada" }
     }
     fun countryLabel(code: String): String = when (code.uppercase()) {
         "BRA" -> "BRASIL"; "ENG" -> "INGLATERRA"; "ESP" -> "ESPANHA"; "ITA" -> "ITÁLIA"
         "GER" -> "ALEMANHA"; "FRA" -> "FRANÇA"; "POR" -> "PORTUGAL"; "NED" -> "PAÍSES BAIXOS"
         "ARG" -> "ARGENTINA"; "USA" -> "ESTADOS UNIDOS"; "MEX" -> "MÉXICO"
-        else -> code.uppercase()
+        "ENG" -> "INGLATERRA"; "SCO" -> "ESCÓCIA"; "WAL" -> "PAÍS DE GALES"; "NIR" -> "IRLANDA DO NORTE"
+        else -> java.util.Locale.getISOCountries().firstNotNullOfOrNull { iso ->
+            runCatching {
+                val locale = java.util.Locale("", iso)
+                locale.takeIf { it.isO3Country.equals(code, true) }
+                    ?.getDisplayCountry(java.util.Locale("pt", "BR"))
+            }.getOrNull()
+        }?.uppercase() ?: code.uppercase()
     }
     fun databaseTeamFor(club: ClubOption): DatabaseTeam? = footballDatabase?.teams?.firstOrNull {
         canonicalClubKey(it.name) == canonicalClubKey(club.name)
@@ -335,7 +342,10 @@ fun FootballIntelligenceApp() {
         val careerClub = selectedClub.copy(
             stadium = importedTeam?.capacity?.takeIf { it > 0 } ?: selectedClub.stadium
         )
-        val globalCohort = importedTeam?.takeIf { !it.country.equals("BRA", true) }?.let { selected ->
+        val importedDivisionCareer = importedTeam?.takeIf {
+            !it.country.equals("BRA", true) || selectedBrazilDivision == null
+        }
+        val globalCohort = importedDivisionCareer?.let { selected ->
             val sameDivision = footballDatabase?.teams.orEmpty().filter {
                 it.country.equals(selected.country, true) && it.level == selected.level
             }
@@ -351,8 +361,9 @@ fun FootballIntelligenceApp() {
                 .take(targetSize.coerceIn(2, 32))
         }.orEmpty()
         val globalLeagueTeams = globalCohort.map { it.name }.distinct()
-        val divisionLabel = importedTeam?.takeIf { !it.country.equals("BRA", true) }
-            ?.let { "GLOBAL-${it.country}-${it.level}" }
+        val divisionLabel = importedDivisionCareer?.let {
+            "GLOBAL-${it.country}-${it.level}"
+        }
         state = state.startNewCareer(careerClub, managerDraft, importedRoster, importedRivals,
             importedLeagueTeams = globalLeagueTeams, careerDivisionOverride = divisionLabel,
             importedLeagueTwoRounds = importedTeam?.competitionTwoRounds ?: true)
