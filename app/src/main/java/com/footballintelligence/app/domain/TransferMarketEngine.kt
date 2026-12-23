@@ -5,6 +5,7 @@ import kotlin.random.Random
 object TransferMarketEngine {
     private val bidders = listOf("Atlético do Vale", "União Serrana", "Ferroviário Central", "Real do Norte", "Portuários FC")
     fun generateBids(state: AlphaGameState): AlphaGameState {
+        if (state.activeMatch != null) return state
         if (state.incomingBids.isNotEmpty() || state.players.isEmpty()) return state
         if (Random.nextDouble() > 0.22) return state
         val loanedNames = state.loanedPlayers.map { it.player.name }.toSet()
@@ -21,6 +22,7 @@ object TransferMarketEngine {
         )
     }
     fun resolveBid(state: AlphaGameState, index: Int, accept: Boolean): Pair<AlphaGameState, String> {
+        if (state.activeMatch != null) return state to "Propostas de transferência ficam disponíveis após a partida."
         val bid = state.incomingBids.getOrNull(index) ?: return state to "Proposta não encontrada."
         if (!accept) return state.copy(incomingBids = state.incomingBids.filterIndexed { i, _ -> i != index },
             transferHistory = state.transferHistory + TransferOffer("BID-$index", bid.playerName, bid.buyingClub, bid.fee, "RECUSADA")) to "Você recusou a proposta por ${bid.playerName}."
