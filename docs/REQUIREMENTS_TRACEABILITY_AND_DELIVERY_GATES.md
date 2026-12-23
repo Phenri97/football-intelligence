@@ -161,10 +161,10 @@ Do not begin broad P2 feature expansion until P0 is closed. Do not merge to `mai
 
 ## 7. Latest implementation checkpoint
 
-- 2026-12-23, commit `b14217667cc68fa6ba7998fefd608e7352e19969`: batch simulation now creates one seeded random stream per fixture instead of calling global `Random` independently. An explicit `MatchContext.seed` can be supplied; otherwise a stable fallback seed is derived from club, opponent, career day, opponent strength and venue context.
-- Added unit tests for reproducibility with an explicit seed and with the deterministic fallback seed.
+- 2026-12-23, commits `9b2275a2b96a6ee59d334745ace2ce0364a416df` through `bbf25e21fd2c7561cb16ad2e7a6926be4ede040a`: batch simulation now creates one seeded random stream per fixture instead of calling global `Random` independently. An explicit `MatchContext.seed` can be supplied; otherwise a stable fallback seed is derived from club, opponent, career day, opponent strength and venue context. Poisson score sampling, statistics, discipline, injuries, player fitness and event minutes all consume the same stream.
+- Added unit tests for reproducibility with an explicit seed and with the deterministic fallback seed. A code-diff review caught and corrected the Poisson helper signature before claiming validation.
 - This is a prerequisite for MATCH-001, **not** batch/live unification. The two engines still use different event models and state transitions.
-- CI for this new head has not yet been observed. Run #506 validates only the previous head and must not be used to claim the new change passed.
+- CI run #511 was triggered for the preceding head `eac529c52e270e654b063e001742e8fcdc8eb67a`; it does not validate the corrected latest head. A new run for `bbf25e21fd2c7561cb16ad2e7a6926be4ede040a` remains pending/unobserved. Run #506 validates only the older baseline.
 
 ## 8. Change log
 
