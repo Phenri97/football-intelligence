@@ -22,6 +22,21 @@ class ReactiveMatchEngineTest {
         assertEquals("", LiveMatchEvent(5, "FOUL_AWAY", "Falta").notificationHeadline())
     }
 
+    @Test
+    fun matchAlertBatchKeepsEveryImportantEventInOrder() {
+        val events = listOf(
+            LiveMatchEvent(20, "SUBSTITUTION", "Saiu A; entrou B.", "B"),
+            LiveMatchEvent(20, "GOAL_HOME", "Gol de C.", "C"),
+            LiveMatchEvent(20, "FOUL_AWAY", "Falta do rival.")
+        )
+        assertEquals(
+            listOf("SUBSTITUIÇÃO REALIZADA • Saiu A; entrou B.", "GOL DO SEU TIME • Gol de C."),
+            matchEventAlertMessages(events, 0)
+        )
+        assertEquals(listOf("GOL DO SEU TIME • Gol de C."), matchEventAlertMessages(events, 1))
+        assertTrue(matchEventAlertMessages(events, events.size).isEmpty())
+    }
+
     @Test fun kickoffDoesNotPrecalculateScore() {
         val match = ReactiveMatchEngine.start("Rival", 65.0, true)
         assertEquals(0, match.minute)
