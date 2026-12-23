@@ -54,3 +54,10 @@ Make the phone screen feel like a football control room: show the most decision-
 - In-match penalty events now say `PÊNALTI PARA SEU TIME` or `PÊNALTI PARA O ADVERSÁRIO`; only `PENALTY_SHOOTOUT` is labeled as a shootout decision.
 - The Android CI job now has a 35-minute ceiling. Gradle test and APK-build tasks are interrupted after 9 minutes without completion and retried up to three times; ordinary test/build failures still fail immediately.
 - This recovery applies to the Gradle test/build commands, not to all GitHub Actions infrastructure steps or the assistant's ongoing development session. GitHub scheduled watchdog workflows run only from the repository's default branch, so a fully automatic cross-run watchdog cannot be activated on this unmerged beta branch without changing the default branch.
+
+## Seven-persona application review — tactical and report iteration
+
+- Career administration is separated from live-match context at both UI and domain layers.
+- Tactical pitch slots follow the selected formation, including the split midfield in 4-2-3-1. OVR and energy are visible on the pitch. Dragging or tapping two starters swaps their slots; selecting a slot and choosing a squad player replaces that position. During a live match, replacements are routed through legal substitution requests.
+- Match report presentation is shared between dashboard and post-match views, with result, tactical setup, compact statistics, and an event timeline.
+- The full persona review and remaining audit work are tracked in `docs/SEVEN_PERSONA_PRODUCT_AUDIT.md`.
