@@ -1151,7 +1151,9 @@ fun FootballIntelligenceApp() {
                         } }
                         items(state.careerFixtures.sortedWith(compareBy<CareerFixture> { it.matchDay }.thenBy { it.competitionId })) { fixture ->
                             CardBlock {
-                                Text("${CareerSeasonEngine.rules[fixture.competitionId]?.name ?: fixture.competitionId} • ${fixture.round}ª rodada/fase", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                val fixtureCompetitionName = if (state.careerDivision.startsWith("GLOBAL-") && fixture.competitionId == "league")
+                                    "Liga nacional simulada" else CareerSeasonEngine.rules[fixture.competitionId]?.name ?: fixture.competitionId
+                                Text("$fixtureCompetitionName • ${fixture.round}ª rodada/fase", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 Text("Rodada ${fixture.matchDay} • ${fixture.home}  ${fixture.homeGoals?.toString() ?: "—"} x ${fixture.awayGoals?.toString() ?: "—"}  ${fixture.away}", color = Color.White, fontSize = 12.sp)
                                 if (!fixture.played && (fixture.home == state.clubName || fixture.away == state.clubName)) Text("Próximo compromisso do seu clube", color = gold, fontSize = 10.sp)
                             }
