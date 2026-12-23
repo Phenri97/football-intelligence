@@ -73,9 +73,13 @@ object CareerSeasonEngine {
     }
 
     /** Builds a deterministic local league from one imported country/division cohort. */
-    fun createImportedLeague(userClub: String, importedClubNames: List<String>): List<CareerFixture> {
+    fun createImportedLeague(
+        userClub: String,
+        importedClubNames: List<String>,
+        twoRounds: Boolean = true
+    ): List<CareerFixture> {
         val teams = (listOf(userClub) + importedClubNames.filter { it.isNotBlank() && it != userClub })
-            .distinct().take(20).toMutableList()
+            .distinct().take(32).toMutableList()
         if (teams.size < 2) return emptyList()
         if (teams.size % 2 != 0) teams.add("BYE")
         val count = teams.size
@@ -90,7 +94,7 @@ object CareerSeasonEngine {
                     val home = if (round % 2 == 0) second else first
                     val away = if (round % 2 == 0) first else second
                     fixtures += CareerFixture("league", round, round, home, away)
-                    fixtures += CareerFixture("league", round + count - 1, round + count - 1, away, home)
+                    if (twoRounds) fixtures += CareerFixture("league", round + count - 1, round + count - 1, away, home)
                 }
             }
             rotation = listOf(rotation.first()) + listOf(rotation.last()) + rotation.subList(1, count - 1)
