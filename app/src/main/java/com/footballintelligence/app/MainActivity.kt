@@ -354,9 +354,7 @@ fun FootballIntelligenceApp() {
             val sameDivision = footballDatabase?.teams.orEmpty().filter {
                 it.country.equals(selected.country, true) && it.level == selected.level
             }
-            val cohort = if (sameDivision.size >= 2) sameDivision else footballDatabase?.teams.orEmpty().filter {
-                it.country.equals(selected.country, true)
-            }
+            val cohort = sameDivision
             val targetSize = selected.competitionTeamCount.takeIf { it >= 2 } ?: 20
             cohort.sortedWith(compareByDescending<DatabaseTeam> { it.reputation }.thenBy { it.name })
                 .let { ranked -> listOf(selected) + ranked.filterNot {
@@ -366,6 +364,10 @@ fun FootballIntelligenceApp() {
                 .take(targetSize.coerceIn(2, 48))
         }.orEmpty()
         val globalLeagueTeams = globalCohort.map { it.name }.distinct()
+        if (importedDivisionCareer != null && globalLeagueTeams.size < 2) {
+            notice = "A base possui apenas um clube nesta divisão/categoria de ${countryLabel(importedDivisionCareer.country)}. Não vou criar uma liga falsa com equipes de outras divisões. Escolha outro clube ou atualize a base."
+            return
+        }
         val divisionLabel = importedDivisionCareer?.let {
             "GLOBAL-${it.country}-${it.level}"
         }
