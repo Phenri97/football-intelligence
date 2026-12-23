@@ -211,6 +211,19 @@ fun FootballIntelligenceApp() {
     val sound = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }
     DisposableEffect(Unit) { onDispose { sound.release() } }
     fun finalizeLiveMatch(advanced: LiveMatchState) {
+        var matchdayState = state
+        val completedParallel = state.parallelMatches.map { live ->
+            var result = live
+            var safety = 0
+            while (!result.finished && safety < 150) {
+                result = ParallelFixtureEngine.advance(result)
+                safety++
+            }
+            result
+        }
+        matchdayState = matchdayState.copy(parallelMatches = completedParallel)
+        completedParallel.forEach { matchdayState = CareerSeasonEngine.recordRivalFixtureResult(matchdayState, it) }
+        state = matchdayState
         val fixture = CareerSeasonEngine.nextFixture(state)
         val clubGoals = advanced.homeGoals
         val opponentGoals = advanced.awayGoals
@@ -260,7 +273,12 @@ fun FootballIntelligenceApp() {
             val tacticalState = pendingMatchState ?: state
             val advanced = ReactiveMatchEngine.advance(before, tacticalState)
             liveMatch = advanced
-            if (!advanced.finished) state = state.copy(activeMatch = advanced)
+            val parallelAdvanced = state.parallelMatches.map { parallel ->
+                if (parallel.finished) parallel else ParallelFixtureEngine.advance(parallel)
+            }
+            var progressedState = state.copy(activeMatch = advanced, parallelMatches = parallelAdvanced)
+            parallelAdvanced.forEach { progressedState = CareerSeasonEngine.recordRivalFixtureResult(progressedState, it) }
+            state = progressedState
             matchMinute = advanced.minute
             val latestEvent = advanced.events.lastOrNull()?.takeIf { it.minute == advanced.minute }
             val reason = when {
@@ -428,6 +446,10 @@ fun FootballIntelligenceApp() {
                                                 val opponent = if (fixture.home == state.clubName) fixture.away else fixture.home
                                                 val home = fixture.home == state.clubName && !fixture.neutralVenue
                                                 val matchReadyState = state.copy(activeCompetitionId = fixture.competitionId).normalizeLineup()
+                                                val parallelMatches = state.careerFixtures.filter {
+                                                    it.competitionId == fixture.competitionId && it.matchDay == fixture.matchDay &&
+                                                        !it.played && it != fixture
+                                                }.map { ParallelFixtureEngine.start(it, matchReadyState) }
                                                 val startedMatch = ReactiveMatchEngine.start(
                                                     opponent, CareerSeasonEngine.opponentStrength(state, opponent), home,
                                                     seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue,
@@ -436,7 +458,7 @@ fun FootballIntelligenceApp() {
                                                 ).copy(participants = matchReadyState.startingLineup)
                                                 pendingMatchState = matchReadyState
                                                 liveMatch = startedMatch
-                                                state = matchReadyState.copy(activeMatch = startedMatch)
+                                                state = matchReadyState.copy(activeMatch = startedMatch, parallelMatches = parallelMatches)
                                                 matchMinute = 0; fastMatch = false; tacticalPause = false; substitutionCount = 0; matchRunning = true; navigateTo("Partida")
                                                 notice = "Partida iniciada contra $opponent."
                                             }, colors = ButtonDefaults.buttonColors(containerColor = green, contentColor = Color(0xFF092012))) {
@@ -688,7 +710,10 @@ fun FootballIntelligenceApp() {
                                             val rival = liveMatch?.awayGoals ?: 0
                                             if (fixture.home == state.clubName) own to rival else rival to own
                                         }
-                                        else -> simulatedRoundScore(fixture, matchMinute)
+                                        else -> state.parallelMatches.firstOrNull {
+                                            it.competitionId == fixture.competitionId && it.round == fixture.round &&
+                                                it.matchDay == fixture.matchDay && it.home == fixture.home && it.away == fixture.away
+                                        }?.let { it.homeGoals to it.awayGoals } ?: (0 to 0)
                                     }
                                     Triple(fixture, score.first, score.second)
                                 }
@@ -700,6 +725,10 @@ fun FootballIntelligenceApp() {
                                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                                     ) {
                                         roundScores.forEach { (fixture, homeScore, awayScore) ->
+                                            val parallel = state.parallelMatches.firstOrNull {
+                                                it.competitionId == fixture.competitionId && it.round == fixture.round &&
+                                                    it.matchDay == fixture.matchDay && it.home == fixture.home && it.away == fixture.away
+                                            }
                                             Surface(
                                                 color = surfaceAlt,
                                                 shape = MaterialTheme.shapes.small,
@@ -710,7 +739,12 @@ fun FootballIntelligenceApp() {
                                                     Text(fixture.home, color = Color.White, fontSize = 10.sp, maxLines = 1)
                                                     Text("$homeScore  •  $awayScore", color = gold, fontSize = 15.sp, fontWeight = FontWeight.Black)
                                                     Text(fixture.away, color = Color.White, fontSize = 10.sp, maxLines = 1)
-                                                    Text(if (fixture.played) "ENCERRADO" else if (fixture.home == state.clubName || fixture.away == state.clubName) "SEU JOGO" else "PROJEÇÃO", color = muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                                    Text(when {
+                                                        fixture.played || parallel?.finished == true -> "ENCERRADO"
+                                                        fixture.home == state.clubName || fixture.away == state.clubName -> "SEU JOGO"
+                                                        parallel != null -> "AO VIVO"
+                                                        else -> "AGUARDANDO"
+                                                    }, color = muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                                 }
                                             }
                                         }
@@ -752,7 +786,7 @@ fun FootballIntelligenceApp() {
                                                     fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(42.dp))
                                             }
                                         }
-                                        Text("A tabela é uma projeção da rodada em andamento; só resultados finalizados são gravados na carreira.",
+                                        Text("Classificação provisória calculada com placares reais da simulação paralela desta rodada. Os resultados são gravados quando cada partida termina.",
                                             color = muted, fontSize = 9.sp, lineHeight = 12.sp)
                                     }
                                 }
