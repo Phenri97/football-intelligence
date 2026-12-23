@@ -173,11 +173,11 @@ object ReactiveMatchEngine {
     }
 
     fun advance(match: LiveMatchState, team: AlphaGameState): LiveMatchState {
-        if (activeMatch.finished || activeMatch.phase in setOf("PENALTIES", "FINISHED")) return match
-        var activeMatch = when (activeMatch.phase) {
-            "HALF_TIME" -> activeMatch.copy(phase = "SECOND_HALF", periodMinute = 0, isStoppage = true)
-            "EXTRA_TIME_BREAK" -> activeMatch.copy(phase = "EXTRA_TIME_FIRST_HALF", periodMinute = 0, isStoppage = true)
-            "EXTRA_TIME_HALF_TIME" -> activeMatch.copy(phase = "EXTRA_TIME_SECOND_HALF", periodMinute = 0, isStoppage = true)
+        if (match.finished || match.phase in setOf("PENALTIES", "FINISHED")) return match
+        var activeMatch = when (match.phase) {
+            "HALF_TIME" -> match.copy(phase = "SECOND_HALF", periodMinute = 0, isStoppage = true)
+            "EXTRA_TIME_BREAK" -> match.copy(phase = "EXTRA_TIME_FIRST_HALF", periodMinute = 0, isStoppage = true)
+            "EXTRA_TIME_HALF_TIME" -> match.copy(phase = "EXTRA_TIME_SECOND_HALF", periodMinute = 0, isStoppage = true)
             else -> match
         }
         if (activeMatch.isStoppage && activeMatch.pendingSubstitutions.isNotEmpty()) {
@@ -205,9 +205,10 @@ object ReactiveMatchEngine {
         val tacticalAttack = tacticalAttackModifier(team.tacticalApproach)
         val tacticalRisk = tacticalRiskModifier(team.tacticalApproach)
         val pressingRisk = (team.pressingIntensity - 50) / 100.0
-        val formationPenalty = (100 - formationFitScore(team)) / 10.0
+        val tacticalTeam = team.copy(startingLineup = effectiveLineup)
+        val formationPenalty = (100 - formationFitScore(tacticalTeam)) / 10.0
         val attackEdge = averageRating + homeAdvantage + tacticalAttack - formationPenalty -
-            activeMatch.opponentStrength + redCardAttackEdge(match)
+            activeMatch.opponentStrength + redCardAttackEdge(activeMatch)
         val goalChance = (0.018 + attackEdge / 1800.0 + pressingRisk * 0.012).coerceIn(0.006, 0.075)
         val opponentChance = (0.021 - attackEdge / 2200.0 + pressingRisk * 0.009 +
             formationPenalty / 700.0 + tacticalRisk).coerceIn(0.006, 0.075)
