@@ -87,6 +87,30 @@ class TransferMarketEngineTest {
     }
 
     @Test
+    fun outgoingLoanRemovesPlayerAndReturnsHimWithSettledFees() {
+        val state = career()
+        val player = state.players.first().copy(contractMonths = 24)
+        val prepared = state.copy(players = listOf(player) + state.players.drop(1), startingLineup = listOf(player.name))
+        val fee = 80_000L
+        val result = prepared.loanPlayerOut(player.name, "Clube Destino", 6, fee)
+        val loaned = result.first
+
+        assertTrue(result.second.contains("emprestado"))
+        assertFalse(loaned.players.any { it.name == player.name })
+        assertFalse(loaned.startingLineup.contains(player.name))
+        assertEquals((prepared.monthlyWageBill - player.monthlyWage).coerceAtLeast(0L), loaned.monthlyWageBill)
+        assertTrue(loaned.loanedPlayers.single().isOutgoing)
+        assertEquals(prepared.cash, loaned.cash)
+
+        val returned = loaned.advanceCalendarWeeks(26)
+        assertTrue(returned.players.any { it.name == player.name })
+        assertTrue(returned.loanedPlayers.isEmpty())
+        assertEquals(loaned.cash + fee * 6L, returned.cash)
+        assertEquals(loaned.monthlyWageBill + player.monthlyWage, returned.monthlyWageBill)
+        assertTrue(returned.managerInbox.any { it.contains(player.name) && it.contains("retornaram") })
+    }
+
+    @Test
     fun loanedPlayerCannotBeSoldOrReceiveIncomingBid() {
         val state = career()
         val player = state.players.first().copy(rating = 75, age = 24)
