@@ -63,6 +63,7 @@ class GameStateStoreTest {
             lastFinalizedMatchId = "2027:league:1:1:home:away",
             seasonHistory = listOf(SeasonRecord(2026, base.clubName, "B", 3, 61, 18, 7, 13, 54, 39, "Semifinal", "promovido")),
             incomingBids = listOf(TransferBid(base.players[2].name, "Rival FC", 1_250_000L)),
+            loanedPlayers = listOf(PlayerLoan(base.players[3], "Clube Destino", 95_000L, 5, null, isOutgoing = true)),
             careerFixtures = base.careerFixtures + listOf(
                 CareerFixture(BrazilCupCareerEngine.competitionId, 5, 12, "Club A", "Club B", tieId = "2027-p5-001", leg = 1),
                 CareerFixture(BrazilCupCareerEngine.competitionId, 5, 13, "Club B", "Club A", 1, 1,
