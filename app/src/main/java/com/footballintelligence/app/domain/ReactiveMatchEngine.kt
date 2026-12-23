@@ -12,7 +12,7 @@ data class LiveMatchState(
     val events: List<LiveMatchEvent> = emptyList(), val seed: Int = 73421,
     val finished: Boolean = false,
     val phase: String = "FIRST_HALF", val periodMinute: Int = 0, val knockout: Boolean = false,
-    val extraTimeAdditionalSubstitution: Boolean = true, val activeLineup: List<String> = emptyList(),
+    val extraTimeAdditionalSubstitution: Boolean = true, val activeLineup: List<String> = emptyList(), val substitutedOutNames: List<String> = emptyList(),
     val isStoppage: Boolean = false, val pendingSubstitutions: List<MatchSubstitutionRequest> = emptyList(),
     val substitutionWindowsUsed: Int = 0, val lastSubstitutionWindowMinute: Int = -1, val penaltyClubScore: Int = 0, val penaltyOpponentScore: Int = 0,
     val penaltyRoundsTaken: Int = 0, val penaltyHistory: List<String> = emptyList(),
@@ -119,7 +119,7 @@ object ReactiveMatchEngine {
         if (index < 0 || incoming in lineup) return match
         lineup[index] = incoming
         return match.copy(
-            activeLineup = lineup, substitutionsUsed = match.substitutionsUsed + 1,
+            activeLineup = lineup, substitutedOutNames = (match.substitutedOutNames + outgoing).distinct(), substitutionsUsed = match.substitutionsUsed + 1,
             substitutionWindowsUsed = match.substitutionWindowsUsed + (if (countWindow && match.lastSubstitutionWindowMinute != match.minute) 1 else 0),
             lastSubstitutionWindowMinute = if (countWindow) match.minute else match.lastSubstitutionWindowMinute,
             participants = (match.participants + incoming).distinct(),
@@ -135,14 +135,17 @@ object ReactiveMatchEngine {
         val sentOff = match.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
         if (outgoing !in lineup || outgoing in sentOff) return match to "O atleta que sairá não está elegível em campo."
         if (incoming in lineup) return match to "O atleta escolhido já está em campo."
+        if (incoming in match.substitutedOutNames) return match to "Um atleta já substituído não pode retornar à partida."
         val player = team.players.firstOrNull { it.name == incoming } ?: return match to "Atleta não encontrado."
         if (player.injuryDays > 0 || player.suspensionMatches > 0 || player.fitness < 40) return match to "O atleta escolhido não está apto."
         val extraTimePhase = match.phase in setOf("EXTRA_TIME_BREAK", "EXTRA_TIME_FIRST_HALF", "EXTRA_TIME_HALF_TIME", "EXTRA_TIME_SECOND_HALF")
         val extra = if (match.knockout && match.extraTimeAdditionalSubstitution && extraTimePhase) 1 else 0
         val maxSubs = 5 + extra
         if (match.substitutionsUsed + match.pendingSubstitutions.size >= maxSubs) return match to "Limite de substituições atingido."
+        if (match.pendingSubstitutions.any { it.outgoing == outgoing || it.incoming == incoming }) return match to "Já existe uma solicitação conflitante pendente."
         val interval = isInterval(match.phase)
-        if (!interval && !match.isStoppage && match.substitutionWindowsUsed >= 3) return match to "As três janelas de substituição já foram utilizadas."
+        val maxWindows = 3 + extra
+        if (!interval && !match.isStoppage && match.substitutionWindowsUsed >= maxWindows) return match to "As três janelas de substituição já foram utilizadas."
         val normalized = if (match.activeLineup.isEmpty()) match.copy(activeLineup = lineup) else match
         return if (interval || normalized.isStoppage) {
             applySubstitution(normalized, outgoing, incoming, !interval) to "Substituição realizada: " + outgoing + " saiu; " + incoming + " entrou."

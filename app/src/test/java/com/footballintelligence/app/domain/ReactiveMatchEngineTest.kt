@@ -456,4 +456,18 @@ class ReactiveMatchEngineTest {
         assertEquals(1, second.substitutionWindowsUsed)
     }
 
+
+    @Test
+    fun substitutedPlayerCannotReturnToThePitch() {
+        val squad = team().normalizeLineup()
+        val lineup = squad.startingLineup
+        val bench = squad.players.first { it.name !in lineup && it.fitness >= 40 }
+        val match = ReactiveMatchEngine.start("Rival", 60.0, true, startingLineup = lineup)
+            .copy(isStoppage = true)
+        val first = ReactiveMatchEngine.requestSubstitution(match, squad, lineup.first(), bench.name).first
+        val rejected = ReactiveMatchEngine.requestSubstitution(first, squad, bench, lineup.first())
+        assertTrue(rejected.second.contains("não pode retornar"))
+        assertEquals(1, rejected.first.substitutionsUsed)
+    }
+
 }

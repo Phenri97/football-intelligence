@@ -539,7 +539,7 @@ fun FootballIntelligenceApp() {
                             val dismissed = liveMatch?.events.orEmpty().filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
                             val outgoingOptions = activeLineup.mapNotNull { name -> state.players.firstOrNull { it.name == name } }.filter { it.name !in dismissed }
                             val incomingOptions = state.players.filter {
-                                it.name !in activeLineup && it.name !in (liveMatch?.participants.orEmpty()) && it.injuryDays == 0 && it.suspensionMatches == 0 && it.fitness >= 40
+                                it.name !in activeLineup && it.name !in (liveMatch?.participants.orEmpty()) && it.name !in (liveMatch?.substitutedOutNames.orEmpty()) && it.injuryDays == 0 && it.suspensionMatches == 0 && it.fitness >= 40
                             }
                             val outgoingName = selectedOutgoingName.takeIf { name -> outgoingOptions.any { it.name == name } } ?: outgoingOptions.firstOrNull()?.name.orEmpty()
                             val incomingName = selectedIncomingName.takeIf { name -> incomingOptions.any { it.name == name } } ?: incomingOptions.firstOrNull()?.name.orEmpty()
@@ -573,7 +573,7 @@ fun FootballIntelligenceApp() {
                                     pendingMatchState = (pendingMatchState ?: state).copy(pressingIntensity = level)
                                 }, valueRange = 0f..100f)
                                 HorizontalDivider(color = line)
-                                Text("SUBSTITUIÇÕES • " + (liveMatch?.substitutionsUsed ?: 0) + "/" + substitutionLimit + " • JANELAS " + (liveMatch?.substitutionWindowsUsed ?: 0) + "/3",
+                                Text("SUBSTITUIÇÕES • " + (liveMatch?.substitutionsUsed ?: 0) + "/" + substitutionLimit + " • JANELAS " + (liveMatch?.substitutionWindowsUsed ?: 0) + "/" + (if (substitutionLimit == 6) 4 else 3),
                                     color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.weight(1f)) {
@@ -765,7 +765,8 @@ fun FootballIntelligenceApp() {
                                 Text("POSSE ${clubPossession}% x ${100 - clubPossession}% • ESCANTEIOS ${matchStats.clubCorners} x ${matchStats.opponentCorners} • FALTAS ${matchStats.clubFouls} x ${matchStats.opponentFouls}", color = muted, fontSize = 10.sp)
                             }
                             Text(liveMatch?.events?.takeLast(5)?.joinToString("\\n") { it.description } ?: "A partida ainda não teve eventos.", color = muted, fontSize = 11.sp)
-                            if (liveMatch != null && !liveMatch!!.finished && !matchRunning && !tacticalPause) {
+                            if (liveMatch != null && !liveMatch!!.finished && !matchRunning && !tacticalPause &&
+                                liveMatch!!.phase !in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME", "PENALTIES")) {
                                 Button(onClick = { matchRunning = true; notice = "Partida recuperada. A simulação foi retomada."; }, modifier = Modifier.fillMaxWidth()) {
                                     Text("RETOMAR PARTIDA")
                                 }
