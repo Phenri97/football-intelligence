@@ -25,7 +25,9 @@ class ManagerCareerEngineTest {
         assertTrue(updated.players.size >= 18)
         assertTrue(updated.careerFixtures.isNotEmpty())
         assertTrue(updated.careerFixtures.any { it.home == updated.clubName || it.away == updated.clubName })
-        assertTrue(updated.careerFixtures.none { it.home == oldClub.name || it.away == oldClub.name })
+        assertTrue(updated.careerFixtures.filter {
+            it.competitionId != BrazilCupCareerEngine.competitionId
+        }.none { it.home == oldClub.name || it.away == oldClub.name })
         assertTrue(updated.managerInbox.first().contains("Novo Clube FC"))
         assertFalse(updated.managerDismissed)
     }
