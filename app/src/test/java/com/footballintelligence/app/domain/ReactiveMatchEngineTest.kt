@@ -265,6 +265,10 @@ class ReactiveMatchEngineTest {
         assertEquals(squad.players.first { it.name == substitute }.fitness - 2,
             updated.players.first { it.name == substitute }.fitness)
         assertEquals(1, updated.players.first { it.name == substitute }.appearances)
+        assertEquals(90, updated.players.first { it.name == fullMatchPlayer }.minutesPlayedSeason)
+        assertEquals(90, updated.players.first { it.name == fullMatchPlayer }.careerMinutesPlayed)
+        assertEquals(15, updated.players.first { it.name == substitute }.minutesPlayedSeason)
+        assertEquals(15, updated.players.first { it.name == substitute }.careerMinutesPlayed)
     }
 
     @Test
