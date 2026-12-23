@@ -54,6 +54,9 @@ class GameStateStoreTest {
             )
         )
         val state = base.copy(
+            players = base.players.mapIndexed { index, player ->
+                if (index == 0) player.copy(brazilCupYellowCards = 2, brazilCupSuspensionMatches = 1) else player
+            },
             cash = 8_765_432L,
             activeMatch = liveMatch,
             activeCompetitionId = "cup",
