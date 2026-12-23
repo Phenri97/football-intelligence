@@ -188,11 +188,12 @@ object ReactiveMatchEngine {
         if (match.finished || match.phase in setOf("PENALTIES", "FINISHED")) return match to "A partida não aceita mais substituições."
         val lineup = match.activeLineup.ifEmpty { team.startingLineup }
         val sentOff = match.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
+        val injured = match.events.filter { it.kind == "INJURY" }.mapNotNull { it.playerName }.toSet()
         if (outgoing !in lineup || outgoing in sentOff) return match to "O atleta que sairá não está elegível em campo."
         if (incoming in lineup) return match to "O atleta escolhido já está em campo."
         if (incoming in match.substitutedOutNames) return match to "Um atleta já substituído não pode retornar à partida."
         val player = team.players.firstOrNull { it.name == incoming } ?: return match to "Atleta não encontrado."
-        if (!player.isEligibleFor(team)) return match to "O atleta escolhido não está apto."
+        if (!player.isEligibleFor(team) || incoming in injured) return match to "O atleta escolhido não está apto."
         val extraTimePhase = match.phase in setOf("EXTRA_TIME_BREAK", "EXTRA_TIME_FIRST_HALF", "EXTRA_TIME_HALF_TIME", "EXTRA_TIME_SECOND_HALF")
         val extra = if (match.knockout && match.extraTimeAdditionalSubstitution && extraTimePhase) 1 else 0
         val maxSubs = 5 + extra
