@@ -1146,7 +1146,11 @@ fun FootballIntelligenceApp() {
                                     tab = "Início"
                                 }, enabled = state.activeMatch == null, modifier = Modifier.fillMaxWidth().height(38.dp)) { Text("ENCERRAR TEMPORADA E INICIAR A PRÓXIMA", fontSize = 10.sp) }
                             } else {
-                                Text("Para encerrar a temporada, conclua a liga e todas as partidas da sua equipe na copa.", color = muted, fontSize = 11.sp)
+                                Text(
+                                    if (state.careerDivision.startsWith("GLOBAL-")) "Para encerrar a temporada, conclua todas as partidas da liga nacional simulada."
+                                    else "Para encerrar a temporada, conclua a liga e todas as partidas da sua equipe na copa.",
+                                    color = muted, fontSize = 11.sp
+                                )
                             }
                         } }
                         items(state.careerFixtures.sortedWith(compareBy<CareerFixture> { it.matchDay }.thenBy { it.competitionId })) { fixture ->
