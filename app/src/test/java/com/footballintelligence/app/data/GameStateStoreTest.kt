@@ -92,6 +92,8 @@ class GameStateStoreTest {
             careerLeagueTwoRounds = false,
             careerCompetitionName = "Campeonato Inglês • 2ª Divisão",
             careerCompetitionConfigured = true,
+            careerPromotionPlaces = 2,
+            careerRelegationPlaces = 3,
             lastFinalizedMatchId = "2027:league:1:1:home:away",
             seasonHistory = listOf(SeasonRecord(2026, base.clubName, "B", 3, 61, 18, 7, 13, 54, 39, "Semifinal", "promovido")),
             incomingBids = listOf(TransferBid(base.players[2].name, "Rival FC", 1_250_000L)),
