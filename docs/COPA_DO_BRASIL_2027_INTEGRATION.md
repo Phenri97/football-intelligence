@@ -22,6 +22,8 @@ Primary source: [CBF — Regulamento Específico da Copa do Brasil 2027 (REC)](h
 
 The CBF RNC 2027 PDF is also used for phase-5 seeding: the 32 entrants are ranked, the top 16 are placed in one block and drawn against the remaining 16. The pairing itself is still generated deterministically by the game until an official draw is available.
 
+**Neutral-final support:** fixtures now persist a neutral-venue flag. The match engine and matchday finance can therefore avoid incorrectly granting home advantage or home gate revenue in the final.
+
 ## Integration requirements
 
 1. Keep the existing same-division cup explicitly labelled as a simulated career cup; do not silently rename it Copa do Brasil.

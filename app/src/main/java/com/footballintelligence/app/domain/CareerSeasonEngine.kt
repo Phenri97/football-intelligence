@@ -180,7 +180,7 @@ object CareerSeasonEngine {
         ) else state
         val settled = MatchdayFinanceEngine.settle(
             matchUpdated,
-            isHome = fixture.home == state.clubName,
+            isHome = fixture.home == state.clubName && !fixture.neutralVenue,
             opponentStrength = opponentStrength(if (fixture.home == state.clubName) fixture.away else fixture.home),
             weeksElapsed = weeksElapsed
         )
