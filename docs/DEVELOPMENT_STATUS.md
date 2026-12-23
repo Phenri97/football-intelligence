@@ -70,7 +70,8 @@ Primary source: [CBF — Regulamento Específico da Copa do Brasil 2027 (REC)](h
 - New career creation reads the 128-club entry catalog and starts the managed club at its declared entry phase. Non-qualified clubs do not receive an invented entry; their tournament is simulated to completion.
 - Rival ties are simulated deterministically. The managed club's tie remains playable, and the next phase is generated only after all ties in the current phase are resolved.
 - Persisted bracket state reuses `CareerFixture` fields (`tieId`, `leg`, `tieWinner`, scores and penalties), preserving compatibility with existing JSON saves.
-- Phases 1–4 and 9 use single matches; phases 5–8 use two legs. The live engine now carries first-leg aggregate goals into the second leg so extra time and penalties are considered only when the aggregate remains level.
+- Phases 1–4 and 9 use single matches; phases 5–8 use two legs. The live engine carries first-leg aggregate goals into the second leg so extra time and penalties are considered only when the aggregate remains level.
+- Interrupted matches persist the actual phase, period minute, extra-time state, substitutions and pending requests, penalty score/history, lineup, events, player minutes and aggregate score. This also fixes interrupted extra-time and penalty resumption generally.
 - Added the competition selector, calendar display, knockout kickoff behavior, season-completion checks and season-history outcome selection.
 - Added regression tests for entry-phase placement, non-qualified clubs, single-match penalties, two-leg advancement, aggregate-aware extra time and save round-tripping.
 
