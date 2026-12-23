@@ -2304,9 +2304,9 @@ private fun TacticalPitchBoard(
             ) {
                 Text("ATAQUE", color = Color(0xFFB9E9C5), fontSize = 9.sp, fontWeight = FontWeight.Black)
                 TacticalFormationLine(attack, "ATA", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitBitmap)
-                TacticalFormationLine(midfield, "MEI", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitPath)
-                TacticalFormationLine(defense, "DEF", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitPath)
-                TacticalFormationLine(listOf(goalkeeper), "GOL", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitPath)
+                TacticalFormationLine(midfield, "MEI", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitBitmap)
+                TacticalFormationLine(defense, "DEF", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitBitmap)
+                TacticalFormationLine(listOf(goalkeeper), "GOL", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitBitmap)
                 Text("DEFESA", color = Color(0xFFB9E9C5), fontSize = 9.sp, fontWeight = FontWeight.Black)
             }
             Surface(color = Color(0xDD0C321D), shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopEnd)) {
