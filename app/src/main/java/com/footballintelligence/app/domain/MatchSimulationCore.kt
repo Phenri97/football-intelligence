@@ -74,8 +74,14 @@ data class MatchLedgerState(
     val dismissedParticipantIds: Set<String> = emptySet(),
     val injuredParticipantIds: Set<String> = emptySet(),
     val substitutedOutParticipantIds: Set<String> = emptySet(),
+    val activeParticipantIds: Set<String> = emptySet(),
     val abandoned: Boolean = false
-)
+) {
+    companion object {
+        fun initial(input: MatchSimulationInput) = MatchLedgerState(
+            activeParticipantIds = input.participants.filter { it.starter }.map { it.id }.toSet()
+        )
+    }
 
 sealed class MatchEventReduction {
     data class Applied(val state: MatchLedgerState) : MatchEventReduction()
@@ -113,9 +119,16 @@ object MatchEventReducer {
             event.type !in setOf(MatchEventType.PERIOD_ENDED, MatchEventType.ABANDONED)) {
             return MatchEventReduction.Rejected(state, "Dismissed participant cannot act")
         }
-        if (participant != null && participant.id in state.substitutedOutParticipantIds &&
-            event.type != MatchEventType.PERIOD_ENDED) {
-            return MatchEventReduction.Rejected(state, "Substituted participant cannot act")
+        val requiresActiveParticipant = event.type in setOf(
+            MatchEventType.GOAL, MatchEventType.YELLOW_CARD, MatchEventType.SECOND_YELLOW,
+            MatchEventType.RED_CARD, MatchEventType.INJURY, MatchEventType.SHOT,
+            MatchEventType.PENALTY_SCORED, MatchEventType.PENALTY_MISSED
+        )
+        if (requiresActiveParticipant && participant != null && participant.id !in state.activeParticipantIds) {
+            return MatchEventReduction.Rejected(state, "Participant is not active on the pitch")
+        }
+        if (participant != null && participant.id in state.injuredParticipantIds && requiresActiveParticipant) {
+            return MatchEventReduction.Rejected(state, "Injured participant cannot act")
         }
 
         var next = state.copy(
@@ -146,7 +159,10 @@ object MatchEventReducer {
             MatchEventType.INJURY -> {
                 val id = event.participantId
                     ?: return MatchEventReduction.Rejected(state, "Injury requires a participant")
-                next = next.copy(injuredParticipantIds = next.injuredParticipantIds + id)
+                next = next.copy(
+                    injuredParticipantIds = next.injuredParticipantIds + id,
+                    activeParticipantIds = next.activeParticipantIds - id
+                )
             }
             MatchEventType.SUBSTITUTION -> {
                 val outgoing = event.relatedParticipantId
@@ -155,10 +171,23 @@ object MatchEventReducer {
                 if (participant.side != related?.side) {
                     return MatchEventReduction.Rejected(state, "Substitution sides must match")
                 }
-                if (outgoing in next.dismissedParticipantIds || outgoing in next.substitutedOutParticipantIds) {
+                if (outgoing !in next.activeParticipantIds && outgoing !in next.injuredParticipantIds) {
                     return MatchEventReduction.Rejected(state, "Outgoing participant is not on the pitch")
                 }
-                next = next.copy(substitutedOutParticipantIds = next.substitutedOutParticipantIds + outgoing)
+                if (participant.id in next.activeParticipantIds || participant.id in next.dismissedParticipantIds ||
+                    participant.id in next.injuredParticipantIds) {
+                    return MatchEventReduction.Rejected(state, "Incoming participant is not eligible")
+                }
+                if (participant.id in next.substitutedOutParticipantIds && !input.rules.returnSubstitutionsEnabled) {
+                    return MatchEventReduction.Rejected(state, "Return substitutions are disabled")
+                }
+                next = next.copy(
+                    substitutedOutParticipantIds = next.substitutedOutParticipantIds + outgoing,
+                    activeParticipantIds = (next.activeParticipantIds - outgoing + participant.id),
+                    substitutedOutParticipantIds = if (input.rules.returnSubstitutionsEnabled)
+                        next.substitutedOutParticipantIds - participant.id + outgoing
+                    else next.substitutedOutParticipantIds + outgoing
+                )
             }
             MatchEventType.ABANDONED -> next = next.copy(abandoned = true)
             else -> Unit
@@ -167,7 +196,7 @@ object MatchEventReducer {
     }
 
     fun replay(input: MatchSimulationInput, events: List<MatchEvent>): MatchEventReduction {
-        var state = MatchLedgerState()
+        var state = MatchLedgerState.initial(input)
         events.forEach { event ->
             when (val result = reduce(state, event, input)) {
                 is MatchEventReduction.Applied -> state = result.state
