@@ -93,6 +93,48 @@ class GameStateStoreTest {
     }
 
     @Test
+    fun parallelFixturesAndTypedLedgersSurviveJsonRoundTrip() {
+        val input = MatchSimulationInput(
+            fixtureId = "league:3:8:Home FC:Away FC",
+            seed = 773L,
+            homeClubId = "Home FC",
+            awayClubId = "Away FC",
+            participants = listOf(
+                MatchParticipant("home:9", MatchSide.HOME, "Atacante", starter = true),
+                MatchParticipant("away:4", MatchSide.AWAY, "Defensor", starter = true)
+            ),
+            rules = CompetitionMatchRules()
+        )
+        val event = MatchEvent(
+            "league:3:8:Home FC:Away FC:1", 1, 22, MatchPeriod.FIRST_HALF,
+            MatchEventType.GOAL, MatchSide.HOME, "home:9"
+        )
+        val ledger = MatchEventReducer.reduce(MatchLedgerState.initial(input), event, input)
+            as MatchEventReduction.Applied
+        val parallel = ParallelFixtureState(
+            competitionId = "league",
+            round = 3,
+            matchDay = 8,
+            home = "Home FC",
+            away = "Away FC",
+            homeStrength = 67.0,
+            awayStrength = 62.0,
+            minute = 22,
+            periodMinute = 22,
+            homeGoals = 1,
+            awayGoals = 0,
+            seed = 773,
+            typedEvents = listOf(event),
+            ledgerState = ledger.state
+        )
+        val state = career().copy(parallelMatches = listOf(parallel))
+
+        val restored = GameStateStore.decode(GameStateStore.encode(state))
+
+        assertEquals(state, restored)
+    }
+
+    @Test
     fun validPrimarySaveTakesPrecedenceOverOlderBackup() {
         val result = SaveRecovery.recover("primary", "backup") { raw ->
             if (raw == "primary" || raw == "backup") raw else null
