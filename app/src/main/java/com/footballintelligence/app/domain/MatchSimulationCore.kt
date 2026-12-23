@@ -82,6 +82,7 @@ data class MatchLedgerState(
             activeParticipantIds = input.participants.filter { it.starter }.map { it.id }.toSet()
         )
     }
+}
 
 sealed class MatchEventReduction {
     data class Applied(val state: MatchLedgerState) : MatchEventReduction()
