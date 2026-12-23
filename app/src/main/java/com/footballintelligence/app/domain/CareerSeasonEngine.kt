@@ -309,7 +309,8 @@ object CareerSeasonEngine {
         val newFixtures = createLeague(state.clubName, nextDivision) + createCup(state.clubName, nextDivision)
         val revisedPlayers = state.players.map { player ->
             player.copy(appearances = 0, goals = 0, assists = 0, averageMatchRating = 6.5,
-                minutesPlayedSeason = 0, yellowCardsSeason = 0, redCardsSeason = 0, suspensionMatches = 0)
+                minutesPlayedSeason = 0, yellowCardsSeason = 0, redCardsSeason = 0, suspensionMatches = 0,
+                brazilCupYellowCards = 0, brazilCupSuspensionMatches = 0)
         }
         val reputationChange = when {
             nextDivision != currentDivision && nextDivision < currentDivision -> 6
