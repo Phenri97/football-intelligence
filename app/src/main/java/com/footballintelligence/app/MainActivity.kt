@@ -1055,7 +1055,8 @@ fun FootballIntelligenceApp() {
                                         selectedPlayer = player
                                     } else applyTacticalSwap(selectedTacticalSlot, index)
                                 },
-                                onSwapSlots = { from, to -> applyTacticalSwap(from, to) }
+                                onSwapSlots = { from, to -> applyTacticalSwap(from, to) },
+                                selectedSlot = selectedTacticalSlot
                             )
                             Text("FILTRAR ATLETAS", color = green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1064,12 +1065,12 @@ fun FootballIntelligenceApp() {
                                         label = { Text(filter, fontSize = 10.sp) })
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(onClick = {
                                     val best = LineupOptimizer.bestStartingEleven(state)
                                     val result = state.setStartingLineup(best); state = result.first; notice = "Escalação automática definida."
-                                }) { Text("ESCALAR MELHORES") }
-                                OutlinedButton(onClick = { state = state.copy(startingLineup = emptyList()); notice = "Seleção manual limpa; escalação automática será usada." }) { Text("AUTOMÁTICA") }
+                                }, modifier = Modifier.height(34.dp)) { Text("ESCALAR MELHORES", fontSize = 9.sp) }
+                                OutlinedButton(onClick = { state = state.copy(startingLineup = emptyList()); selectedTacticalSlot = -1; notice = "Seleção manual limpa; escalação automática será usada." }, modifier = Modifier.height(34.dp)) { Text("LIMPAR", fontSize = 9.sp) }
                             }
                         } }
                         items(state.players.filter { player ->
@@ -1447,6 +1448,7 @@ fun FootballIntelligenceApp() {
                             Text("PLANO DE JOGO", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text("As escolhas abaixo alteram a simulação: produção ofensiva, proteção defensiva, faltas e desgaste físico.", color = muted)
                             Text("Formação: ${state.formation}", color = Color.White, fontWeight = FontWeight.Bold)
+                            if (selectedTacticalSlot >= 0) Text("POSIÇÃO ${selectedTacticalSlot + 1} SELECIONADA • toque em outro atleta para trocar", color = gold, fontSize = 10.sp)
                             TacticalPitchBoard(
                                 state = state,
                                 onPlayerClick = { selectedPlayer = it },
@@ -1457,16 +1459,18 @@ fun FootballIntelligenceApp() {
                                 },
                                 onSwapSlots = { from, to -> applyTacticalSwap(from, to) }
                             )
-                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach { shape ->
-                                    if (state.formation == shape) Button(onClick = { state = state.copy(formation = shape) }) { Text(shape) }
-                                    else OutlinedButton(onClick = { state = state.copy(formation = shape) }) { Text(shape) }
+                                    FilterChip(selected = state.formation == shape, onClick = { state = state.copy(formation = shape) },
+                                        label = { Text(shape, fontSize = 10.sp) })
                                 }
                             }
                             Text("Abordagem: ${state.tacticalApproach}", color = Color.White, fontWeight = FontWeight.Bold)
-                            listOf("Equilibrada","Ofensiva","Defensiva","Contra-ataque").forEach { style ->
-                                if (state.tacticalApproach == style) Button(onClick = { state = state.copy(tacticalApproach = style) }, modifier = Modifier.fillMaxWidth()) { Text("$style • selecionada") }
-                                else OutlinedButton(onClick = { state = state.copy(tacticalApproach = style) }, modifier = Modifier.fillMaxWidth()) { Text(style) }
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                listOf("Equilibrada","Ofensiva","Defensiva","Contra-ataque").forEach { style ->
+                                    FilterChip(selected = state.tacticalApproach == style, onClick = { state = state.copy(tacticalApproach = style) },
+                                        label = { Text(style, fontSize = 10.sp) })
+                                }
                             }
                             Text("Intensidade de pressão: ${state.pressingIntensity}/100", color = Color.White, fontWeight = FontWeight.Bold)
                             Slider(value = state.pressingIntensity.toFloat(), onValueChange = { state = state.copy(pressingIntensity = it.toInt().coerceIn(0,100)) }, valueRange = 0f..100f)
