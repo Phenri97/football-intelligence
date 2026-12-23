@@ -35,6 +35,50 @@ class MatchdayFinanceEngineTest {
     }
 
     @Test
+    fun copaDoBrasilGateShareFollowsEachPhase() {
+        val id = BrazilCupCareerEngine.competitionId
+        assertEquals(60, MatchdayFinanceEngine.gateSharePercent(id, 1, true))
+        assertEquals(40, MatchdayFinanceEngine.gateSharePercent(id, 1, false))
+        assertEquals(60, MatchdayFinanceEngine.gateSharePercent(id, 4, true))
+        assertEquals(40, MatchdayFinanceEngine.gateSharePercent(id, 4, false))
+        assertEquals(100, MatchdayFinanceEngine.gateSharePercent(id, 5, true))
+        assertEquals(0, MatchdayFinanceEngine.gateSharePercent(id, 5, false))
+        assertEquals(100, MatchdayFinanceEngine.gateSharePercent(id, 8, true))
+        assertEquals(0, MatchdayFinanceEngine.gateSharePercent(id, 8, false))
+        assertEquals(0, MatchdayFinanceEngine.gateSharePercent(id, 9, true))
+        assertEquals(0, MatchdayFinanceEngine.gateSharePercent(id, 9, false))
+    }
+
+    @Test
+    fun awayClubReceivesFortyPercentOfNetGateInEarlyBrazilCupPhases() {
+        val state = career()
+        val (updated, report) = MatchdayFinanceEngine.settle(
+            state, isHome = false, opponentStrength = 72.0, weeksElapsed = 0,
+            competitionId = BrazilCupCareerEngine.competitionId, phase = 2,
+            opponentName = "Flamengo"
+        )
+
+        assertTrue(updated.totalRevenue > state.totalRevenue)
+        assertEquals(65_000L, updated.totalExpenses - state.totalExpenses)
+        assertTrue(report.contains("40% da renda líquida"))
+        assertEquals(state.cash + (updated.totalRevenue - state.totalRevenue) - 65_000L, updated.cash)
+    }
+
+    @Test
+    fun brazilCupFinalDoesNotPayGateRevenueToEitherClub() {
+        val state = career()
+        val (updated, report) = MatchdayFinanceEngine.settle(
+            state, isHome = false, opponentStrength = 72.0, weeksElapsed = 0,
+            competitionId = BrazilCupCareerEngine.competitionId, phase = 9,
+            opponentName = "Flamengo", neutralVenue = true
+        )
+
+        assertEquals(state.totalRevenue, updated.totalRevenue)
+        assertEquals(state.cash, updated.cash)
+        assertTrue(report.contains("0% da renda líquida"))
+    }
+
+    @Test
     fun zeroTicketPriceDoesNotCrashOrCreateRevenue() {
         val state = career().copy(averageTicketPrice = 0)
         val (updated, _) = MatchdayFinanceEngine.settle(state, isHome = true, opponentStrength = 55.0)
