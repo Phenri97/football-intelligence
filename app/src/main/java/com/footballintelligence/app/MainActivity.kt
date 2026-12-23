@@ -255,7 +255,10 @@ fun FootballIntelligenceApp() {
                 RivalClub(team.name, strength, strength * 250_000L, strength * 18_000L,
                     (45 + team.reputation * 8).coerceIn(35, 95), 65, "Equilibrado", roster = roster)
             }
-        state = state.startNewCareer(selectedClub, managerDraft, importedRoster, importedRivals)
+        val careerClub = selectedClub.copy(
+            stadium = importedTeam?.capacity?.takeIf { it > 0 } ?: selectedClub.stadium
+        )
+        state = state.startNewCareer(careerClub, managerDraft, importedRoster, importedRivals)
         navigationHistory = listOf("Início")
         tab = "Início"
         confirmNewCareer = false
