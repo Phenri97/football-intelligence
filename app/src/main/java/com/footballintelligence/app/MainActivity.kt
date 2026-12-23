@@ -193,7 +193,7 @@ fun FootballIntelligenceApp() {
     var tacticalPause by remember { mutableStateOf(false) }
     var pauseReason by remember { mutableStateOf("") }
     var matchEventAlert by rememberSaveable { mutableStateOf("") }
-    var lastSeenMatchEventKey by rememberSaveable { mutableStateOf(restoredActiveMatch?.events?.lastOrNull()?.let { "${it.minute}|${it.kind}|${it.description}|${it.playerName.orEmpty()}" }.orEmpty()) }
+    var lastSeenMatchEventCount by rememberSaveable { mutableIntStateOf(restoredActiveMatch?.events?.size ?: 0) }
     var substitutionCount by remember { mutableIntStateOf(state.activeMatch?.substitutionsUsed ?: 0) }
     var selectedOutgoingName by remember { mutableStateOf("") }
     var selectedIncomingName by remember { mutableStateOf("") }
@@ -309,26 +309,15 @@ fun FootballIntelligenceApp() {
             }
         }
     }
-    LaunchedEffect(liveMatch?.events?.lastOrNull()) {
-        val event = liveMatch?.events?.lastOrNull()
-        if (event != null) {
-            val eventKey = "${event.minute}|${event.kind}|${event.description}|${event.playerName.orEmpty()}"
-            if (eventKey != lastSeenMatchEventKey) {
-                lastSeenMatchEventKey = eventKey
-                val headline = when (event.kind) {
-                    "GOAL_HOME" -> if (liveMatch?.home == true) "GOL DO SEU TIME" else "GOL DO ADVERSÁRIO"
-                    "GOAL_AWAY" -> if (liveMatch?.home == true) "GOL DO ADVERSÁRIO" else "GOL DO SEU TIME"
-                    "RED_HOME" -> if (liveMatch?.home == true) "EXPULSÃO NO SEU TIME" else "EXPULSÃO DO ADVERSÁRIO"
-                    "RED_AWAY" -> if (liveMatch?.home == true) "EXPULSÃO DO ADVERSÁRIO" else "EXPULSÃO NO SEU TIME"
-                    "INJURY" -> "ATENDIMENTO MÉDICO"
-                    "SUBSTITUTION" -> "SUBSTITUIÇÃO REALIZADA"
-                    "YELLOW_HOME" -> if (liveMatch?.home == true) "AMARELO PARA SEU TIME" else "AMARELO PARA O ADVERSÁRIO"
-                    "PENALTY_SHOOTOUT", "PENALTY_HOME", "PENALTY_AWAY" -> "DECISÃO POR PÊNALTIS"
-                    "CHANCE_HOME" -> "CHANCE DE GOL"
-                    else -> ""
-                }
-                if (headline.isNotBlank()) matchEventAlert = "$headline • ${event.description}"
+    LaunchedEffect(liveMatch?.events?.size) {
+        val events = liveMatch?.events.orEmpty()
+        if (events.size < lastSeenMatchEventCount) lastSeenMatchEventCount = 0
+        if (events.size > lastSeenMatchEventCount) {
+            val newAlerts = events.drop(lastSeenMatchEventCount).mapNotNull { event ->
+                event.notificationHeadline().takeIf { it.isNotBlank() }?.let { "$it • ${event.description}" }
             }
+            if (newAlerts.isNotEmpty()) matchEventAlert = newAlerts.joinToString("\n")
+            lastSeenMatchEventCount = events.size
         }
     }
 
@@ -550,6 +539,8 @@ fun FootballIntelligenceApp() {
                                                     aggregateOpponentGoals = aggregateOpponentGoals
                                                 ).copy(participants = matchReadyState.startingLineup)
                                                 pendingMatchState = matchReadyState
+                                                lastSeenMatchEventCount = 0
+                                                matchEventAlert = ""
                                                 liveMatch = startedMatch
                                                 state = matchReadyState.copy(activeMatch = startedMatch, parallelMatches = parallelMatches)
                                                 matchMinute = 0; fastMatch = false; tacticalPause = false; substitutionCount = 0; matchRunning = true; navigateTo("Partida")
