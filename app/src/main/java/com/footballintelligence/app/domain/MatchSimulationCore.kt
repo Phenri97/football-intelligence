@@ -145,7 +145,11 @@ object MatchEventReducer {
             MatchEventType.YELLOW_CARD, MatchEventType.SECOND_YELLOW -> {
                 val id = event.participantId
                     ?: return MatchEventReduction.Rejected(state, "Card requires a participant")
-                val count = (next.yellowCards[id] ?: 0) + 1
+                val previousCount = next.yellowCards[id] ?: 0
+                if (event.type == MatchEventType.SECOND_YELLOW && previousCount != 1) {
+                    return MatchEventReduction.Rejected(state, "Second yellow requires exactly one previous yellow")
+                }
+                val count = if (event.type == MatchEventType.SECOND_YELLOW) 2 else previousCount + 1
                 next = next.copy(
                     yellowCards = next.yellowCards + (id to count),
                     dismissedParticipantIds = if (event.type == MatchEventType.SECOND_YELLOW || count >= 2)
