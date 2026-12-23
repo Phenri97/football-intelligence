@@ -263,6 +263,20 @@ object ReactiveMatchEngine {
                 awayGoals++
                 events += LiveMatchEvent(minute, "GOAL_AWAY", "$minute' GOL! ${activeMatch.opponent}.")
             }
+            random.nextDouble() < 0.0015 -> {
+                clubShots++
+                clubShotsOnTarget++
+                val scored = random.nextDouble() < 0.76
+                if (scored) homeGoals++
+                events += LiveMatchEvent(minute, "PENALTY_HOME", "$minute' PÊNALTI para ${team.clubName}: ${if (scored) "convertido" else "defendido/perdido"}.")
+            }
+            random.nextDouble() < 0.0015 -> {
+                opponentShots++
+                opponentShotsOnTarget++
+                val scored = random.nextDouble() < 0.76
+                if (scored) awayGoals++
+                events += LiveMatchEvent(minute, "PENALTY_AWAY", "$minute' PÊNALTI para ${activeMatch.opponent}: ${if (scored) "convertido" else "defendido/perdido"}.")
+            }
             random.nextDouble() < 0.0018 -> {
                 homeReds++
                 val offender = starters.randomOrNull(random)
@@ -274,7 +288,13 @@ object ReactiveMatchEngine {
             }
             random.nextDouble() < 0.018 -> {
                 val booked = starters.randomOrNull(random)
-                events += LiveMatchEvent(minute, "YELLOW_HOME", "$minute' Cartão amarelo para ${booked?.name ?: team.clubName}.", booked?.name)
+                val secondYellow = booked != null && events.any { it.kind == "YELLOW_HOME" && it.playerName == booked.name }
+                if (secondYellow) {
+                    homeReds++
+                    events += LiveMatchEvent(minute, "RED_HOME", "$minute' Segundo amarelo e expulsão para ${booked?.name ?: team.clubName}.", booked?.name)
+                } else {
+                    events += LiveMatchEvent(minute, "YELLOW_HOME", "$minute' Cartão amarelo para ${booked?.name ?: team.clubName}.", booked?.name)
+                }
             }
             random.nextDouble() < injuryRisk(team) -> {
                 val injured = starters.randomOrNull(random)
@@ -291,17 +311,29 @@ object ReactiveMatchEngine {
                 if (random.nextDouble() < 0.40) opponentShotsOnTarget++
             }
         }
-        if (random.nextDouble() < 0.035) clubCorners++
-        if (random.nextDouble() < 0.035) opponentCorners++
-        if (random.nextDouble() < 0.105) clubFouls++
-        if (random.nextDouble() < 0.11) opponentFouls++
+        if (random.nextDouble() < 0.035) {
+            clubCorners++
+            events += LiveMatchEvent(minute, "CORNER_HOME", "$minute' Escanteio para ${team.clubName}.")
+        }
+        if (random.nextDouble() < 0.035) {
+            opponentCorners++
+            events += LiveMatchEvent(minute, "CORNER_AWAY", "$minute' Escanteio para ${activeMatch.opponent}.")
+        }
+        if (random.nextDouble() < 0.105) {
+            clubFouls++
+            events += LiveMatchEvent(minute, "FOUL_HOME", "$minute' Falta marcada a favor do adversário.")
+        }
+        if (random.nextDouble() < 0.11) {
+            opponentFouls++
+            events += LiveMatchEvent(minute, "FOUL_AWAY", "$minute' Falta marcada a favor de ${team.clubName}.")
+        }
         val activeNames = starters.map { it.name }
         val updatedMinutes = activeMatch.playerMinutes.toMutableMap()
         activeNames.forEach { name -> updatedMinutes[name] = ((updatedMinutes[name] ?: 0) + 1).coerceAtMost(120) }
         val participants = (activeMatch.participants + activeNames).distinct()
-        val stoppage = random.nextDouble() < 0.12 || events.lastOrNull()?.let {
-            it.minute == minute && it.kind in setOf("INJURY", "RED_HOME", "RED_AWAY")
-        } == true
+        val stoppage = random.nextDouble() < 0.12 || events.any {
+            it.minute == minute && it.kind in setOf("INJURY", "RED_HOME", "RED_AWAY", "FOUL_HOME", "FOUL_AWAY", "CORNER_HOME", "CORNER_AWAY", "PENALTY_HOME", "PENALTY_AWAY")
+        }
         val periodLimit = when (activeMatch.phase) {
             "FIRST_HALF" -> 47
             "SECOND_HALF" -> 49
