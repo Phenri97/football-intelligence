@@ -109,12 +109,17 @@ private fun databasePlayersForClub(team: DatabaseTeam, clubStrength: Int): List<
             player.position, player.side, player.trait1, player.trait2
         ) ?: return@mapNotNull null
         val rating = (clubStrength + (player.potential.coerceIn(0, 10) - 5) * 2 +
-            (if (player.starter) 1 else 0) + (if (player.star) 2 else 0)).coerceIn(40, 90)
-        Player(player.name, position, rating, player.age.coerceIn(16, 48),
-            potential = (rating + player.potential.coerceIn(0, 10) * 2).coerceAtMost(93),
+            (if (player.starter) 1 else 0) + (if (player.star) 2 else 0) +
+            (if (player.worldClass) 3 else 0)).coerceIn(40, 90)
+        val age = player.age.takeIf { it in 16..48 } ?: 35
+        Player(player.name, position, rating, age,
+            potential = (rating + player.potential.coerceIn(0, 10) * 2 +
+                (if (player.worldClass) 3 else 0)).coerceAtMost(93),
             marketValue = (rating.toLong() * rating * 2_100L).coerceAtLeast(100_000L),
             monthlyWage = (rating * 1_550L).coerceAtLeast(10_000L),
-            generated = false, sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO")
+            generated = false, sourceLabel = if (player.worldClass)
+                "BASE COMUNITÁRIA • v26 • ELITE • OVR ESTIMADO"
+            else "BASE COMUNITÁRIA • v26 • OVR ESTIMADO")
     }
 
 class MainActivity : ComponentActivity() {
