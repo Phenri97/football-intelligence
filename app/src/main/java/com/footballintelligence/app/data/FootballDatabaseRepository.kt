@@ -17,7 +17,8 @@ data class DatabasePlayer(
 data class DatabaseTeam(
     val id: String, val name: String, val country: String, val state: String,
     val level: Int, val reputation: Int, val stadium: String, val capacity: Int,
-    val coach: String, val crestPath: String, val kitPath: String, val kit2Path: String, val players: List<DatabasePlayer>
+    val coach: String, val crestPath: String, val kitPath: String, val kit2Path: String, val players: List<DatabasePlayer>,
+    val primaryColor: String = "#55D98A", val secondaryColor: String = "#FFFFFF"
 )
 
 data class DatabaseDivision(val number: Int, val name: String, val teams: Int, val twoRounds: Boolean, val relegated: Int)
@@ -54,7 +55,8 @@ object FootballDatabaseRepository {
                                 item.optInt("age"), item.optString("country"), item.optInt("potential"),
                                 item.optBoolean("starter"), item.optBoolean("star"),
                                 item.optString("trait1"), item.optString("trait2"), item.optString("side", "R"))
-                        })
+                        }),
+                        t.optString("primaryColor", "#55D98A"), t.optString("secondaryColor", "#FFFFFF"))
                 },
                 (0 until leagues.length()).mapNotNull { i ->
                     val l = leagues.optJSONObject(i) ?: return@mapNotNull null
@@ -126,6 +128,7 @@ object FootballDatabaseRepository {
             val id = path.substringAfterLast("/")
             val fields = parseToml(raw)
             val playerRows = parseCsv(parts["squad"].orEmpty())
+            val clubColors = parseClubColors(fields["colors"].orEmpty())
             val players = playerRows.drop(1).mapNotNull { row ->
                 if (row.isEmpty()) return@mapNotNull null
                 DatabasePlayer(row.getOrNull(0).orEmpty(), row.getOrNull(1).orEmpty(),
@@ -151,7 +154,8 @@ object FootballDatabaseRepository {
                 put(JSONObject().put("id", team.id).put("name", team.name).put("country", team.country)
                     .put("state", team.state).put("level", team.level).put("reputation", team.reputation)
                     .put("stadium", team.stadium).put("capacity", team.capacity).put("coach", team.coach)
-                    .put("crestPath", team.crestPath).put("kitPath", team.kitPath).put("kit2Path", team.kit2Path).put("players", JSONArray().apply { team.players.forEach { p ->
+                    .put("crestPath", team.crestPath).put("kitPath", team.kitPath).put("kit2Path", team.kit2Path)
+                    .put("primaryColor", team.primaryColor).put("secondaryColor", team.secondaryColor).put("players", JSONArray().apply { team.players.forEach { p ->
                         put(JSONObject().put("name", p.name).put("position", p.position).put("age", p.age)
                             .put("country", p.country).put("potential", p.potential).put("starter", p.starter)
                             .put("star", p.star).put("trait1", p.trait1).put("trait2", p.trait2).put("side", p.side))
@@ -166,6 +170,11 @@ object FootballDatabaseRepository {
             } })
         File(context.filesDir, DB_FILE).writeText(json.toString())
         return snapshot
+    }
+
+    internal fun parseClubColors(raw: String): Pair<String, String> {
+        val colors = Regex("#[0-9a-fA-F]{6}").findAll(raw).map { it.value.uppercase() }.toList()
+        return (colors.getOrNull(0) ?: "#55D98A") to (colors.getOrNull(1) ?: "#FFFFFF")
     }
 
     private fun parseToml(raw: String): Map<String, String> {
