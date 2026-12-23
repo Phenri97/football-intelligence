@@ -332,30 +332,50 @@ object ReactiveMatchEngine {
         val clubShotChance = (0.08 + attackEdge / 1800.0 + pitchBonus * 0.35 - opponentPlan.defensiveModifier / 900.0).coerceIn(0.04, 0.15)
         val opponentShotChance = (0.08 - attackEdge / 2200.0 + tacticalRisk + opponentPlan.attackModifier / 1100.0 +
             (opponentPlan.pressing - 50) / 5_000.0).coerceIn(0.04, 0.15)
-        val roll = random.nextDouble()
+        val (eventInput, eventLedger) = LiveMatchTypedEventBridge.generationContext(activeMatch, team)
+        val managedSide = if (activeMatch.home) MatchSide.HOME else MatchSide.AWAY
+        val opponentSide = if (activeMatch.home) MatchSide.AWAY else MatchSide.HOME
+        val eventProfile = if (activeMatch.home) {
+            MatchEventGenerationProfile(homeGoalProbability = goalChance, awayGoalProbability = opponentChance)
+        } else {
+            MatchEventGenerationProfile(homeGoalProbability = opponentChance, awayGoalProbability = goalChance)
+        }
+        val typedGoal = SeededMatchEventGenerator.generate(
+            eventInput, eventLedger, minute,
+            when (activeMatch.phase) {
+                "HALF_TIME" -> MatchPeriod.HALF_TIME
+                "SECOND_HALF" -> MatchPeriod.SECOND_HALF
+                "EXTRA_TIME_BREAK" -> MatchPeriod.EXTRA_TIME_BREAK
+                "EXTRA_TIME_FIRST_HALF" -> MatchPeriod.EXTRA_TIME_FIRST_HALF
+                "EXTRA_TIME_HALF_TIME" -> MatchPeriod.EXTRA_TIME_HALF_TIME
+                "EXTRA_TIME_SECOND_HALF" -> MatchPeriod.EXTRA_TIME_SECOND_HALF
+                else -> MatchPeriod.FIRST_HALF
+            },
+            eventProfile
+        )
+        val generatedScorer = typedGoal?.participantId?.let { id ->
+            eventInput.participants.firstOrNull { it.id == id }?.displayName
+        }
         when {
-            roll < goalChance -> {
+            typedGoal?.side == managedSide -> {
                 clubShots++
                 clubShotsOnTarget++
-                if (attackPool.isNotEmpty()) {
-                    homeGoals++
-                    val scorer = attackPool[random.nextInt(attackPool.size)]
-                    val assistPool = starters.filter {
-                        it.name != scorer.name && PlayerPositionClassifier.group(it.position) in listOf("MID", "ATT")
-                    }
-                    val assist = if (assistPool.isNotEmpty() && random.nextDouble() < 0.72) assistPool[random.nextInt(assistPool.size)] else null
-                    val detail = if (assist == null) "$clockMinute' GOL! ${scorer.name}, ${team.clubName}."
-                        else "$clockMinute' GOL! ${scorer.name}, ${team.clubName}. Assistência: ${assist.name}."
-                    events += LiveMatchEvent(minute, "GOAL_HOME", detail, scorer.name, assist?.name)
-                } else {
-                    events += LiveMatchEvent(minute, "CHANCE_HOME", "$clockMinute' Chance criada, mas sem atleta elegível para finalizar.")
+                homeGoals++
+                val scorer = generatedScorer ?: attackPool.randomOrNull(random)?.name ?: team.clubName
+                val assistPool = starters.filter {
+                    it.name != scorer && PlayerPositionClassifier.group(it.position) in listOf("MID", "ATT")
                 }
+                val assist = if (assistPool.isNotEmpty() && random.nextDouble() < 0.72) assistPool[random.nextInt(assistPool.size)] else null
+                val detail = if (assist == null) "$clockMinute' GOL! $scorer, ${team.clubName}."
+                    else "$clockMinute' GOL! $scorer, ${team.clubName}. Assistência: ${assist.name}."
+                events += LiveMatchEvent(minute, "GOAL_HOME", detail, scorer, assist?.name)
             }
-            roll < goalChance + opponentChance -> {
+            typedGoal?.side == opponentSide -> {
                 opponentShots++
                 opponentShotsOnTarget++
                 awayGoals++
-                events += LiveMatchEvent(minute, "GOAL_AWAY", "$clockMinute' GOL! ${activeMatch.opponent}.")
+                val scorer = generatedScorer ?: activeMatch.opponent
+                events += LiveMatchEvent(minute, "GOAL_AWAY", "$clockMinute' GOL! ${activeMatch.opponent}.", scorer)
             }
             random.nextDouble() < 0.0015 -> {
                 clubShots++
@@ -417,7 +437,7 @@ object ReactiveMatchEngine {
                     "$clockMinute' Atendimento médico para $injured, ${activeMatch.opponent}.", injured)
             }
         }
-        if (roll >= goalChance + opponentChance) {
+        if (typedGoal == null) {
             if (random.nextDouble() < clubShotChance) {
                 clubShots++
                 if (random.nextDouble() < 0.42) clubShotsOnTarget++
