@@ -112,6 +112,18 @@ class MatchSimulationCoreTest {
     }
 
     @Test
+    fun convertedPenaltyWithoutKickerIsRejected() {
+        val event = MatchEvent(
+            "penalty-without-kicker", 1, 54, MatchPeriod.SECOND_HALF,
+            MatchEventType.PENALTY_SCORED, MatchSide.AWAY
+        )
+        val result = MatchEventReducer.reduce(MatchLedgerState.initial(input), event, input)
+
+        assertTrue(result is MatchEventReduction.Rejected)
+        assertEquals(0, (result as MatchEventReduction.Rejected).state.awayGoals)
+    }
+
+    @Test
     fun injuredParticipantCanBeReplacedButCannotActAgain() {
         val injury = MatchEvent(
             "injury", 1, 40, MatchPeriod.FIRST_HALF,
