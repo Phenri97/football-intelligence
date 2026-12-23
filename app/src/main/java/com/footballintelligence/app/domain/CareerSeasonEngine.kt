@@ -220,7 +220,11 @@ object CareerSeasonEngine {
             matchUpdated,
             isHome = fixture.home == state.clubName && !fixture.neutralVenue,
             opponentStrength = opponentStrength(if (fixture.home == state.clubName) fixture.away else fixture.home),
-            weeksElapsed = weeksElapsed
+            weeksElapsed = weeksElapsed,
+            competitionId = fixture.competitionId,
+            phase = fixture.round,
+            opponentName = if (fixture.home == state.clubName) fixture.away else fixture.home,
+            neutralVenue = fixture.neutralVenue
         )
         val advancedCalendar = CareerWeekEngine.advance(settled.first, weeksElapsed)
         val recordedUserFixture = progressed.firstOrNull {
