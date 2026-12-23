@@ -28,7 +28,9 @@ data class LiveMatchState(
     val opponentCorners: Int = 0,
     val clubFouls: Int = 0,
     val opponentFouls: Int = 0,
-    val playerMinutes: Map<String, Int> = emptyMap()
+    val playerMinutes: Map<String, Int> = emptyMap(),
+    val aggregateClubGoals: Int = 0,
+    val aggregateOpponentGoals: Int = 0
 )
 
 /** Incremental offline simulation: kickoff starts at 0-0; each advance resolves one minute. */
@@ -95,8 +97,14 @@ object ReactiveMatchEngine {
 
     fun start(
         opponent: String, opponentStrength: Double, home: Boolean, seed: Int = 73421,
-        knockout: Boolean = false, startingLineup: List<String> = emptyList()
-    ) = LiveMatchState(opponent, opponentStrength, home, seed = seed, knockout = knockout, activeLineup = startingLineup)
+        knockout: Boolean = false, startingLineup: List<String> = emptyList(),
+        aggregateClubGoals: Int = 0, aggregateOpponentGoals: Int = 0
+    ) = LiveMatchState(opponent, opponentStrength, home, seed = seed, knockout = knockout,
+        activeLineup = startingLineup, aggregateClubGoals = aggregateClubGoals.coerceAtLeast(0),
+        aggregateOpponentGoals = aggregateOpponentGoals.coerceAtLeast(0))
+
+    fun isAggregateLevel(match: LiveMatchState, clubGoals: Int, opponentGoals: Int): Boolean =
+        clubGoals + match.aggregateClubGoals == opponentGoals + match.aggregateOpponentGoals
 
     fun displayTime(match: LiveMatchState): String = when (match.phase) {
         "HALF_TIME" -> if (match.periodMinute > 45) "45+" + (match.periodMinute - 45) + "'" else "INTERVALO"
@@ -355,9 +363,11 @@ object ReactiveMatchEngine {
         val nextPhase = when {
             periodMinute < periodLimit -> activeMatch.phase
             activeMatch.phase == "FIRST_HALF" -> "HALF_TIME"
-            activeMatch.phase == "SECOND_HALF" && activeMatch.knockout && homeGoals == awayGoals -> "EXTRA_TIME_BREAK"
+            activeMatch.phase == "SECOND_HALF" && activeMatch.knockout &&
+                isAggregateLevel(activeMatch, homeGoals, awayGoals) -> "EXTRA_TIME_BREAK"
             activeMatch.phase == "EXTRA_TIME_FIRST_HALF" -> "EXTRA_TIME_HALF_TIME"
-            activeMatch.phase == "EXTRA_TIME_SECOND_HALF" && homeGoals == awayGoals -> "PENALTIES"
+            activeMatch.phase == "EXTRA_TIME_SECOND_HALF" &&
+                isAggregateLevel(activeMatch, homeGoals, awayGoals) -> "PENALTIES"
             else -> "FINISHED"
         }
         return activeMatch.copy(
