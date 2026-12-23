@@ -330,7 +330,7 @@ data class AlphaGameState(
         return updated to "Promoção concluída: ${prospect.name} assinou por 36 meses."
     }
 
-    fun availableListings(): List<TransferListing> = if (transferMarketInitialized) transferListings else demoMarket().filterNot { listing -> players.any { it.name == listing.player.name } }
+    fun availableListings(): List<TransferListing> = if (transferMarketInitialized) transferListings else TransferMarketEngine.marketListings(this)
     fun makeOffer(listingId: String, offer: Long): Pair<AlphaGameState, String> {
         if (activeMatch != null) return this to "Finalize a partida antes de negociar contratações."
         val listing = availableListings().firstOrNull { it.id == listingId } ?: return this to "Jogador não encontrado no mercado."
@@ -463,10 +463,6 @@ data class AlphaGameState(
             transferHistory = transferHistory + TransferOffer("SALE-${transferHistory.size + 1}", player.name, "Outro clube", price, "VENDIDO")).normalizeLineup() to
             "${player.name} vendido por ${money(price)}."
     }
-    private fun demoMarket() = listOf(
-        TransferListing("MKT-001", Player("Pedro Henrique", "ATA", 64, 19, 79, marketValue = 2_800_000), 3_200_000, "Clube demonstrativo"),
-        TransferListing("MKT-002", Player("Vinícius Araújo", "MEI", 67, 22, 75, marketValue = 3_500_000), 4_100_000, "Clube demonstrativo"),
-        TransferListing("MKT-003", Player("Diego Carvalho", "ZAG", 70, 28, 72, marketValue = 2_100_000), 2_400_000, "Clube demonstrativo"))
     private fun money(value: Long) = "R$ " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(value)
     fun startNewCareer(club: ClubOption, manager: String, importedPlayers: List<Player> = emptyList()): AlphaGameState {
         val positions = listOf("GOL","GOL","LD","LD","ZAG","ZAG","ZAG","ZAG","LE","LE","VOL","VOL","MC","MC","MC","MEI","MEI","PE","PE","PD","ATA","ATA")

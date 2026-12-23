@@ -82,4 +82,23 @@ object RivalClubAI {
         club.style == "Defensivo" -> "Perfil conservador: protege caixa e evita riscos elevados."
         else -> "Gestão equilibrada: contrata conforme necessidade e capacidade financeira."
     }
+    /** A compact, stable scouting report for every rival club. */
+    fun roster(club: RivalClub): List<Player> {
+        val positions = listOf("GOL","LD","ZAG","ZAG","LE","VOL","VOL","MC","MC","MEI","PE","PD","ATA","ATA","ZAG","MC","ATA","GOL")
+        val firstNames = listOf("Arthur","Bernardo","Caio","Daniel","Eduardo","Felipe","Gabriel","Heitor","Igor","João","Lucas","Mateus","Nicolas","Rafael","Samuel","Thiago","Vitor","Yuri")
+        val surnames = listOf("Almeida","Barbosa","Cardoso","Costa","Dias","Fernandes","Gomes","Lima","Mendes","Nascimento","Oliveira","Pereira","Ramos","Rocha","Santos","Silva","Souza","Teixeira")
+        val random = Random(club.name.hashCode() * 31 + club.strength * 17)
+        return positions.mapIndexed { index, position ->
+            val rating = (club.strength + random.nextInt(-9, 10) + if (index < 11) 2 else -2).coerceIn(40, 91)
+            val age = random.nextInt(18, 35)
+            val first = firstNames[(index + club.name.length + random.nextInt(firstNames.size)) % firstNames.size]
+            val last = surnames[(index * 3 + club.name.hashCode().and(0x7fffffff) % surnames.size) % surnames.size]
+            Player("$first $last", position, rating, age,
+                potential = (rating + random.nextInt(2, 16)).coerceAtMost(93),
+                marketValue = (rating.toLong() * rating * 2_100L).coerceAtLeast(150_000L),
+                monthlyWage = (rating * 1_550L).coerceAtLeast(10_000L),
+                contractMonths = random.nextInt(4, 49), morale = club.morale)
+        }.distinctBy { it.name }
+    }
+
 }

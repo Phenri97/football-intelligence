@@ -222,4 +222,38 @@ class TransferMarketEngineTest {
         assertFalse(updated.startingLineup.contains(sold.name))
         assertTrue(updated.startingLineup.all { name -> updated.players.any { it.name == name && it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 25 } })
     }
+    @Test
+    fun marketIsGeneratedFromRivalClubsAndChangesWithCareerWeek() {
+        val state = career()
+        val first = TransferMarketEngine.marketListings(state)
+        val nextWeek = TransferMarketEngine.marketListings(state.copy(seasonWeek = state.seasonWeek + 1))
+        assertTrue(first.size >= state.rivalClubs.size)
+        assertTrue(first.all { listing -> state.rivalClubs.any { it.name == listing.sellingClub } })
+        assertTrue(first.map { it.id }.toSet() != nextWeek.map { it.id }.toSet())
+        assertTrue(first.none { listing -> state.players.any { it.name == listing.player.name } })
+    }
+
+    @Test
+    fun scoutingExposesRealRivalClubSquadAndAllowsDirectOffer() {
+        val state = career()
+        val rival = state.rivalClubs.first()
+        val roster = RivalClubAI.roster(rival)
+        assertTrue(roster.size >= 16)
+        assertTrue(roster.all { it.name.isNotBlank() && it.rating in 40..91 })
+        val player = roster.first()
+        val result = TransferMarketEngine.makeScoutingOffer(state, rival.name, player, player.marketValue * 2)
+        assertTrue(result.second.contains("contratado"))
+        assertTrue(result.first.players.any { it.name == player.name })
+    }
+
+    @Test
+    fun weeklyMarketRefreshReplacesExpiredOpportunities() {
+        val state = career()
+        val first = TransferMarketEngine.refreshMarket(state)
+        val next = TransferMarketEngine.refreshMarket(first.copy(seasonWeek = first.seasonWeek + 1))
+        assertTrue(first.transferMarketInitialized)
+        assertTrue(next.transferListings.all { listing -> next.rivalClubs.any { it.name == listing.sellingClub } })
+        assertTrue(first.transferListings.map { it.id }.toSet() != next.transferListings.map { it.id }.toSet())
+    }
+
 }

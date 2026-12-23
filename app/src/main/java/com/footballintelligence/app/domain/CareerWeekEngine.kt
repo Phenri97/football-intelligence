@@ -14,6 +14,7 @@ object CareerWeekEngine {
                 rivalClubs = rivalRound.clubs,
                 rivalNews = (rivalRound.news + updated.rivalNews).take(12)
             )
+            updated = TransferMarketEngine.refreshMarket(updated)
             if (updated.incomingBids.isNotEmpty()) {
                 updated = updated.copy(
                     incomingBids = emptyList(),

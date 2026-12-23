@@ -159,6 +159,7 @@ fun FootballIntelligenceApp() {
     var squadPositionFilter by remember { mutableStateOf("TODOS") }
     var squadSort by remember { mutableStateOf("OVR") }
     var marketSection by remember { mutableStateOf("COMPRAR") }
+    var scoutingClubName by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("Carreira local carregada.") }
     var syncing by remember { mutableStateOf(false) }
     var footballDatabase by remember { mutableStateOf<FootballDatabaseSnapshot?>(null) }
@@ -1203,7 +1204,7 @@ fun FootballIntelligenceApp() {
                                 Text("MERCADO DA BOLA", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
                                 Text("Compare custo inicial, salário e compromisso mensal antes de fechar negócio.", color = muted, fontSize = 12.sp)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf("COMPRAR", "LIVRES", "EMPRÉSTIMOS", "VENDAS").forEach { section ->
+                                    listOf("COMPRAR", "OBSERVAR", "LIVRES", "EMPRÉSTIMOS", "VENDAS").forEach { section ->
                                         FilterChip(
                                             selected = marketSection == section,
                                             onClick = { marketSection = section },
@@ -1235,6 +1236,45 @@ fun FootballIntelligenceApp() {
                             item { Text("Histórico de negociações", color = green, fontWeight = FontWeight.Bold) }
                             items(state.transferHistory) { transfer ->
                                 Text("${transfer.playerName} • ${transfer.status} • ${money(transfer.offeredFee)}", color = muted)
+                            }
+                        }
+                        if (marketSection == "OBSERVAR") {
+                            item {
+                                CardBlock {
+                                    Text("OBSERVAÇÃO DE ADVERSÁRIOS", color = green, fontWeight = FontWeight.Bold)
+                                    Text("Consulte os elencos dos clubes rivais. Contratos curtos, idade, força e orçamento influenciam a negociação.", color = muted, fontSize = 11.sp)
+                                }
+                            }
+                            items(state.rivalClubs) { rival ->
+                                CardBlock {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(rival.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                            Text("Força ${rival.strength} • Caixa ${money(rival.cash)} • ${rival.style}", color = muted, fontSize = 10.sp)
+                                        }
+                                        TextButton(onClick = { scoutingClubName = if (scoutingClubName == rival.name) "" else rival.name }) {
+                                            Text(if (scoutingClubName == rival.name) "FECHAR" else "OBSERVAR")
+                                        }
+                                    }
+                                    if (scoutingClubName == rival.name) {
+                                        RivalClubAI.roster(rival).forEach { scouted ->
+                                            var offerText by remember(rival.name, scouted.name) { mutableStateOf((scouted.marketValue * 118 / 100).toString()) }
+                                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(scouted.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                    Text("${scouted.position} • ${scouted.age} anos • OVR ${scouted.rating} • contrato ${scouted.contractMonths}m", color = muted, fontSize = 9.sp)
+                                                    OutlinedTextField(value = offerText, onValueChange = { v -> if (v.all { it.isDigit() }) offerText = v },
+                                                        label = { Text("Sua proposta (R$)", fontSize = 9.sp) }, modifier = Modifier.height(54.dp), singleLine = true)
+                                                }
+                                                TextButton(enabled = state.activeMatch == null, onClick = {
+                                                    val result = TransferMarketEngine.makeScoutingOffer(state, rival.name, scouted, offerText.toLongOrNull() ?: 0L)
+                                                    state = result.first
+                                                    notice = result.second
+                                                }) { Text("OFERTAR") }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                         if (marketSection == "LIVRES") {
