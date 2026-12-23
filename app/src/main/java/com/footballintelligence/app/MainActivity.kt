@@ -59,9 +59,10 @@ private val line = Color(0xFF3B5544)
 private val gold = Color(0xFFF2C66D)
 private fun money(v: Long) = "R$ " + NumberFormat.getIntegerInstance(Locale("pt","BR")).format(v)
 private fun positionGroup(position: String): String = when (position.uppercase()) {
-    "GOL", "GK" -> "GOL"
-    "ZAG", "LAT", "LD", "LE", "DEF", "ZAGUEIRO" -> "DEF"
-    "VOL", "MC", "MEI", "MID" -> "MID"
+    "GOL", "GK", "GOALKEEPER" -> "GOL"
+    "ZAG", "LAT", "LD", "LE", "DEF", "ZAGUEIRO", "CB", "LB", "RB", "LWB", "RWB", "DEFENDER" -> "DEF"
+    "VOL", "MC", "MEI", "MID", "DM", "CDM", "CM", "AM", "CAM", "LM", "RM", "MF", "MIDFIELDER" -> "MID"
+    "PE", "PD", "ATA", "ATT", "ST", "CF", "FW", "LW", "RW", "FORWARD", "WINGER" -> "ATT"
     else -> "ATT"
 }
 

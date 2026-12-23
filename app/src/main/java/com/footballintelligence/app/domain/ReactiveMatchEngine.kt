@@ -61,9 +61,9 @@ object ReactiveMatchEngine {
 
     private fun normalizedPositionGroup(position: String): String = when (position.uppercase()) {
         "GOL", "GK", "GOALKEEPER" -> "GOL"
-        "ZAG", "LE", "LD", "LAT", "DEF", "ZAGUEIRO", "CB", "LB", "RB", "DEFENDER" -> "DEF"
-        "VOL", "MC", "MEI", "MID", "DM", "CM", "AM", "MF", "MIDFIELDER" -> "MID"
-        "PE", "PD", "ATA", "ATT", "ST", "FW", "LW", "RW", "FORWARD", "WINGER" -> "ATT"
+        "ZAG", "LE", "LD", "LAT", "DEF", "ZAGUEIRO", "CB", "LB", "RB", "LWB", "RWB", "DEFENDER" -> "DEF"
+        "VOL", "MC", "MEI", "MID", "DM", "CDM", "CM", "AM", "CAM", "LM", "RM", "MF", "MIDFIELDER" -> "MID"
+        "PE", "PD", "ATA", "ATT", "ST", "CF", "FW", "LW", "RW", "FORWARD", "WINGER" -> "ATT"
         else -> "ATT"
     }
 
@@ -110,7 +110,7 @@ object ReactiveMatchEngine {
         } else {
             available.filterNot { it.name in sentOffNames }.take(11)
         }
-        val attackPool = starters.filter { it.position in listOf("PE", "PD", "ATA", "MEI") }.ifEmpty { starters }
+        val attackPool = starters.filter { normalizedPositionGroup(it.position) in listOf("ATT", "MID") }.ifEmpty { starters }
         val averageRating = starters.map { it.rating * (0.7 + it.fitness / 330.0) }.average().takeIf { it.isFinite() } ?: 55.0
         val homeAdvantage = if (match.home) 2.8 else 0.0
         val tacticalAttack = tacticalAttackModifier(team.tacticalApproach)
@@ -152,7 +152,9 @@ object ReactiveMatchEngine {
                 if (attackPool.isNotEmpty()) {
                     homeGoals++
                     val scorer = attackPool[random.nextInt(attackPool.size)]
-                    val assistPool = starters.filter { it.name != scorer.name && it.position in listOf("MC", "MEI", "VOL", "PE", "PD") }
+                    val assistPool = starters.filter {
+                        it.name != scorer.name && normalizedPositionGroup(it.position) in listOf("MID", "ATT")
+                    }
                     val assist = if (assistPool.isNotEmpty() && random.nextDouble() < 0.72) assistPool[random.nextInt(assistPool.size)] else null
                     val detail = if (assist == null) "$minute' GOL! ${scorer.name}, ${team.clubName}."
                         else "$minute' GOL! ${scorer.name}, ${team.clubName}. Assistência: ${assist.name}."

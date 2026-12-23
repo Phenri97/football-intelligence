@@ -260,7 +260,7 @@ class ReactiveMatchEngineTest {
     @Test
     fun formationFitRecognizesCommonEnglishPositionAliases() {
         val base = team()
-        val positions = listOf("GK", "CB", "CB", "LB", "RB", "DM", "CM", "AM", "LW", "RW", "ST")
+        val positions = listOf("GK", "CB", "CB", "LWB", "RWB", "CDM", "CM", "CAM", "LW", "RW", "CF")
         val eleven = base.players.take(11).mapIndexed { index, player ->
             player.copy(position = positions[index])
         }
