@@ -8,6 +8,20 @@ import org.junit.Test
 class ReactiveMatchEngineTest {
     private fun team() = AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Teste")
 
+    @Test
+    fun matchEventAlertHeadlinesAreClubRelativeRegardlessOfVenue() {
+        assertEquals("GOL DO SEU TIME", LiveMatchEvent(12, "GOAL_HOME", "Gol").notificationHeadline())
+        assertEquals("GOL DO ADVERSÁRIO", LiveMatchEvent(12, "GOAL_AWAY", "Gol").notificationHeadline())
+        assertEquals("EXPULSÃO NO SEU TIME", LiveMatchEvent(30, "RED_HOME", "Vermelho").notificationHeadline())
+        assertEquals("EXPULSÃO DO ADVERSÁRIO", LiveMatchEvent(30, "RED_AWAY", "Vermelho").notificationHeadline())
+        assertEquals("ATENDIMENTO MÉDICO", LiveMatchEvent(44, "INJURY", "Lesão").notificationHeadline())
+        assertEquals("SUBSTITUIÇÃO REALIZADA", LiveMatchEvent(60, "SUBSTITUTION", "Substituição").notificationHeadline())
+        assertEquals("AMARELO PARA SEU TIME", LiveMatchEvent(70, "YELLOW_HOME", "Amarelo").notificationHeadline())
+        assertEquals("DECISÃO POR PÊNALTIS", LiveMatchEvent(90, "PENALTY_HOME", "Pênalti").notificationHeadline())
+        assertEquals("CHANCE DE GOL DO SEU TIME", LiveMatchEvent(22, "CHANCE_HOME", "Chance").notificationHeadline())
+        assertEquals("", LiveMatchEvent(5, "FOUL_AWAY", "Falta").notificationHeadline())
+    }
+
     @Test fun kickoffDoesNotPrecalculateScore() {
         val match = ReactiveMatchEngine.start("Rival", 65.0, true)
         assertEquals(0, match.minute)
