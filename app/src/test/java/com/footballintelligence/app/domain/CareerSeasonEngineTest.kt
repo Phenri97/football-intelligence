@@ -103,9 +103,8 @@ class CareerSeasonEngineTest {
         assertEquals(5, brazilCup.maxOf { it.round })
         assertEquals(32, brazilCup.size) // 16 ties, two legs each.
         assertTrue(brazilCup.any { it.home == state.clubName || it.away == state.clubName })
-        assertTrue(state.careerFixtures.filter {
-            it.competitionId == BrazilCupCareerEngine.competitionId
-        }.all { it.played.not() })
+        assertEquals(2, brazilCup.count { !it.played })
+        assertTrue(brazilCup.filter { it.home != state.clubName && it.away != state.clubName }.all { it.played })
     }
 
     @Test
