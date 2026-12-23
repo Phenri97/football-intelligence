@@ -383,7 +383,7 @@ class ReactiveMatchEngineTest {
 
         assertEquals(1, advanced.playerMinutes[dismissed])
         assertTrue(advanced.playerMinutes.filterKeys { it != dismissed }.values.all { it == 1 })
-        assertTrue(dismissedName !in match.activeLineup)
+        assertTrue(dismissed !in advanced.activeLineup)
     }
 
     @Test
