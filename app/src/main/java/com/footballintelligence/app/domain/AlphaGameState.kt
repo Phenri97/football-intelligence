@@ -370,7 +370,8 @@ data class AlphaGameState(
     }
     fun setStartingLineup(names: List<String>): Pair<AlphaGameState, String> {
         val validNames = players.filter {
-            it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0
+            it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0 &&
+                (activeCompetitionId != BrazilCupCareerEngine.competitionId || it.brazilCupSuspensionMatches <= 0)
         }.map { it.name }.toSet()
         val chosen = names.distinct().filter { it in validNames }.take(11)
         return copy(startingLineup = chosen) to "Escalação salva: ${chosen.size}/11 titulares selecionados."
