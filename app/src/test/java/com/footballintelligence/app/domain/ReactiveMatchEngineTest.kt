@@ -136,6 +136,35 @@ class ReactiveMatchEngineTest {
     }
 
     @Test
+    fun matchIsAbandonedWhenManagedTeamFallsBelowSevenPlayers() {
+        val squad = team().normalizeLineup()
+        val six = squad.startingLineup.take(6)
+        val match = ReactiveMatchEngine.start(
+            "Rival", 60.0, true, seed = 81, startingLineup = six
+        )
+        val result = ReactiveMatchEngine.advance(match, squad.copy(startingLineup = six))
+        assertEquals("ABANDONED", result.phase)
+        assertTrue(result.finished)
+        assertTrue(result.abandonmentPending)
+        assertEquals(squad.clubName, result.abandonedTeam)
+    }
+
+    @Test
+    fun matchIsAbandonedWhenOpponentFallsBelowSevenPlayers() {
+        val squad = team().normalizeLineup()
+        val opponentSix = (1..6).map { "Rival $it" }
+        val match = ReactiveMatchEngine.start(
+            "Rival", 60.0, true, seed = 82,
+            startingLineup = squad.startingLineup,
+            opponentLineup = opponentSix
+        )
+        val result = ReactiveMatchEngine.advance(match, squad)
+        assertEquals("ABANDONED", result.phase)
+        assertTrue(result.abandonmentPending)
+        assertEquals("Rival", result.abandonedTeam)
+    }
+
+    @Test
     fun kickoffCreatesAnElevenPlayerOpponentWhenNoImportedSquadExists() {
         val match = ReactiveMatchEngine.start("Rival", 60.0, true)
         assertEquals(11, match.opponentLineup.size)
