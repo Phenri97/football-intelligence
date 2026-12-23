@@ -254,9 +254,9 @@ No full build, CI pass, APK artifact or device QA is claimed in this document.
 - Created Base_Global_Brasfoot_2027_v27_atualizada_2026-12-23.zip, manifest version 2027.27, data cut 22/12/2026.
 - Audit: 1,559 clubs, 1,559 squad CSVs, 43,605 player rows after two additions, and 446 blank-name rows retained for the existing fallback behavior.
 - Added national division and CBF RNC metadata to 64 Brazilian club records. The RNC points remain a club-performance indicator; they do not replace player ratings or the game's estimated strength.
-- Applied four identity-matched confirmed transfers: Eduardo (37) and Carlos Eduardo (30) to Novorizontino; André Luis (32) to Vila Nova; Lucas Rian (26) to Náutico.
+- Applied five identity-matched confirmed transfers: Eduardo (37), Carlos Eduardo (30) and Neto Moura (30) to Novorizontino; André Luis (32) to Vila Nova; Lucas Rian (26) to Náutico.
 - Added Enzo Bizzotto (23, MF) to Náutico and Emerson Vagalume (27, MF) to Guarani with neutral provisional attributes because the sources did not publish the game's potential/traits.
-- Sávio was already present at Santa Cruz in v26 and was not duplicated. Fernandinho (age discrepancy), Thiaguinho (origin mismatch) and Lucas Barbosa (deal not yet officially announced at cut-off) remain in the pending movement ledger.
+- Sávio was already present at Santa Cruz in v26 and was not duplicated. Fernandinho (age discrepancy), Thiaguinho (origin mismatch), Marco Antônio (age discrepancy) and Lucas Barbosa (deal not yet officially announced at cut-off) remain in the pending movement ledger.
 - Import schema version is now 3. Existing installations with older imported JSON must re-import the v27 ZIP to receive national division, RNC, roster and identity metadata.
 - The v27 ZIP is not bundled in the APK; it is a manual import and persists locally. Do not claim automatic first-launch installation.
 
@@ -265,6 +265,7 @@ No full build, CI pass, APK artifact or device QA is claimed in this document.
 - CBF RNC 2027 PDF: https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/RNC_2027_Masculino_Ranking_Nacional_dos_Clubes_4f2949c72a.pdf
 - CBF Brasileirão 2027 technical council and registration rules (18/12/2026): https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro-serie-a/a/conselho-tecnico-cbf-apresenta-novidades-do-brasileirao-de-2027
 - Novorizontino — Carlos Eduardo (14/12/2026): https://ge.globo.com/google/amp/sp/tem-esporte/futebol/times/novorizontino/noticia/2026/12/14/novorizontino-contrata-o-atacante-carlos-eduardo-ex-mirassol-e-palmeiras.ghtml
+- Novorizontino — Neto Moura (22/12/2026): https://ge.globo.com/sp/tem-esporte/futebol/times/novorizontino/noticia/2026/12/22/novorizontino-oficializa-a-contratacao-do-volante-neto-moura.ghtml
 - Novorizontino — Eduardo (22/12/2026): https://ge.globo.com/sp/tem-esporte/futebol/times/novorizontino/noticia/2026/12/22/novorizontino-anuncia-a-contratacao-de-eduardo-ex-mirassol.ghtml
 - Vila Nova — André Luís (17/12/2026): https://ge.globo.com/google/amp/go/futebol/times/vila-nova/noticia/2026/12/17/vila-nova-acerta-a-contratacao-do-centroavante-andre-luis.ghtml
 - Náutico — Enzo Bizzotto and Lucas Rian (21/12/2026): https://www.diariodepernambuco.com.br/esportes-dp/nautico/2026/12/11732182-nautico-oficializa-as-contratacoes-do-volante-enzo-bizzotto-e-do-atacante-lucas-rian.html
