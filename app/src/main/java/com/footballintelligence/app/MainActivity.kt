@@ -615,10 +615,8 @@ fun FootballIntelligenceApp() {
                             }
                         } }
                         item { SectionHeading("ÚLTIMO RELATÓRIO", "Desempenho e leitura da partida") }
-                        item { CardBlock {
-                            Text(state.lastMatchReport, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
-                            Text(notice, color = muted, fontSize = 11.sp)
-                        } }
+                        item { MatchReportPanel(state.lastMatchReport, compact = true) }
+                        item { Text(notice, color = muted, fontSize = 10.sp) }
                         item { SectionHeading("GESTÃO DO CLUBE", "Indicadores financeiros e estrutura") }
                         item { CardBlock {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -971,12 +969,13 @@ fun FootballIntelligenceApp() {
                         } }
                     }
                     "Pós-jogo" -> {
-                        item { CardBlock {
-                            Text("FIM DE JOGO", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
-                            Text(pendingMatchState?.lastMatchReport ?: state.lastMatchReport, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
-                            Button(onClick = { navigationHistory = listOf("Início"); tab = "Início" }, modifier = Modifier.fillMaxWidth()) { Text("VOLTAR AO PAINEL") }
-                            OutlinedButton(onClick = { navigateTo("Liga") }, modifier = Modifier.fillMaxWidth()) { Text("VER CLASSIFICAÇÃO") }
-                        } }
+                        item { MatchReportPanel(pendingMatchState?.lastMatchReport ?: state.lastMatchReport) }
+                        item {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(onClick = { navigationHistory = listOf("Início"); tab = "Início" }, modifier = Modifier.weight(1f)) { Text("PAINEL", fontSize = 10.sp) }
+                                OutlinedButton(onClick = { navigateTo("Liga") }, modifier = Modifier.weight(1f)) { Text("CLASSIFICAÇÃO", fontSize = 10.sp) }
+                            }
+                        }
                     }
                     "Calendário" -> {
                         item { CardBlock {
@@ -2155,6 +2154,42 @@ private fun TacticalPlayerMarker(
         }
         Text(player?.name?.substringBefore(" ") ?: "VAGA", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         Text(if (player == null) role else "OVR ${player.rating} • ENE ${player.fitness}", color = Color(0xFFB7DCC2), fontSize = 8.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun MatchReportPanel(report: String, compact: Boolean = false) {
+    val lines = report.lines().filter { it.isNotBlank() }
+    val headline = lines.firstOrNull().orEmpty()
+    val formation = lines.firstOrNull { it.startsWith("Formação:") }.orEmpty()
+    val stats = lines.filter { it.startsWith("Finalizações:") || it.startsWith("Posse:") }
+    val eventStart = lines.indexOf("EVENTOS")
+    val events = if (eventStart >= 0) lines.drop(eventStart + 1) else emptyList()
+    CardBlock {
+        Text(if (compact) "ÚLTIMO RESULTADO" else "RELATÓRIO DA PARTIDA", color = green, fontWeight = FontWeight.Black, fontSize = 11.sp)
+        if (headline.isBlank() || headline == "Ainda não houve partidas.") {
+            Text(headline.ifBlank { "Ainda não houve partidas." }, color = muted, fontSize = 11.sp)
+        } else {
+            Text(headline, color = Color.White, fontWeight = FontWeight.Black, fontSize = if (compact) 13.sp else 16.sp)
+            if (formation.isNotBlank()) Text(formation, color = muted, fontSize = 10.sp)
+            stats.forEach { line ->
+                Surface(color = surfaceAlt, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
+                    Text(line, color = Color.White, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
+                }
+            }
+            if (!compact && events.isNotEmpty()) {
+                Text("LINHA DO TEMPO", color = gold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                events.take(10).forEach { event ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Surface(color = green.copy(alpha = 0.18f), shape = MaterialTheme.shapes.small) {
+                            Text("•", color = green, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
+                        }
+                        Text(event, color = muted, fontSize = 10.sp, lineHeight = 14.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+                if (events.size > 10) Text("+ ${events.size - 10} eventos anteriores", color = muted, fontSize = 9.sp)
+            }
+        }
     }
 }
 
