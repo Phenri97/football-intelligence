@@ -315,7 +315,7 @@ class MatchSimulationCoreTest {
         )
         val extraTimeBreak = MatchEvent(
             "et-break-sub", 2, 90, MatchPeriod.EXTRA_TIME_BREAK, MatchEventType.SUBSTITUTION,
-            MatchSide.HOME, participantId = "home-9", relatedParticipantId = "home-18"
+            MatchSide.HOME, participantId = "home-19", relatedParticipantId = "home-18"
         )
         val afterRegulation = MatchEventReducer.reduce(
             MatchLedgerState.initial(extendedInput), regulation, extendedInput
