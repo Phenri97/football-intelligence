@@ -371,7 +371,8 @@ fun FootballIntelligenceApp() {
         }
         val competitionName = when {
             importedDivisionCareer != null && importedTeam?.competitionConfigured == true ->
-                "${importedDivisionCareer.leagueName} • ${importedDivisionCareer.divisionName}"
+                "${importedDivisionCareer.leagueName} • ${importedDivisionCareer.divisionName}" +
+                    if (importedDivisionCareer.advancedCompetitionFormat) " • formato avançado simplificado" else ""
             importedDivisionCareer != null ->
                 "Liga nacional simulada • ${countryLabel(importedTeam?.country.orEmpty())} • Nível ${importedTeam?.level ?: 0}"
             selectedBrazilDivision != null ->
@@ -380,7 +381,8 @@ fun FootballIntelligenceApp() {
             else -> "Liga nacional simulada • Brasil • divisão não vinculada"
         }
         val competitionConfigured = when {
-            importedDivisionCareer != null -> importedTeam?.competitionConfigured == true
+            importedDivisionCareer != null -> importedTeam?.competitionConfigured == true &&
+                importedTeam.advancedCompetitionFormat.not()
             selectedBrazilDivision != null -> selectedBrazilDivision != "D"
             else -> false
         }
@@ -1826,10 +1828,14 @@ fun FootballIntelligenceApp() {
                                 name = state.careerCompetitionName.ifBlank { "Liga nacional simulada • ${state.careerDivision.removePrefix("GLOBAL-")}" },
                                 format = "${if (state.careerLeagueTwoRounds) "Turno e returno" else "Turno único"} • $importedTeamCount clubes",
                                 relegationPlaces = 0,
-                                rulesSummary = if (state.careerCompetitionConfigured)
-                                    "País, divisão, participantes previstos e formato foram lidos da liga cadastrada na base comunitária v26. A competição e os resultados são simulados na carreira; força, orçamento e ratings são estimativas do motor."
-                                else
-                                    "Não há regulamento nacional configurado para esta divisão na base. A carreira usa uma liga simulada com clubes do mesmo país e nível, sem apresentar participantes, acesso ou rebaixamento como oficiais."
+                                rulesSummary = when {
+                                    state.careerCompetitionName.contains("formato avançado simplificado", true) ->
+                                        "A liga e a divisão existem na base comunitária v26, mas o formato de grupos/playoffs ainda não está totalmente modelado. Nesta versão, o calendário usa uma tabela corrida simplificada; não tratamos esta classificação como reprodução oficial. Resultados e ratings são simulados."
+                                    state.careerCompetitionConfigured ->
+                                        "País, divisão, tamanho e formato básico foram lidos da liga cadastrada na base comunitária v26. A competição e os resultados são simulados na carreira; força, orçamento e ratings são estimativas do motor."
+                                    else ->
+                                        "Não há regulamento nacional configurado para esta divisão na base. A carreira usa uma liga simulada com clubes do mesmo país e nível, sem apresentar participantes, acesso ou rebaixamento como oficiais."
+                                }
                             ) else CareerSeasonEngine.rules[state.activeCompetitionId]
                             Text(rules?.name ?: "Competição", color = Color.White, fontWeight = FontWeight.Bold)
                             Text(rules?.format ?: "", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
@@ -2141,7 +2147,7 @@ fun FootballIntelligenceApp() {
                                     team.players.isEmpty() -> "SEM ELENCO"
                                     team.players.size < 18 -> "ELENCO CURTO"
                                     else -> "ELENCO CADASTRADO"
-                                }
+                                } + if (team.advancedCompetitionFormat) " • FORMATO AVANÇADO SIMPLIFICADO" else ""
                                 Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.extraLarge,
                                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                     onClick = { selectedDatabaseTeam = team }, modifier = Modifier.fillMaxWidth()) {
