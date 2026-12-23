@@ -76,7 +76,8 @@ class SeasonLifecycleTest {
     @Test
     fun topFourInSerieBPromotesAndStartsNewSeason() {
         val club = "Promoted FC"
-        val player = Player("Jogador Histórico", "ATA", 70, 25, appearances = 10, goals = 4, careerAppearances = 40, careerGoals = 20)
+        val player = Player("Jogador Histórico", "ATA", 70, 25, appearances = 10, goals = 4,
+            careerAppearances = 40, careerGoals = 20, brazilCupYellowCards = 2, brazilCupSuspensionMatches = 1)
         val state = AlphaGameState.initial().copy(
             clubName = club, careerStarted = true, careerDivision = "B", seasonYear = 2027,
             players = listOf(player),
@@ -96,6 +97,8 @@ class SeasonLifecycleTest {
         assertEquals(4, updated.careerFixtures.count { it.competitionId == "cup" })
         assertEquals(0, updated.players.first().appearances)
         assertEquals(0, updated.players.first().goals)
+        assertEquals(0, updated.players.first().brazilCupYellowCards)
+        assertEquals(0, updated.players.first().brazilCupSuspensionMatches)
         assertEquals(40, updated.players.first().careerAppearances)
         assertEquals(20, updated.players.first().careerGoals)
         assertFalse(updated.transferMarketInitialized)
