@@ -53,7 +53,7 @@ class MatchSimulationCoreTest {
         val result = MatchEventReducer.reduce(MatchLedgerState.initial(input), event, input)
 
         assertTrue(result is MatchEventReduction.Rejected)
-        assertEquals(MatchLedgerState(), (result as MatchEventReduction.Rejected).state)
+        assertEquals(MatchLedgerState.initial(input), (result as MatchEventReduction.Rejected).state)
     }
 
     @Test
