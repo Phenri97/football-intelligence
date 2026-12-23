@@ -64,3 +64,15 @@ Make the phone screen feel like a football control room: show the most decision-
 
 - During a live match, career-week progression, training, contract/transfer actions, youth operations, facility upgrades, manager-career decisions, and season rollover are disabled or rejected at the domain layer.
 - The match event panel no longer repeats the previous full report while paused; it presents recent events. Substitution windows now reject a new stoppage after the legal window limit while allowing multiple substitutions inside the same already-counted stoppage.
+
+
+## Consolidated domain ownership
+
+The matchday UI is a projection of the authoritative match domain. It must not independently decide player eligibility, player count, substitution limits, shoot-out order or competition outcome.
+
+Normative references:
+- `MATCH_CONTEXTS_AND_LAWS_SPEC.md` — phases, incidents and situational behavior.
+- `DOMAIN_ARCHITECTURE_AND_INTEGRATION_PLAN.md` — ownership, event contract, migration and acceptance gates.
+- `CONFLICT_REVIEW_AND_RESOLUTION.md` — unresolved conflicts and implementation status.
+
+The compact layout must preserve access to all features. Progressive disclosure changes when details are shown, not which game systems exist.
