@@ -1425,13 +1425,13 @@ fun FootballIntelligenceApp() {
                                 Button(onClick = { state = ManagerCareerEngine.approachJobMarket(state); notice = "Mercado de treinadores consultado." }) { Text("BUSCAR NOVO CLUBE") }
                             } else {
                                 Button(onClick = { state = ManagerCareerEngine.generateOffers(state); notice = if (state.managerOffers.isEmpty()) "Nenhuma proposta chegou desta vez." else "Você recebeu proposta(s) de trabalho." }) { Text("CONSULTAR MERCADO DE TREINADORES") }
-                                OutlinedButton(onClick = { val r = ManagerCareerEngine.boardReview(state); state = r.first; notice = r.second }) { Text("REUNIÃO COM A DIRETORIA") }
+                                OutlinedButton(onClick = { val r = ManagerCareerEngine.boardReview(state); state = r.first; notice = r.second }, enabled = state.activeMatch == null, modifier = Modifier.height(34.dp)) { Text("REUNIÃO COM A DIRETORIA", fontSize = 9.sp) }
                                 if (state.managerContractMonths <= 3) {
                                     OutlinedButton(onClick = {
                                         val r = ManagerCareerEngine.renewContract(state)
                                         state = r.first
                                         notice = r.second
-                                    }) { Text("NEGOCIAR RENOVAÇÃO") }
+                                    }, enabled = state.activeMatch == null, modifier = Modifier.height(34.dp)) { Text("NEGOCIAR RENOVAÇÃO", fontSize = 9.sp) }
                                 }
                             }
                         } }
@@ -1444,8 +1444,8 @@ fun FootballIntelligenceApp() {
                                 Text("Força do clube: ${job.clubStrength} • Salário: ${money(job.monthlySalary)}/mês • Contrato: ${job.contractMonths} meses", color = muted)
                                 Text("Objetivo: ${job.objective}", color = Color.White)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { val index = state.managerOffers.indexOf(job); val r = ManagerCareerEngine.acceptOffer(state,index); state = r.first; notice = r.second }) { Text("ACEITAR") }
-                                    OutlinedButton(onClick = { val index = state.managerOffers.indexOf(job); val r = ManagerCareerEngine.rejectOffer(state,index); state = r.first; notice = r.second }) { Text("RECUSAR") }
+                                    Button(onClick = { val index = state.managerOffers.indexOf(job); val r = ManagerCareerEngine.acceptOffer(state,index); state = r.first; notice = r.second }, enabled = state.activeMatch == null, modifier = Modifier.height(34.dp)) { Text("ACEITAR", fontSize = 9.sp) }
+                                    OutlinedButton(onClick = { val index = state.managerOffers.indexOf(job); val r = ManagerCareerEngine.rejectOffer(state,index); state = r.first; notice = r.second }, enabled = state.activeMatch == null, modifier = Modifier.height(34.dp)) { Text("RECUSAR", fontSize = 9.sp) }
                                 }
                             }
                         }
