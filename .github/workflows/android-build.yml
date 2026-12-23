@@ -1,4 +1,7 @@
 name: Android Alpha Build
+concurrency:
+  group: android-build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:
@@ -8,17 +11,46 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Build debug APK
-        run: gradle :app:assembleDebug
+      - name: Run career simulation tests (restart on 9-minute stall)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Test attempt $attempt/3"
+            if timeout --signal=TERM --kill-after=30s 9m gradle :app:testDebugUnitTest; then
+              exit 0
+            else
+              status=$?
+            fi
+            if [ "$status" -ne 124 ]; then exit "$status"; fi
+            echo "Gradle tests stalled for 9 minutes; retrying from the test task."
+          done
+          echo "Tests exceeded the retry budget."
+          exit 124
+      - name: Build debug APK (restart on 9-minute stall)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Build attempt $attempt/3"
+            if timeout --signal=TERM --kill-after=30s 9m gradle :app:assembleDebug; then
+              exit 0
+            else
+              status=$?
+            fi
+            if [ "$status" -ne 124 ]; then exit "$status"; fi
+            echo "Gradle build stalled for 9 minutes; retrying from the build task."
+          done
+          echo "Build exceeded the retry budget."
+          exit 124
       - uses: actions/upload-artifact@v4
         with:
           name: football-intelligence-alpha-debug
