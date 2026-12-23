@@ -217,6 +217,57 @@ class MatchSimulationCoreTest {
     }
 
     @Test
+    fun extraTimeAddsOnlyTheConfiguredSubstitutionAndWindowAllowance() {
+        val extendedInput = input.copy(
+            participants = input.participants + MatchParticipant("home-19", MatchSide.HOME, "Reserva 2"),
+            rules = CompetitionMatchRules(
+                regulationSubstitutions = 1,
+                regulationSubstitutionWindows = 1,
+                extraTimeAdditionalSubstitutions = 1,
+                extraTimeAdditionalWindows = 1
+            )
+        )
+        val regulation = MatchEvent(
+            "reg-sub", 1, 60, MatchPeriod.SECOND_HALF, MatchEventType.SUBSTITUTION,
+            MatchSide.HOME, participantId = "home-18", relatedParticipantId = "home-9"
+        )
+        val extraTime = MatchEvent(
+            "et-sub", 2, 100, MatchPeriod.EXTRA_TIME_FIRST_HALF, MatchEventType.SUBSTITUTION,
+            MatchSide.HOME, participantId = "home-19", relatedParticipantId = "home-18"
+        )
+        val afterRegulation = MatchEventReducer.reduce(
+            MatchLedgerState.initial(extendedInput), regulation, extendedInput
+        ) as MatchEventReduction.Applied
+        val afterExtraTime = MatchEventReducer.reduce(afterRegulation.state, extraTime, extendedInput)
+
+        assertTrue(afterExtraTime is MatchEventReduction.Applied)
+        assertEquals(2, (afterExtraTime as MatchEventReduction.Applied).state.substitutionsUsed)
+        assertEquals(setOf(60, 100), afterExtraTime.state.substitutionWindowMinutes)
+    }
+
+    @Test
+    fun returnSubstitutionsFollowCompetitionRule() {
+        val returnInput = input.copy(
+            rules = CompetitionMatchRules(regulationSubstitutions = 3, returnSubstitutionsEnabled = true)
+        )
+        val out = MatchEvent(
+            "sub-out", 1, 60, MatchPeriod.SECOND_HALF, MatchEventType.SUBSTITUTION,
+            MatchSide.HOME, participantId = "home-18", relatedParticipantId = "home-9"
+        )
+        val back = MatchEvent(
+            "sub-back", 2, 70, MatchPeriod.SECOND_HALF, MatchEventType.SUBSTITUTION,
+            MatchSide.HOME, participantId = "home-9", relatedParticipantId = "home-18"
+        )
+        val afterOut = MatchEventReducer.reduce(MatchLedgerState.initial(returnInput), out, returnInput)
+            as MatchEventReduction.Applied
+        val afterBack = MatchEventReducer.reduce(afterOut.state, back, returnInput)
+
+        assertTrue(afterBack is MatchEventReduction.Applied)
+        assertTrue("home-9" in (afterBack as MatchEventReduction.Applied).state.activeParticipantIds)
+        assertTrue("home-18" in afterBack.state.substitutedOutParticipantIds)
+    }
+
+    @Test
     fun substitutionsAtHalfTimeDoNotConsumeAWindow() {
         val extendedInput = input.copy(
             rules = CompetitionMatchRules(regulationSubstitutions = 1, regulationSubstitutionWindows = 0)
