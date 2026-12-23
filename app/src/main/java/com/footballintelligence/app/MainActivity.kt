@@ -164,7 +164,7 @@ fun FootballIntelligenceApp() {
     var syncing by remember { mutableStateOf(false) }
     var footballDatabase by remember { mutableStateOf<FootballDatabaseSnapshot?>(null) }
     var databaseLoading by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) { footballDatabase = withContext(Dispatchers.IO) { FootballDatabaseRepository.load(context) }; databaseLoading = false }
+    LaunchedEffect(Unit) { footballDatabase = withContext(Dispatchers.IO) { FootballDatabaseRepository.loadOrInstallBundled(context) }; databaseLoading = false }
     var databaseSection by remember { mutableStateOf("CLUBES") }
     var databaseSearch by remember { mutableStateOf("") }
     var databaseCountry by remember { mutableStateOf("TODOS") }
