@@ -166,6 +166,59 @@ class CareerSeasonEngineTest {
     }
 
     @Test
+    fun thirdCopaDoBrasilYellowCreatesCompetitionSpecificSuspension() {
+        val base = newCareer()
+        val player = base.players.first().copy(brazilCupYellowCards = 2)
+        val state = base.copy(
+            activeCompetitionId = BrazilCupCareerEngine.competitionId,
+            players = listOf(player) + base.players.drop(1)
+        )
+        val updated = state.recordMatchPlayerStats(
+            participants = listOf(player.name),
+            events = listOf(LiveMatchEvent(31, "YELLOW_HOME", "Cartão amarelo", player.name)),
+            matchId = "cup-yellow-test",
+            playerMinutes = mapOf(player.name to 90),
+            competitionId = BrazilCupCareerEngine.competitionId
+        )
+        val disciplined = updated.players.first { it.name == player.name }
+
+        assertEquals(3, disciplined.brazilCupYellowCards)
+        assertEquals(1, disciplined.brazilCupSuspensionMatches)
+        assertEquals(0, disciplined.suspensionMatches)
+        assertEquals(0, disciplined.yellowCardsSeason)
+    }
+
+    @Test
+    fun brazilCupPhaseFourResetsYellowCardsButPreservesTriggeredSuspension() {
+        val sport = CareerSeasonEngine.clubs.first { it.name == "Sport" }
+        var state = AlphaGameState.initial().startNewCareer(sport, "Treinador")
+        state = state.copy(players = state.players.map {
+            it.copy(brazilCupYellowCards = 3, brazilCupSuspensionMatches = 1)
+        })
+        val fixture = state.careerFixtures.first {
+            it.competitionId == BrazilCupCareerEngine.competitionId && it.round == 4 &&
+                (it.home == state.clubName || it.away == state.clubName)
+        }
+
+        state = CareerSeasonEngine.recordResult(state, fixture, 1, 0)
+        assertTrue(state.players.all { it.brazilCupYellowCards == 0 })
+        assertTrue(state.players.all { it.brazilCupSuspensionMatches == 1 })
+    }
+
+    @Test
+    fun brazilCupSuspendedPlayerIsExcludedFromTheStartingLineup() {
+        val base = newCareer()
+        val suspended = base.players.first().copy(brazilCupSuspensionMatches = 1)
+        val state = base.copy(
+            activeCompetitionId = BrazilCupCareerEngine.competitionId,
+            players = listOf(suspended) + base.players.drop(1),
+            startingLineup = base.players.take(11).map { it.name }
+        ).normalizeLineup()
+
+        assertTrue(suspended.name !in state.startingLineup)
+    }
+
+    @Test
     fun missingSquadIsGeneratedWithPlausibleNamesAndExplicitProvenance() {
         val club = CareerSeasonEngine.clubs.first()
         val state = AlphaGameState.initial().startNewCareer(club, "Treinador")
