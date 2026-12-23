@@ -83,7 +83,11 @@ object CareerSeasonEngine {
     fun nextClubFixture(state: AlphaGameState): CareerFixture? =
         state.careerFixtures.filter {
             !it.played && (it.home == state.clubName || it.away == state.clubName)
-        }.minByOrNull { it.matchDay }
+        }.minWithOrNull(
+            compareBy<CareerFixture> { it.matchDay }
+                .thenBy { if (it.competitionId == state.activeCompetitionId) 0 else 1 }
+                .thenBy { it.round }
+        )
 
     /** Respects the selected competition, but never looks past an earlier matchday in another competition. */
     fun nextFixture(state: AlphaGameState): CareerFixture? {

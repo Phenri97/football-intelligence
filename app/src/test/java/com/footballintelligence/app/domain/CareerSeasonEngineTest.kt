@@ -198,9 +198,13 @@ class CareerSeasonEngineTest {
         val afterLeague = CareerSeasonEngine.recordResult(leagueState, firstLeague, 1, 0)
             .copy(activeCompetitionId = "cup")
         val cupFixture = CareerSeasonEngine.nextFixture(afterLeague)
+        val dashboardFixture = CareerSeasonEngine.nextClubFixture(afterLeague)
 
         assertTrue(cupFixture != null)
         assertEquals(2, cupFixture!!.matchDay)
+        assertTrue(dashboardFixture != null)
+        assertEquals("cup", dashboardFixture!!.competitionId)
+        assertEquals(2, dashboardFixture.matchDay)
     }
 
     @Test
