@@ -442,4 +442,18 @@ class ReactiveMatchEngineTest {
         assertTrue(incoming.name in result.first.activeLineup)
     }
 
+
+    @Test
+    fun multipleSubstitutionsAtOneStoppageUseOnlyOneWindow() {
+        val squad = team().normalizeLineup()
+        val lineup = squad.startingLineup
+        val bench = squad.players.filter { it.name !in lineup }.take(2)
+        val match = ReactiveMatchEngine.start("Rival", 60.0, true, startingLineup = lineup)
+            .copy(isStoppage = true)
+        val first = ReactiveMatchEngine.requestSubstitution(match, squad, lineup[0], bench[0].name).first
+        val second = ReactiveMatchEngine.requestSubstitution(first, squad, lineup[1], bench[1].name).first
+        assertEquals(2, second.substitutionsUsed)
+        assertEquals(1, second.substitutionWindowsUsed)
+    }
+
 }
