@@ -40,15 +40,16 @@ object MatchdayFinanceEngine {
         val ticketPrice = if (isHome) state.averageTicketPrice.coerceAtLeast(0) else 45L
         val attendance = (homeCapacity * attendanceRate).toInt()
         val grossGate = attendance.toLong() * ticketPrice
-        val homeOperatingCosts = if (grossGate > 0L) (grossGate * 0.18).toLong() + 85_000L else 0L
+        val homeOperatingCosts = if (neutralVenue) 0L else (grossGate * 0.18).toLong() + 85_000L
         val netGate = (grossGate - homeOperatingCosts).coerceAtLeast(0L)
+        val homeGateDeficit = if (isHome && !neutralVenue) (homeOperatingCosts - grossGate).coerceAtLeast(0L) else 0L
         val sharePercent = if (neutralVenue && competitionId == BrazilCupCareerEngine.competitionId && phase == 9)
             0 else gateSharePercent(competitionId, phase, isHome)
         val gateIncome = netGate * sharePercent / 100
         val travelCosts = if (!isHome && !neutralVenue) 65_000L else 0L
         // Home operating costs are deducted before the CBF's net-gate split.
         val weeklyPayroll = ((state.monthlyWageBill + state.managerSalary).coerceAtLeast(0) / 4) * weeksElapsed.coerceAtLeast(0)
-        val totalMatchdayCosts = travelCosts + weeklyPayroll
+        val totalMatchdayCosts = travelCosts + weeklyPayroll + homeGateDeficit
         val net = gateIncome - totalMatchdayCosts
         val updated = state.copy(
             cash = state.cash + net,
