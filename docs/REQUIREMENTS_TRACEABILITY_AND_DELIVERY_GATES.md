@@ -159,6 +159,14 @@ Do not begin broad P2 feature expansion until P0 is closed. Do not merge to `mai
 - No physical-device QA is claimed.
 - Batch and live match engines remain separate until MATCH-001 is closed.
 
-## 7. Change log
+## 7. Latest implementation checkpoint
+
+- 2026-12-23, commit `b14217667cc68fa6ba7998fefd608e7352e19969`: batch simulation now creates one seeded random stream per fixture instead of calling global `Random` independently. An explicit `MatchContext.seed` can be supplied; otherwise a stable fallback seed is derived from club, opponent, career day, opponent strength and venue context.
+- Added unit tests for reproducibility with an explicit seed and with the deterministic fallback seed.
+- This is a prerequisite for MATCH-001, **not** batch/live unification. The two engines still use different event models and state transitions.
+- CI for this new head has not yet been observed. Run #506 validates only the previous head and must not be used to claim the new change passed.
+
+## 8. Change log
 
 - 2026-12-23: initial consolidated traceability matrix created from current branch code, architecture contract, match-context specification, conflict review, README and PR #13 evidence.
+- 2026-12-23: deterministic seeded randomness added to the batch engine; tests added; CI pending.
