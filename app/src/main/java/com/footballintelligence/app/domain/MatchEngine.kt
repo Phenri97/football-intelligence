@@ -139,10 +139,34 @@ object MatchEngine {
         // Match presentation metrics are generated from the same match context as the score.
         val homePossession = (50 + (attack - opponent) * 0.65 + random.nextInt(-7, 8)).toInt().coerceIn(32, 68)
         val awayPossession = 100 - homePossession
-        val homeShots = (homeGoals + 5 + random.nextInt(0, 9)).coerceAtLeast(homeGoals)
-        val awayShots = (awayGoals + 4 + random.nextInt(0, 8)).coerceAtLeast(awayGoals)
-        val homeShotsOnTarget = (homeGoals + random.nextInt(1, 5)).coerceAtMost(homeShots)
-        val awayShotsOnTarget = (awayGoals + random.nextInt(1, 4)).coerceAtMost(awayShots)
+        val managedShots = typedMatchEvents.count {
+            it.side == managedSide && it.type in setOf(MatchEventType.SHOT, MatchEventType.SHOT_ON_TARGET)
+        } + typedMatchEvents.count {
+            it.side == managedSide && it.type in setOf(
+                MatchEventType.GOAL, MatchEventType.PENALTY_SCORED, MatchEventType.PENALTY_MISSED
+            )
+        }
+        val opponentShotsCount = typedMatchEvents.count {
+            it.side == opponentSide && it.type in setOf(MatchEventType.SHOT, MatchEventType.SHOT_ON_TARGET)
+        } + typedMatchEvents.count {
+            it.side == opponentSide && it.type in setOf(
+                MatchEventType.GOAL, MatchEventType.PENALTY_SCORED, MatchEventType.PENALTY_MISSED
+            )
+        }
+        val managedShotsOnTarget = typedMatchEvents.count {
+            it.side == managedSide && it.type in setOf(
+                MatchEventType.SHOT_ON_TARGET, MatchEventType.GOAL, MatchEventType.PENALTY_SCORED
+            )
+        }
+        val opponentShotsOnTargetCount = typedMatchEvents.count {
+            it.side == opponentSide && it.type in setOf(
+                MatchEventType.SHOT_ON_TARGET, MatchEventType.GOAL, MatchEventType.PENALTY_SCORED
+            )
+        }
+        val homeShots = managedShots.coerceAtLeast(homeGoals)
+        val awayShots = opponentShotsCount.coerceAtLeast(awayGoals)
+        val homeShotsOnTarget = managedShotsOnTarget.coerceAtLeast(homeGoals).coerceAtMost(homeShots)
+        val awayShotsOnTarget = opponentShotsOnTargetCount.coerceAtLeast(awayGoals).coerceAtMost(awayShots)
         val homeXg = (homeLambda * (0.72 + random.nextDouble() * 0.35)).coerceIn(0.1, 4.0)
         val awayXg = (awayLambda * (0.72 + random.nextDouble() * 0.35)).coerceIn(0.1, 4.0)
         val standout = selected.maxByOrNull { it.rating * 0.65 + it.morale * 0.15 + it.fitness * 0.20 }
