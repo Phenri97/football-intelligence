@@ -401,7 +401,8 @@ data class AlphaGameState(
         val youthName = names.next()
         val youthPlayer = Player(youthName, "MEI", 48 + random.nextInt(0, 9), 17,
             potential = 76 + random.nextInt(0, 13), generated = true)
-        val fixtures = CareerSeasonEngine.createLeague(club.name) + CareerSeasonEngine.createCup(club.name) +\n            if (2027 in 2027..2027) BrazilCupCareerEngine.create(club.name, seed = club.name.hashCode()) else emptyList()
+        val fixtures = CareerSeasonEngine.createLeague(club.name) + CareerSeasonEngine.createCup(club.name) +
+            BrazilCupCareerEngine.create(club.name, seed = club.name.hashCode())
         return AlphaGameState(club.name, club.budget, 0, 0, 0, 0, 0, 0, 0, 72, roster,
             listOf(youthPlayer), stadiumCapacity = club.stadium, monthlyWageBill = roster.sumOf { it.monthlyWage },
             managerName = manager.ifBlank { "Treinador da casa" }, careerStarted = true,
