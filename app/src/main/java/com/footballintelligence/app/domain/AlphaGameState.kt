@@ -464,9 +464,9 @@ data class AlphaGameState(
             "${player.name} vendido por ${money(price)}."
     }
     private fun demoMarket() = listOf(
-        TransferListing("MKT-001", Player("Atacante jovem gerado", "ATA", 64, 19, 79, marketValue = 2_800_000), 3_200_000, "Clube demonstrativo"),
-        TransferListing("MKT-002", Player("Meia técnico gerado", "MEI", 67, 22, 75, marketValue = 3_500_000), 4_100_000, "Clube demonstrativo"),
-        TransferListing("MKT-003", Player("Zagueiro experiente gerado", "ZAG", 70, 28, 72, marketValue = 2_100_000), 2_400_000, "Clube demonstrativo"))
+        TransferListing("MKT-001", Player("Pedro Henrique", "ATA", 64, 19, 79, marketValue = 2_800_000), 3_200_000, "Clube demonstrativo"),
+        TransferListing("MKT-002", Player("Vinícius Araújo", "MEI", 67, 22, 75, marketValue = 3_500_000), 4_100_000, "Clube demonstrativo"),
+        TransferListing("MKT-003", Player("Diego Carvalho", "ZAG", 70, 28, 72, marketValue = 2_100_000), 2_400_000, "Clube demonstrativo"))
     private fun money(value: Long) = "R$ " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(value)
     fun startNewCareer(club: ClubOption, manager: String, importedPlayers: List<Player> = emptyList()): AlphaGameState {
         val positions = listOf("GOL","GOL","LD","LD","ZAG","ZAG","ZAG","ZAG","LE","LE","VOL","VOL","MC","MC","MC","MEI","MEI","PE","PE","PD","ATA","ATA")
@@ -500,8 +500,8 @@ data class AlphaGameState(
     }
     companion object {
         fun initial() = AlphaGameState("Sport Club do Recife", 12_500_000, 0, 0, 0, 0, 0, 0, 0, 72,
-            listOf(Player("Atleta demonstrativo 01", "GOL", 72, 27), Player("Atleta demonstrativo 02", "ZAG", 70, 25),
-                Player("Atleta demonstrativo 03", "LE", 68, 23), Player("Atleta demonstrativo 04", "MEI", 73, 24), Player("Atleta demonstrativo 05", "ATA", 71, 22)),
-            listOf(Player("Jovem gerado 01", "MEI", 52, 17, 75, generated = true), Player("Jovem gerado 02", "ATA", 49, 16, 79, generated = true)), careerStarted = false)
+            listOf(Player("Marcelo Farias", "GOL", 72, 27), Player("Rafael Barros", "ZAG", 70, 25),
+                Player("Lucas Ferreira", "LE", 68, 23), Player("Gustavo Mendes", "MEI", 73, 24), Player("Bruno Oliveira", "ATA", 71, 22)),
+            listOf(Player("João Pedro Lima", "MEI", 52, 17, 75, generated = true), Player("Matheus Costa", "ATA", 49, 16, 79, generated = true)), careerStarted = false)
     }
 }
