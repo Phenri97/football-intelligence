@@ -327,6 +327,7 @@ data class AlphaGameState(
 
     fun availableListings(): List<TransferListing> = if (transferMarketInitialized) transferListings else demoMarket().filterNot { listing -> players.any { it.name == listing.player.name } }
     fun makeOffer(listingId: String, offer: Long): Pair<AlphaGameState, String> {
+        if (activeMatch != null) return this to "Finalize a partida antes de negociar contratações."
         val listing = availableListings().firstOrNull { it.id == listingId } ?: return this to "Jogador não encontrado no mercado."
         if (offer <= 0L) return this to "Informe uma proposta válida."
         if (offer > cash) return this to "Saldo insuficiente para essa proposta."
@@ -351,6 +352,7 @@ data class AlphaGameState(
         Player("Agente livre • goleiro", "GOL", 64, 29, 65, marketValue = 900_000, monthlyWage = 49_000)
     )
     fun signFreeAgent(playerName: String): Pair<AlphaGameState, String> {
+        if (activeMatch != null) return this to "Finalize a partida antes de contratar um agente livre."
         val player = availableFreeAgents().firstOrNull { it.name == playerName } ?: return this to "Agente livre não encontrado."
         if (cash < player.monthlyWage * 2L) return this to "Caixa insuficiente para luvas e custos iniciais."
         if (players.size >= 30) return this to "Elenco cheio. Libere uma vaga antes de contratar."
@@ -361,6 +363,7 @@ data class AlphaGameState(
             managerInbox = (managerInbox + "Agente livre contratado: $playerName.").takeLast(30)) to "$playerName assinou sem taxa de transferência."
     }
     fun takePlayerOnLoan(playerName: String): Pair<AlphaGameState, String> {
+        if (activeMatch != null) return this to "Finalize a partida antes de contratar por empréstimo."
         val player = availableListings().firstOrNull { it.player.name == playerName }?.player ?: return this to "Jogador indisponível para empréstimo."
         if (players.size >= 30) return this to "Elenco cheio. Libere uma vaga antes de contratar."
         val monthlyFee = (player.monthlyWage * 0.35).toLong().coerceAtLeast(5_000L)
@@ -382,6 +385,7 @@ data class AlphaGameState(
         return copy(startingLineup = chosen) to "Escalação salva: ${chosen.size}/11 titulares selecionados."
     }
     fun renewPlayerContract(playerName: String, offeredMonthlyWage: Long, months: Int = 24): Pair<AlphaGameState, String> {
+        if (activeMatch != null) return this to "Renovações contratuais ficam disponíveis após a partida."
         val player = players.firstOrNull { it.name == playerName } ?: return this to "Jogador não encontrado."
         if (offeredMonthlyWage <= 0L || months !in 6..60) return this to "Condições de renovação inválidas."
         if (offeredMonthlyWage < (player.monthlyWage * 0.90).toLong()) return this to "O jogador recusou: salário abaixo da expectativa."
@@ -413,6 +417,7 @@ data class AlphaGameState(
     }
 
     fun retirePlayer(playerName: String): Pair<AlphaGameState, String> {
+        if (activeMatch != null) return this to "A aposentadoria é uma decisão de carreira e só pode ser registrada após o encerramento da partida."
         val player = players.firstOrNull { it.name == playerName }
             ?: return this to "Jogador não encontrado no elenco."
         if (loanedPlayers.any { it.player.name == playerName })
@@ -431,6 +436,7 @@ data class AlphaGameState(
         return updated to "Aposentadoria registrada para ${player.name}. O histórico de carreira foi preservado."
     }
     fun sellPlayer(playerName: String, price: Long): Pair<AlphaGameState, String> {
+        if (activeMatch != null) return this to "Finalize a partida antes de negociar a venda de atletas."
         val player = players.firstOrNull { it.name == playerName } ?: return this to "Jogador não encontrado no elenco."
         if (price <= 0L) return this to "Informe um valor de venda válido."
         if (loanedPlayers.any { it.player.name == playerName }) return this to "Atleta emprestado não pode ser vendido pelo clube atual."
