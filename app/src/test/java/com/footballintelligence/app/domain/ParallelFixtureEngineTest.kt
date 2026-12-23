@@ -28,6 +28,29 @@ class ParallelFixtureEngineTest {
     }
 
     @Test
+    fun parallelFixturesGenerateTypedCardsDismissalsAndInjuries() {
+        val base = AlphaGameState.initial()
+        val outcomes = (1..40).map { seed ->
+            var match = ParallelFixtureEngine.start(fixture, base).copy(seed = seed)
+            repeat(100) {
+                if (!match.finished) match = ParallelFixtureEngine.advance(match)
+            }
+            match
+        }
+        val events = outcomes.flatMap { it.typedEvents }
+
+        assertTrue(events.any { it.type == MatchEventType.YELLOW_CARD })
+        assertTrue(events.any { it.type == MatchEventType.RED_CARD })
+        assertTrue(events.any { it.type == MatchEventType.INJURY })
+        outcomes.forEach { match ->
+            val ledger = match.ledgerState!!
+            assertEquals(match.homeGoals, ledger.homeGoals)
+            assertEquals(match.awayGoals, ledger.awayGoals)
+            assertEquals(match.typedEvents.size.toLong(), ledger.lastSequence)
+        }
+    }
+
+    @Test
     fun sameParallelFixtureSeedReplaysIdentically() {
         val started = ParallelFixtureEngine.start(fixture, AlphaGameState.initial())
         var first = started

@@ -106,7 +106,16 @@ object ParallelFixtureEngine {
         val awayChance = (0.020 + (active.awayStrength - active.homeStrength) / 1900.0).coerceIn(0.006, 0.075)
         val generated = SeededMatchEventGenerator.generate(
             input, ledger, minute, period(active.phase),
-            MatchEventGenerationProfile(homeGoalProbability = homeChance, awayGoalProbability = awayChance)
+            MatchEventGenerationProfile(
+                homeGoalProbability = homeChance,
+                awayGoalProbability = awayChance,
+                homeYellowProbability = 0.018,
+                awayYellowProbability = 0.018,
+                homeRedProbability = 0.001,
+                awayRedProbability = 0.001,
+                homeInjuryProbability = 0.002,
+                awayInjuryProbability = 0.002
+            )
         )
         val reduction = generated?.let { MatchEventReducer.reduce(ledger, it, input) }
         val nextLedger = when (reduction) {
