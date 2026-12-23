@@ -202,7 +202,7 @@ fun FootballIntelligenceApp() {
                 NavigationBarItem(selected = tab == "Elenco", onClick = { tab = "Elenco" }, icon = { Icon(Icons.Default.Groups, null) }, label = { Text("Time", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Escalação", onClick = { tab = "Escalação" }, icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Escalar", fontSize = 10.sp) })
                 NavigationBarItem(selected = tab == "Mercado", onClick = { tab = "Mercado" }, icon = { Icon(Icons.Default.SwapHoriz, null) }, label = { Text("Mercado", fontSize = 10.sp) })
-                NavigationBarItem(selected = tab in listOf("Liga","Calendário","Partida","Pós-jogo","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base de dados","Rankings","Clube","Finanças","Nova carreira"), onClick = { moreMenu = !moreMenu }, icon = {
+                NavigationBarItem(selected = tab in listOf("Tática","Liga","Calendário","Partida","Pós-jogo","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base de dados","Rankings","Base","Clube","Finanças","Nova carreira"), onClick = { moreMenu = !moreMenu }, icon = {
                     Box {
                         Icon(Icons.Default.Apps, null)
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
