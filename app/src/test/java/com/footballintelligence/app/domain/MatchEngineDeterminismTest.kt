@@ -1,6 +1,7 @@
 package com.footballintelligence.app.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MatchEngineDeterminismTest {
@@ -19,6 +20,37 @@ class MatchEngineDeterminismTest {
 
         assertEquals(first.first, second.first)
         assertEquals(first.second, second.second)
+    }
+
+    @Test
+    fun batchDisciplineAndInjuriesAreProjectedFromSharedTypedEvents() {
+        val initial = AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Teste")
+        val outcomes = (1..24).map { seed ->
+            MatchEngine.play(
+                initial,
+                MatchEngine.MatchContext(
+                    opponent = "Rival Teste",
+                    opponentStrength = 64.0,
+                    refereeStrictness = 0.8,
+                    seed = seed
+                )
+            )
+        }
+        val updatedStates = outcomes.map { it.first }
+
+        assertTrue(updatedStates.any { state ->
+            state.players.any { it.yellowCardsSeason > initial.players.firstOrNull { p -> p.name == it.name }?.yellowCardsSeason ?: 0 }
+        })
+        assertTrue(updatedStates.any { state ->
+            state.players.any { it.redCardsSeason > 0 }
+        })
+        assertTrue(updatedStates.any { state ->
+            state.players.any { it.injuryDays > 0 }
+        })
+        outcomes.forEach { (_, report) ->
+            assertTrue(report.contains("Amarelos:"))
+            assertTrue(report.contains("Vermelhos:"))
+        }
     }
 
     @Test
