@@ -72,6 +72,30 @@ class GameStateStoreTest {
     }
 
     @Test
+    fun legacySaveWithoutNewFieldsUsesSafeDefaults() {
+        val restored = GameStateStore.decode(
+            """{"clubName":"Legacy FC","cash":12345,"players":[],"youth":[]}"""
+        )
+
+        assertEquals("Legacy FC", restored.clubName)
+        assertEquals(12_345L, restored.cash)
+        assertEquals("4-3-3", restored.formation)
+        assertEquals(1, restored.seasonWeek)
+        assertNull(restored.activeMatch)
+        assertEquals(0, restored.academyScoutingSequence)
+    }
+
+    @Test
+    fun missingPrimarySaveCanRecoverFromBackup() {
+        val result = SaveRecovery.recover(null, "valid-backup") { raw ->
+            if (raw == "valid-backup") "recovered career" else null
+        }
+
+        assertEquals("recovered career", result.value)
+        assertTrue(result.restoreBackup)
+    }
+
+    @Test
     fun noUsableSaveReturnsNullWithoutPretendingRecoverySucceeded() {
         val result = SaveRecovery.recover("corrupt", "also-corrupt") { null }
 

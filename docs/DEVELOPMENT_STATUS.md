@@ -1,6 +1,6 @@
 # Football Intelligence — Development Status
 
-Last reviewed: 2026-12-22
+Last reviewed: 2026-12-23
 Active work branch: beta-reactive-match-engine
 Pull request: #13 (open; not merged into main)
 
@@ -36,6 +36,12 @@ Pull request: #13 (open; not merged into main)
 - Added idempotent player-stat settlement keyed to fixture identity and avoided persisting a finished live match as an intermediate state.
 - Removed a duplicated imported-competition panel from the Liga screen and corrected the More navigation selected-state mapping; audited all assigned tab destinations against screen branches with no missing route cases.
 - Separated the chronological next club fixture from the currently selected competition; the dashboard now opens the actual upcoming fixture and synchronizes the competition context before kickoff, with regression coverage.
+- Reaplicou a suspensão por acúmulo a cada novo bloco de cinco cartões amarelos, em vez de suspender apenas na primeira ocorrência.
+- Impediu que jogadores expulsos sejam selecionados como substitutos e que o banco entre automaticamente em campo se todos os titulares forem expulsos.
+- Corrigiu a regra simplificada da Série A para rebaixar os quatro últimos colocados (17º ao 20º), com teste de fronteira entre 16º e 17º.
+- Fez a competição selecionada desempatar partidas do mesmo matchday sem permitir que o jogador ignore um compromisso cronologicamente anterior.
+- Adicionou um teste integrado de temporada completa, cobrindo liga, progressão da copa, calendário e início da temporada seguinte.
+- Extraiu o codec JSON do estado de carreira e isolou a política de recuperação do backup; testes cobrem round-trip de carreira/partida ativa e fallback de save.
 
 ## Validation
 
@@ -44,7 +50,7 @@ The GitHub Actions workflow runs:
 2. `:app:assembleDebug`
 3. Uploads the debug APK artifact.
 
-Do not treat an in-progress run as passed. Do not treat unit tests and APK compilation as proof of full device QA. Record the exact latest run status before a release claim.
+Latest verified run at this review: GitHub Actions run `51210167860`, commit `800350b1d8bc75992717f103ec0883c55b0bee88` — unit tests passed, debug APK compiled and artifact `football-intelligence-alpha-debug` uploaded. Do not treat unit tests and APK compilation as proof of full device QA. Record the exact latest run status before a release claim.
 
 ## Known scope and limitations
 

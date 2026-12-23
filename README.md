@@ -1,4 +1,4 @@
-# Football Intelligence — Android Alpha 0.3
+# Football Intelligence — Android Alpha 1.0
 
 Jogo de gestão futebolística para Android, desenvolvido em Kotlin e Jetpack Compose.
 
