@@ -109,7 +109,11 @@ object Brazil2027Data {
         BrazilClubRankingRecord("Ceilândia", 81, 1159),
         BrazilClubRankingRecord("Trem", 82, 1150),
         BrazilClubRankingRecord("Portuguesa-SP", 83, 1148),
-        BrazilClubRankingRecord("Capital-DF", 84, 1139)
+        BrazilClubRankingRecord("Capital-DF", 84, 1139),
+        BrazilClubRankingRecord("Uberlândia", 96, 954),
+        BrazilClubRankingRecord("Goiatuba", 118, 609),
+        BrazilClubRankingRecord("Nacional AM", 121, 595),
+        BrazilClubRankingRecord("Gama", 127, 500)
     )
     private fun rankingKey(name: String): String = name.lowercase()
         .replace("á","a").replace("à","a").replace("ã","a").replace("â","a")
@@ -117,7 +121,17 @@ object Brazil2027Data {
         .replace("ô","o").replace("õ","o").replace("ú","u").replace("ç","c")
         .filter { it.isLetterOrDigit() }
     fun ranking(name: String): BrazilClubRankingRecord? {
-        val aliases = mapOf("vasco" to "vascodagama", "botafogopb" to "botafogopb", "saobernardo" to "saobernardo")
+        val aliases = mapOf(
+            "vasco" to "vascodagama",
+            "atleticoparanaense" to "athleticopr",
+            "atleticomineiro" to "atleticomg",
+            "atleticogoianiense" to "atleticogo",
+            "americaminerio" to "americamg",
+            "bragantino" to "redbullbragantino",
+            "nacional" to "nacionalam",
+            "ypiranga" to "ypirangars",
+            "barra" to "barrasc"
+        )
         val key = aliases[rankingKey(name)] ?: rankingKey(name)
         return ranking2027.firstOrNull { rankingKey(it.club) == key }
     }
