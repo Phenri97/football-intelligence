@@ -363,7 +363,7 @@ fun FootballIntelligenceApp() {
                     canonicalClubKey(it.name) == canonicalClubKey(selected.name)
                 } }
                 .distinctBy { canonicalClubKey(it.name) }
-                .take(targetSize.coerceIn(2, 32))
+                .take(targetSize.coerceIn(2, 48))
         }.orEmpty()
         val globalLeagueTeams = globalCohort.map { it.name }.distinct()
         val divisionLabel = importedDivisionCareer?.let {
