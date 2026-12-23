@@ -14,6 +14,8 @@ fun LiveMatchEvent.notificationHeadline(): String = when (kind) {
     "INJURY" -> "ATENDIMENTO MÉDICO"
     "SUBSTITUTION" -> "SUBSTITUIÇÃO REALIZADA"
     "YELLOW_HOME" -> "AMARELO PARA SEU TIME"
+    "YELLOW_AWAY" -> "AMARELO PARA O ADVERSÁRIO"
+    "INJURY_AWAY" -> "ATENDIMENTO MÉDICO DO ADVERSÁRIO"
     "PENALTY_SHOOTOUT" -> "DECISÃO POR PÊNALTIS"
     "PENALTY_HOME" -> "PÊNALTI PARA SEU TIME"
     "PENALTY_AWAY" -> "PÊNALTI PARA O ADVERSÁRIO"
@@ -40,6 +42,11 @@ data class LiveMatchState(
     val penaltyRoundsTaken: Int = 0, val penaltyHistory: List<String> = emptyList(),
     val substitutionsUsed: Int = 0,
     val participants: List<String> = emptyList(),
+    val opponentLineup: List<String> = emptyList(),
+    val opponentDismissedNames: List<String> = emptyList(),
+    val opponentYellowCards: Map<String, Int> = emptyMap(),
+    val abandonmentPending: Boolean = false,
+    val abandonedTeam: String = "",
     val clubShots: Int = 0,
     val opponentShots: Int = 0,
     val clubShotsOnTarget: Int = 0,
@@ -128,9 +135,14 @@ object ReactiveMatchEngine {
     fun start(
         opponent: String, opponentStrength: Double, home: Boolean, seed: Int = 73421,
         knockout: Boolean = false, startingLineup: List<String> = emptyList(),
-        aggregateClubGoals: Int = 0, aggregateOpponentGoals: Int = 0
+        aggregateClubGoals: Int = 0, aggregateOpponentGoals: Int = 0,
+        opponentLineup: List<String> = emptyList()
     ) = LiveMatchState(opponent, opponentStrength, home, seed = seed, knockout = knockout,
-        activeLineup = startingLineup, aggregateClubGoals = aggregateClubGoals.coerceAtLeast(0),
+        activeLineup = startingLineup,
+        opponentLineup = opponentLineup.distinct().take(11).ifEmpty {
+            (1..11).map { "$opponent • Atleta $it" }
+        },
+        aggregateClubGoals = aggregateClubGoals.coerceAtLeast(0),
         aggregateOpponentGoals = aggregateOpponentGoals.coerceAtLeast(0))
 
     fun isAggregateLevel(match: LiveMatchState, clubGoals: Int, opponentGoals: Int): Boolean =
