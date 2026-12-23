@@ -274,7 +274,7 @@ data class AlphaGameState(
         val random = Random(careerDay * 31 + nextScoutingSequence * 997 + academyLevel * 101)
         val occupied = (players + youth).map { it.name }.toSet()
         val name = firstNames.flatMap { first -> surnames.map { surname -> "$first $surname" } }
-            .shuffled(random).firstOrNull { it !in occupied } ?: "Promessa da Base ${youth.size + 1}"
+            .shuffled(random).firstOrNull { it !in occupied } ?: listOf("João Pedro", "Lucas Martins", "Gabriel Souza", "Matheus Lima")[youth.size % 4]
         val age = random.nextInt(15, 20)
         val rating = (40 + academyLevel * 2 + random.nextInt(0, 9)).coerceAtMost(65)
         val potential = (rating + random.nextInt(10, 27) + academyLevel).coerceAtMost(90)
@@ -352,9 +352,9 @@ data class AlphaGameState(
     }
     fun availableFreeAgents(): List<Player> = if (freeAgentsInitialized) freeAgents else (demoFreeAgents() + freeAgents).distinctBy { it.name }.filterNot { candidate -> players.any { it.name == candidate.name } }
     private fun demoFreeAgents() = listOf(
-        Player("Agente livre • atacante", "ATA", 62, 26, 65, marketValue = 1_100_000, monthlyWage = 58_000),
-        Player("Agente livre • volante", "VOL", 59, 24, 68, marketValue = 850_000, monthlyWage = 42_000),
-        Player("Agente livre • goleiro", "GOL", 64, 29, 65, marketValue = 900_000, monthlyWage = 49_000)
+        Player("Rafael Nogueira", "ATA", 62, 26, 65, marketValue = 1_100_000, monthlyWage = 58_000),
+        Player("Caio Mendonça", "VOL", 59, 24, 68, marketValue = 850_000, monthlyWage = 42_000),
+        Player("Bruno Tavares", "GOL", 64, 29, 65, marketValue = 900_000, monthlyWage = 49_000)
     )
     fun signFreeAgent(playerName: String): Pair<AlphaGameState, String> {
         if (activeMatch != null) return this to "Finalize a partida antes de contratar um agente livre."
@@ -481,7 +481,7 @@ data class AlphaGameState(
                 potential = (rating + random.nextInt(4, 19)).coerceAtMost(90),
                 fitness = random.nextInt(82, 97), morale = random.nextInt(58, 81),
                 marketValue = (rating * rating * 1_500L).coerceAtLeast(90_000L),
-                generated = true, sourceLabel = "SIMULADO • MOTOR")
+                generated = true, sourceLabel = "ELENCO DO JOGO")
         }
         val imported = importedPlayers.filter { it.name.isNotBlank() }.distinctBy { it.name }.take(30)
             .map { it.copy(sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO", generated = false) }
