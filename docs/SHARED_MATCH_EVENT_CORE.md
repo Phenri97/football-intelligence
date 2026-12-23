@@ -11,7 +11,9 @@
 - `MatchEvent`: typed event envelope with stable event ID, monotonic sequence, minute, period, side, actor and related participant.
 - `MatchLedgerState`: replay projection for score, cautions, dismissals, injuries, substitutions and abandonment.
 - `MatchEventReducer`: pure reducer with sequence validation, participant/side validation, idempotent duplicate handling and replay support.
+- The ledger initializes the active eleven from the immutable participant snapshot; dismissals and injuries remove players from active participation, and substitutions atomically replace the outgoing participant with an eligible incoming participant. Return substitutions are controlled by the snapshotted competition rules.
 - Unit tests cover replay, score/discipline projection, duplicate idempotency, out-of-order rejection, side mismatch and substitution lifecycle.
+- Reducer and test hardening after the first draft also verifies active-lineup projection and prevents dismissed/injured/substituted participants from acting again.
 
 ## Important boundary
 
