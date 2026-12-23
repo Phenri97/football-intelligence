@@ -56,6 +56,28 @@ class FootballDatabaseRepositoryTest {
     }
 
     @Test
+    fun groupedAndPlayoffDivisionsAreFlaggedForExplicitSimplifiedSimulation() {
+        val team = DatabaseTeam(
+            id = "club", name = "Club", country = "ESP", state = "",
+            level = 3, reputation = 3, stadium = "", capacity = 0,
+            coach = "", crestPath = "", kitPath = "", kit2Path = "", players = emptyList()
+        )
+        val league = DatabaseLeague(
+            code = "esp", name = "Espanhol",
+            divisions = listOf(DatabaseDivision(
+                number = 3, name = "3ª Divisão", teams = 40, twoRounds = true,
+                relegated = 0, promoted = 1, groups = 2, knockoutTeams = 4
+            ))
+        )
+
+        val enriched = FootballDatabaseRepository.attachLeagueMetadata(team, listOf(league))
+
+        assertEquals("3ª Divisão", enriched.divisionName)
+        assertEquals(40, enriched.competitionTeamCount)
+        assertTrue(enriched.advancedCompetitionFormat)
+    }
+
+    @Test
     fun clubWithoutConfiguredNationalDivisionIsNotAssignedAnInventedCompetition() {
         val team = DatabaseTeam(
             id = "club", name = "Unlisted FC", country = "XYZ", state = "",
