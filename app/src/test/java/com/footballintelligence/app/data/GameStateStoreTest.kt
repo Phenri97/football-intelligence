@@ -72,6 +72,8 @@ class GameStateStoreTest {
             cash = 8_765_432L,
             activeMatch = liveMatch,
             activeCompetitionId = "cup",
+            careerDivision = "GLOBAL-ENG-SIMULATED",
+            careerLeagueTeams = listOf("Club A", "Club B", "Club C"),
             lastFinalizedMatchId = "2027:league:1:1:home:away",
             seasonHistory = listOf(SeasonRecord(2026, base.clubName, "B", 3, 61, 18, 7, 13, 54, 39, "Semifinal", "promovido")),
             incomingBids = listOf(TransferBid(base.players[2].name, "Rival FC", 1_250_000L)),
