@@ -99,8 +99,8 @@ object MatchIntegrityEvaluator {
         participants: List<MatchParticipantState>,
         rules: CompetitionMatchRules
     ): MatchIntegritySnapshot {
-        require(participants.map { it.playerId to it.team }.distinct().size == participants.size) {
-            "A player cannot appear more than once for the same team in a match."
+        require(participants.map { it.playerId }.distinct().size == participants.size) {
+            "A player cannot be registered for both teams or appear more than once in a match."
         }
         val counts = MatchTeamSide.entries.associateWith { side ->
             val squad = participants.filter { it.team == side }
