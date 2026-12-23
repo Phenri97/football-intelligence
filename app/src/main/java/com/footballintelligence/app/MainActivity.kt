@@ -1804,6 +1804,33 @@ fun FootballIntelligenceApp() {
             confirmButton = { TextButton(onClick = { selectedDatabaseTeam = null }) { Text("FECHAR") } }
         )
     }
+    loanCandidate?.let { player ->
+        AlertDialog(
+            onDismissRequest = { loanCandidate = null },
+            containerColor = panel,
+            title = { Text("Emprestar ${player.name}", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("O atleta ficará fora do elenco durante o acordo. A compensação será creditada mensalmente e o retorno será automático.", color = muted, fontSize = 11.sp)
+                    OutlinedTextField(value = loanDestination, onValueChange = { loanDestination = it }, label = { Text("Clube de destino") }, singleLine = true)
+                    Text("DURAÇÃO DO EMPRÉSTIMO", color = green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(3, 6, 12, 18, 24).forEach { months ->
+                            FilterChip(selected = loanMonths == months, onClick = { loanMonths = months }, label = { Text("${months}m", fontSize = 10.sp) })
+                        }
+                    }
+                    OutlinedTextField(value = loanMonthlyFee, onValueChange = { loanMonthlyFee = it.filter(Char::isDigit) }, label = { Text("Compensação mensal (R$)") }, singleLine = true)
+                    Text("Salário atual: ${money(player.monthlyWage)}/mês. Sugestão inicial: 50% do salário.", color = muted, fontSize = 10.sp)
+                }
+            },
+            confirmButton = { Button(onClick = {
+                val fee = loanMonthlyFee.toLongOrNull() ?: 0L
+                val result = state.loanPlayerOut(player.name, loanDestination.trim(), loanMonths, fee)
+                state = result.first; notice = result.second; loanCandidate = null
+            }, enabled = loanDestination.isNotBlank() && (loanMonthlyFee.toLongOrNull() ?: 0L) > 0L) { Text("CONFIRMAR EMPRÉSTIMO") } },
+            dismissButton = { TextButton(onClick = { loanCandidate = null }) { Text("CANCELAR") } }
+        )
+    }
     retirementCandidate?.let { player ->
         AlertDialog(
             onDismissRequest = { retirementCandidate = null },
