@@ -113,8 +113,15 @@ object MatchEventReducer {
         if (event.relatedParticipantId != null && related == null) {
             return MatchEventReduction.Rejected(state, "Unknown related participant: ${event.relatedParticipantId}")
         }
-        if (participant != null && event.side != null && participant.side != event.side) {
+        if (participant != null && event.side == null) {
+            return MatchEventReduction.Rejected(state, "Participant event requires an explicit side")
+        }
+        if (participant != null && participant.side != event.side) {
             return MatchEventReduction.Rejected(state, "Event side does not match participant side")
+        }
+        if (event.type in setOf(MatchEventType.PENALTY_SCORED, MatchEventType.PENALTY_MISSED) &&
+            participant == null) {
+            return MatchEventReduction.Rejected(state, "Penalty outcome requires a kicker")
         }
         if (participant != null && participant.id in state.dismissedParticipantIds &&
             event.type !in setOf(MatchEventType.PERIOD_ENDED, MatchEventType.ABANDONED)) {
@@ -138,12 +145,9 @@ object MatchEventReducer {
         )
         when (event.type) {
             MatchEventType.GOAL, MatchEventType.PENALTY_SCORED -> {
-                if (event.type == MatchEventType.PENALTY_SCORED && participant == null) {
-                    return MatchEventReduction.Rejected(state, "Converted penalty requires a kicker")
-                }
                 next = when (event.side) {
-                MatchSide.HOME -> next.copy(homeGoals = next.homeGoals + 1)
-                MatchSide.AWAY -> next.copy(awayGoals = next.awayGoals + 1)
+                    MatchSide.HOME -> next.copy(homeGoals = next.homeGoals + 1)
+                    MatchSide.AWAY -> next.copy(awayGoals = next.awayGoals + 1)
                     null -> return MatchEventReduction.Rejected(state, "Goal requires a side")
                 }
             }
