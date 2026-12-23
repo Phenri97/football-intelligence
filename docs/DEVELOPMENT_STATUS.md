@@ -73,15 +73,15 @@ Primary source: [CBF — Regulamento Específico da Copa do Brasil 2027 (REC)](h
 - Phases 1–4 and 9 use single matches; phases 5–8 use two legs. The live engine carries first-leg aggregate goals into the second leg so extra time and penalties are considered only when the aggregate remains level.
 - Interrupted matches persist the actual phase, period minute, extra-time state, substitutions and pending requests, penalty score/history, lineup, events, player minutes and aggregate score. This also fixes interrupted extra-time and penalty resumption generally.
 - Added the competition selector, calendar display, knockout kickoff behavior, season-completion checks and season-history outcome selection.
+- Applied CBF net-gate sharing by phase: 60/40 in phases 1–4, home club retains net gate in phases 5–8, and the final gate is not credited to either club. Away-team revenue uses the opponent home-ground estimate; match reports show gross gate, net share and stadium/travel costs.
 - Added regression tests for entry-phase placement, non-qualified clubs, single-match penalties, two-leg advancement, aggregate-aware extra time and save round-tripping.
 
 ## Remaining integration requirements
 
 1. Implement CBF card accumulation resets after phases 4 and 7, preserving suspensions already triggered.
-2. Apply phase-specific gate sharing (60/40 in phases 1–4, home club retains gate in phases 5–8, CBF gate in final) without double-charging a calendar week.
-3. Validate all entry lists and competition rule details against the current CBF source before release; generated pairings and results remain simulations, not the official draw.
-4. Add finance, card/suspension and full-season progression regression tests.
-5. Add save-version migration and instrumentation coverage for process recreation and interrupted second-leg matches.
+2. Validate all entry lists and competition rule details against the current CBF source before release; generated pairings and results remain simulations, not the official draw.
+3. Complete card/suspension resets and full-season progression regression tests.
+4. Add save-version migration and instrumentation coverage for process recreation and interrupted second-leg matches.
 
 ## Important boundary
 
