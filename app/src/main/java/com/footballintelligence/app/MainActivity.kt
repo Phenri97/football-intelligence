@@ -214,11 +214,8 @@ fun FootballIntelligenceApp() {
     fun startSelectedCareer() {
         val importedTeam = footballDatabase?.teams?.firstOrNull { canonicalClubKey(it.name) == canonicalClubKey(selectedClub.name) }
         val importedRoster = importedTeam?.players.orEmpty().filter { it.name.isNotBlank() }.mapNotNull { p ->
-            val position = when (p.position.uppercase()) {
-                "GK", "GOL" -> "GOL"; "CB", "ZAG" -> "ZAG"; "LB", "LE" -> "LE"; "RB", "LD" -> "LD"
-                "DM", "VOL" -> "VOL"; "CM", "MC" -> "MC"; "AM", "MEI" -> "MEI"
-                "LW", "PE" -> "PE"; "RW", "PD" -> "PD"; "ST", "CF", "ATA" -> "ATA"; else -> null
-            } ?: return@mapNotNull null
+            val position = PlayerPositionClassifier.fromBrasfoot(p.position, p.side, p.trait1, p.trait2)
+                ?: return@mapNotNull null
             val currentEstimate = (selectedClub.strength + (p.potential.coerceIn(0, 10) - 5) * 2).coerceIn(40, 84)
             Player(p.name, position, currentEstimate, p.age.coerceIn(16, 48),
                 potential = (currentEstimate + p.potential.coerceIn(0, 10) * 2).coerceIn(currentEstimate, 90),
