@@ -59,9 +59,9 @@ class MatchdayFinanceEngineTest {
         )
 
         assertTrue(updated.totalRevenue > state.totalRevenue)
-        assertEquals(65_000L, updated.totalExpenses - state.totalExpenses)
+        assertEquals(0L, updated.totalExpenses - state.totalExpenses)
         assertTrue(report.contains("40% da renda líquida"))
-        assertEquals(state.cash + (updated.totalRevenue - state.totalRevenue) - 65_000L, updated.cash)
+        assertEquals(state.cash + (updated.totalRevenue - state.totalRevenue), updated.cash)
     }
 
     @Test
