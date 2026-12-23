@@ -14,7 +14,7 @@ data class LiveMatchState(
     val phase: String = "FIRST_HALF", val periodMinute: Int = 0, val knockout: Boolean = false,
     val extraTimeAdditionalSubstitution: Boolean = true, val activeLineup: List<String> = emptyList(),
     val isStoppage: Boolean = false, val pendingSubstitutions: List<MatchSubstitutionRequest> = emptyList(),
-    val substitutionWindowsUsed: Int = 0, val penaltyClubScore: Int = 0, val penaltyOpponentScore: Int = 0,
+    val substitutionWindowsUsed: Int = 0, val lastSubstitutionWindowMinute: Int = -1, val penaltyClubScore: Int = 0, val penaltyOpponentScore: Int = 0,
     val penaltyRoundsTaken: Int = 0, val penaltyHistory: List<String> = emptyList(),
     val substitutionsUsed: Int = 0,
     val participants: List<String> = emptyList(),
@@ -43,8 +43,9 @@ object ReactiveMatchEngine {
             .filter { it.kind == "RED_HOME" }
             .mapNotNull { it.playerName }
             .toSet()
+        val activeLineup = match.activeLineup.ifEmpty { team.startingLineup }
         return team.players.filter { player ->
-            player.name in team.startingLineup &&
+            player.name in activeLineup &&
                 player.name !in dismissedNames &&
                 player.injuryDays <= 0 && player.suspensionMatches <= 0 && player.fitness >= 40
         }
@@ -119,7 +120,8 @@ object ReactiveMatchEngine {
         lineup[index] = incoming
         return match.copy(
             activeLineup = lineup, substitutionsUsed = match.substitutionsUsed + 1,
-            substitutionWindowsUsed = match.substitutionWindowsUsed + (if (countWindow) 1 else 0),
+            substitutionWindowsUsed = match.substitutionWindowsUsed + (if (countWindow && match.lastSubstitutionWindowMinute != match.minute) 1 else 0),
+            lastSubstitutionWindowMinute = if (countWindow) match.minute else match.lastSubstitutionWindowMinute,
             participants = (match.participants + incoming).distinct(),
             events = match.events + LiveMatchEvent(match.minute, "SUBSTITUTION", "Substituição: " + outgoing + " saiu; " + incoming + " entrou.", incoming),
             pendingSubstitutions = match.pendingSubstitutions.filterNot { it.outgoing == outgoing && it.incoming == incoming }
@@ -135,7 +137,8 @@ object ReactiveMatchEngine {
         if (incoming in lineup) return match to "O atleta escolhido já está em campo."
         val player = team.players.firstOrNull { it.name == incoming } ?: return match to "Atleta não encontrado."
         if (player.injuryDays > 0 || player.suspensionMatches > 0 || player.fitness < 40) return match to "O atleta escolhido não está apto."
-        val extra = if (match.knockout && match.extraTimeAdditionalSubstitution && match.phase.startsWith("EXTRA_TIME")) 1 else 0
+        val extraTimePhase = match.phase in setOf("EXTRA_TIME_BREAK", "EXTRA_TIME_FIRST_HALF", "EXTRA_TIME_HALF_TIME", "EXTRA_TIME_SECOND_HALF")
+        val extra = if (match.knockout && match.extraTimeAdditionalSubstitution && extraTimePhase) 1 else 0
         val maxSubs = 5 + extra
         if (match.substitutionsUsed + match.pendingSubstitutions.size >= maxSubs) return match to "Limite de substituições atingido."
         val interval = isInterval(match.phase)
@@ -154,7 +157,8 @@ object ReactiveMatchEngine {
         val round = match.penaltyRoundsTaken + 1
         val active = match.activeLineup.ifEmpty { team.startingLineup }
         val sentOff = match.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
-        val shooter = team.players.filter { it.name in active && it.name !in sentOff }.maxByOrNull { it.rating }
+        val shooters = team.players.filter { it.name in active && it.name !in sentOff }.sortedByDescending { it.rating }
+        val shooter = shooters.getOrNull((round - 1) % shooters.size.coerceAtLeast(1))
         val random = Random(match.seed + round * 104729)
         val clubScored = random.nextDouble() < (0.72 + ((shooter?.rating ?: 60) - 60) / 300.0).coerceIn(0.55, 0.9)
         val opponentScored = random.nextDouble() < (0.72 + (match.opponentStrength - 60.0) / 300.0).coerceIn(0.55, 0.9)
