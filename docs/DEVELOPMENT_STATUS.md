@@ -74,13 +74,14 @@ Primary source: [CBF — Regulamento Específico da Copa do Brasil 2027 (REC)](h
 - Interrupted matches persist the actual phase, period minute, extra-time state, substitutions and pending requests, penalty score/history, lineup, events, player minutes and aggregate score. This also fixes interrupted extra-time and penalty resumption generally.
 - Added the competition selector, calendar display, knockout kickoff behavior, season-completion checks and season-history outcome selection.
 - Applied CBF net-gate sharing by phase: 60/40 in phases 1–4, home club retains net gate in phases 5–8, and the final gate is not credited to either club. Away-team revenue uses the opponent home-ground estimate; match reports show gross gate, net share and stadium/travel costs.
+- Added Copa do Brasil-only yellow-card and suspension counters. A third yellow or red card creates a competition-specific suspension; accumulated yellow cards reset after phases 4 and 7 while triggered suspensions remain. These counters are persisted separately from league discipline.
 - Added regression tests for entry-phase placement, non-qualified clubs, single-match penalties, two-leg advancement, aggregate-aware extra time and save round-tripping.
 
 ## Remaining integration requirements
 
 1. Implement CBF card accumulation resets after phases 4 and 7, preserving suspensions already triggered.
 2. Validate all entry lists and competition rule details against the current CBF source before release; generated pairings and results remain simulations, not the official draw.
-3. Complete card/suspension resets and full-season progression regression tests.
+3. Expand full-season progression, transfer eligibility and cross-competition suspension regression tests.
 4. Add save-version migration and instrumentation coverage for process recreation and interrupted second-leg matches.
 
 ## Important boundary
