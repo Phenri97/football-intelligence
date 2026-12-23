@@ -182,8 +182,7 @@ object MatchEventReducer {
                     return MatchEventReduction.Rejected(state, "Return substitutions are disabled")
                 }
                 next = next.copy(
-                    substitutedOutParticipantIds = next.substitutedOutParticipantIds + outgoing,
-                    activeParticipantIds = (next.activeParticipantIds - outgoing + participant.id),
+                    activeParticipantIds = next.activeParticipantIds - outgoing + participant.id,
                     substitutedOutParticipantIds = if (input.rules.returnSubstitutionsEnabled)
                         next.substitutedOutParticipantIds - participant.id + outgoing
                     else next.substitutedOutParticipantIds + outgoing
