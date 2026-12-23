@@ -283,18 +283,18 @@ fun FootballIntelligenceApp() {
                 }, label = { Text("Menu", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
             }
         }) { padding ->
-            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 4.dp)) {
                         if (navigationHistory.size > 1 && state.activeMatch == null) {
-                            IconButton(onClick = { navigateBack() }, modifier = Modifier.size(40.dp)) {
+                            IconButton(onClick = { navigateBack() }, modifier = Modifier.size(48.dp)) {
                                 Icon(Icons.Default.ArrowBack, contentDescription = "Voltar à tela anterior", tint = Color.White)
                             }
                         }
                         ClubCrest(state.clubName, 38)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text(if (state.clubName.isBlank()) "FOOTBALL INTELLIGENCE" else state.clubName.uppercase(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp, letterSpacing = 0.5.sp, maxLines = 1)
-                            Text(if (state.careerStarted) "TEMPORADA ${state.seasonYear} • ${state.managerName}" else "GERENCIADOR DE FUTEBOL", color = muted, fontSize = 9.sp, letterSpacing = 0.5.sp, maxLines = 1)
+                            Text(if (state.careerStarted) "TEMPORADA ${state.seasonYear} • ${state.managerName}" else "GERENCIADOR DE FUTEBOL", color = muted, fontSize = 10.sp, letterSpacing = 0.5.sp, maxLines = 1)
                         }
                         Surface(color = surfaceAlt, shape = MaterialTheme.shapes.large) {
                             TextButton(onClick = { state = state.copy(soundEnabled = !state.soundEnabled); if (!state.soundEnabled) sound.startTone(ToneGenerator.TONE_PROP_ACK, 100) }) {
@@ -319,7 +319,7 @@ fun FootballIntelligenceApp() {
                                         Text(club.name, color = Color.White, fontWeight = FontWeight.Bold)
                                         Text("Série ${Brazil2027Data.club(club.name)?.division ?: "?"} • Força e orçamento estimados pelo motor", color = muted, fontSize = 11.sp)
                                     }
-                                    if (selectedClub.name == club.name) Text("SELECIONADO", color = green, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                    if (selectedClub.name == club.name) Text("SELECIONADO", color = green, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 }
                                 Button(onClick = { selectedClub = club }, modifier = Modifier.fillMaxWidth()) { Text(if (selectedClub.name == club.name) "CLUBE ESCOLHIDO" else "ESCOLHER CLUBE") }
                             }
@@ -391,13 +391,13 @@ fun FootballIntelligenceApp() {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("PRÓXIMO DESAFIO", color = gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                                        Text(next?.let { if (it.home == state.clubName) "EM CASA" else "FORA DE CASA" } ?: "TEMPORADA", color = muted, fontSize = 9.sp)
+                                        Text(next?.let { if (it.home == state.clubName) "EM CASA" else "FORA DE CASA" } ?: "TEMPORADA", color = muted, fontSize = 10.sp)
                                         Text(next?.let { if (it.home == state.clubName) it.away else it.home } ?: "Calendário concluído",
                                             color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                     }
                                     Column(horizontalAlignment = Alignment.End) {
                                         Text(if (position > 0) "${position}º" else "—", color = green, fontWeight = FontWeight.Black, fontSize = 25.sp)
-                                        Text("na liga", color = muted, fontSize = 9.sp)
+                                        Text("na liga", color = muted, fontSize = 10.sp)
                                     }
                                 }
                                 Text("${if (state.stadiumCapacity > 0) "Estádio: ${state.stadiumCapacity} lugares" else "Estádio: capacidade pendente"} • Torcida: ${state.supporterMood}/100",
@@ -440,8 +440,8 @@ fun FootballIntelligenceApp() {
                         item { SectionHeading("GESTÃO DO CLUBE", "Indicadores financeiros e estrutura") }
                         item { CardBlock {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Column { Text("RECEITAS", color = muted, fontSize = 9.sp); Text(money(state.totalRevenue), color = green, fontWeight = FontWeight.Bold) }
-                                Column { Text("DESPESAS", color = muted, fontSize = 9.sp); Text(money(state.totalExpenses), color = Color(0xFFFFA58D), fontWeight = FontWeight.Bold) }
+                                Column { Text("RECEITAS", color = muted, fontSize = 10.sp); Text(money(state.totalRevenue), color = green, fontWeight = FontWeight.Bold) }
+                                Column { Text("DESPESAS", color = muted, fontSize = 10.sp); Text(money(state.totalExpenses), color = Color(0xFFFFA58D), fontWeight = FontWeight.Bold) }
                             }
                             HorizontalDivider(color = line)
                             Text(if (state.stadiumCapacity > 0) "Estádio • ${state.stadiumCapacity} lugares" else "Estádio • capacidade oficial pendente", color = Color.White, fontSize = 12.sp)
@@ -614,7 +614,7 @@ fun FootballIntelligenceApp() {
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("TODOS", "GOL", "DEF", "MEI", "ATA").forEach { filter ->
                                     FilterChip(selected = squadPositionFilter == filter, onClick = { squadPositionFilter = filter },
-                                        label = { Text(filter, fontSize = 9.sp) })
+                                        label = { Text(filter, fontSize = 10.sp) })
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -879,7 +879,7 @@ fun FootballIntelligenceApp() {
                                             "academy" -> "Melhora o desenvolvimento dos jovens."
                                             "medical" -> "Reduz o risco de lesões nas partidas."
                                             else -> "Melhora o desempenho em casa e reduz lesões."
-                                        }, color = muted, fontSize = 9.sp)
+                                        }, color = muted, fontSize = 10.sp)
                                     }
                                     Button(enabled = level < 5, onClick = {
                                         val result = state.upgradeFacility(id); state = result.first; notice = result.second
@@ -903,8 +903,8 @@ fun FootballIntelligenceApp() {
                             Text("FINANÇAS DO CLUBE", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             DashboardMetric("CAIXA DISPONÍVEL", money(state.cash), Modifier.fillMaxWidth())
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Column { Text("RECEITAS ACUMULADAS", color = muted, fontSize = 9.sp); Text(money(state.totalRevenue), color = green, fontWeight = FontWeight.Bold) }
-                                Column { Text("DESPESAS ACUMULADAS", color = muted, fontSize = 9.sp); Text(money(state.totalExpenses), color = Color(0xFFFFA58D), fontWeight = FontWeight.Bold) }
+                                Column { Text("RECEITAS ACUMULADAS", color = muted, fontSize = 10.sp); Text(money(state.totalRevenue), color = green, fontWeight = FontWeight.Bold) }
+                                Column { Text("DESPESAS ACUMULADAS", color = muted, fontSize = 10.sp); Text(money(state.totalExpenses), color = Color(0xFFFFA58D), fontWeight = FontWeight.Bold) }
                             }
                             HorizontalDivider(color = line)
                             Text("Folha salarial mensal: ${money(state.monthlyWageBill)}", color = Color.White)
@@ -1025,7 +1025,7 @@ fun FootballIntelligenceApp() {
                                 Text("${competition.format} • ${if (competition.teams > 0) "${competition.teams} clubes" else "participantes a confirmar"}", color = muted, fontSize = 11.sp)
                                 Text(competition.status, color = gold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                                 Text(competition.notes, color = muted, fontSize = 11.sp, lineHeight = 16.sp)
-                                Text("Fonte: ${competition.source}", color = muted, fontSize = 9.sp)
+                                Text("Fonte: ${competition.source}", color = muted, fontSize = 10.sp)
                             }
                         }
                         item { CardBlock {
@@ -1046,7 +1046,7 @@ fun FootballIntelligenceApp() {
                         if (state.activeCompetitionId == "league") {
                             val table = CareerSeasonEngine.table(state, "league")
                             item { Text("TABELA • LIGA NACIONAL", color = green, fontWeight = FontWeight.Bold) }
-                            item { Text("POS  CLUBE                         J   V   E   D   SG   PTS", color = muted, fontSize = 9.sp) }
+                            item { Text("POS  CLUBE                         J   V   E   D   SG   PTS", color = muted, fontSize = 10.sp) }
                             items(table) { row ->
                                 CardBlock {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1252,7 +1252,7 @@ fun FootballIntelligenceApp() {
                     "Base de dados" -> {
                         item { CardBlock {
                             Text("BASE GLOBAL BRASFOOT 2027 • V26", color = green, fontWeight = FontWeight.Black, fontSize = 17.sp)
-                            Text("Corte da base: 08/12/2026 • dados sujeitos a atualização", color = muted, fontSize = 9.sp)
+                            Text("Corte da base: 08/12/2026 • dados sujeitos a atualização", color = muted, fontSize = 10.sp)
                             if (!state.careerStarted) OutlinedButton(onClick = { navigateTo("Novo Jogo") }, modifier = Modifier.fillMaxWidth()) { Text("VOLTAR À NOVA CARREIRA") }
                             Text("Importe o arquivo Base_Global_Brasfoot_2027_v26_recalibrada.zip. A leitura é offline e carrega clubes, jogadores, escudos e formatos de ligas para consulta no jogo.", color = muted, fontSize = 11.sp)
                             Button(enabled = !importingDatabase, onClick = {
@@ -1262,7 +1262,7 @@ fun FootballIntelligenceApp() {
                             }
                             if (footballDatabase != null) {
                                 Text("${footballDatabase!!.teams.size} clubes • ${footballDatabase!!.playerCount} jogadores • ${footballDatabase!!.leagues.size} ligas", color = gold, fontWeight = FontWeight.Bold)
-                                Text("Base local disponível offline. Fonte: Brasfoot Next comunitário v26, licença CC BY-SA 4.0. Escudos e marcas de terceiros podem ter direitos próprios.", color = muted, fontSize = 9.sp)
+                                Text("Base local disponível offline. Fonte: Brasfoot Next comunitário v26, licença CC BY-SA 4.0. Escudos e marcas de terceiros podem ter direitos próprios.", color = muted, fontSize = 10.sp)
                             } else {
                                 Text("Nenhuma base importada neste aparelho. O arquivo ZIP precisa estar salvo no dispositivo.", color = gold, fontSize = 11.sp)
                             }
@@ -1287,14 +1287,14 @@ fun FootballIntelligenceApp() {
                             val levels = footballDatabase!!.teams.map { it.level }.distinct().sorted()
                             item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box {
-                                    OutlinedButton(onClick = { countryMenu = true }) { Text("PAÍS: $databaseCountry", fontSize = 9.sp) }
+                                    OutlinedButton(onClick = { countryMenu = true }) { Text("PAÍS: $databaseCountry", fontSize = 10.sp) }
                                     DropdownMenu(expanded = countryMenu, onDismissRequest = { countryMenu = false }) {
                                         DropdownMenuItem(text = { Text("Todos os países") }, onClick = { databaseCountry = "TODOS"; countryMenu = false })
                                         countries.forEach { country -> DropdownMenuItem(text = { Text(country) }, onClick = { databaseCountry = country; countryMenu = false }) }
                                     }
                                 }
                                 Box {
-                                    OutlinedButton(onClick = { levelMenu = true }) { Text("NÍVEL: $databaseLevel", fontSize = 9.sp) }
+                                    OutlinedButton(onClick = { levelMenu = true }) { Text("NÍVEL: $databaseLevel", fontSize = 10.sp) }
                                     DropdownMenu(expanded = levelMenu, onDismissRequest = { levelMenu = false }) {
                                         DropdownMenuItem(text = { Text("Todos os níveis") }, onClick = { databaseLevel = "TODOS"; levelMenu = false })
                                         levels.forEach { level -> DropdownMenuItem(text = { Text("Nível $level") }, onClick = { databaseLevel = level.toString(); levelMenu = false }) }
@@ -1319,7 +1319,7 @@ fun FootballIntelligenceApp() {
                                             Text("${team.country}${if (team.state.isNotBlank()) " • ${team.state}" else ""} • ${team.players.size} atletas",
                                                 color = muted, fontSize = 10.sp)
                                             Text("${team.stadium.ifBlank { "Estádio não informado" }} • ${team.capacity} lugares",
-                                                color = muted, fontSize = 9.sp)
+                                                color = muted, fontSize = 10.sp)
                                         }
                                         Text("›", color = green, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                     }
@@ -1339,11 +1339,11 @@ fun FootballIntelligenceApp() {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text(player.name.ifBlank { "Atleta sem nome na fonte" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                            Text("${team.name} • ${player.position} • ${player.age} anos • ${player.country}", color = muted, fontSize = 9.sp)
+                                            Text("${team.name} • ${player.position} • ${player.age} anos • ${player.country}", color = muted, fontSize = 10.sp)
                                         }
                                         Column(horizontalAlignment = Alignment.End) {
                                             Text("POT ${player.potential}/10", color = gold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                                            Text(if (player.star) "DESTAQUE" else if (player.starter) "TITULAR" else "ELENCO", color = green, fontSize = 8.sp)
+                                            Text(if (player.star) "DESTAQUE" else if (player.starter) "TITULAR" else "ELENCO", color = green, fontSize = 10.sp)
                                         }
                                     }
                                 }
@@ -1360,7 +1360,7 @@ fun FootballIntelligenceApp() {
                                         Text("${division.number}ª • ${division.name} • ${division.teams} clubes",
                                             color = muted, fontSize = 11.sp)
                                         Text("${if (division.twoRounds) "Turno e returno" else "Formato específico"} • ${division.relegated} rebaixados",
-                                            color = muted, fontSize = 9.sp)
+                                            color = muted, fontSize = 10.sp)
                                     }
                                 }
                             }
@@ -1401,11 +1401,11 @@ fun FootballIntelligenceApp() {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
                                 Text(player.name.ifBlank { "Atleta sem nome na fonte" }, color = Color.White, fontSize = 11.sp)
-                                Text("${player.position} • ${player.age} anos • ${player.country}", color = muted, fontSize = 9.sp)
+                                Text("${player.position} • ${player.age} anos • ${player.country}", color = muted, fontSize = 10.sp)
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text("POT ${player.potential}", color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                if (player.starter || player.star) Text(if (player.star) "DESTAQUE" else "TITULAR", color = green, fontSize = 8.sp)
+                                if (player.starter || player.star) Text(if (player.star) "DESTAQUE" else "TITULAR", color = green, fontSize = 10.sp)
                             }
                         }
                         HorizontalDivider(color = line)
@@ -1449,8 +1449,8 @@ fun FootballIntelligenceApp() {
                     } else {
                         Text("Salário: ${money(player.monthlyWage)}/mês • Contrato: ${player.contractMonths} meses", color = muted, fontSize = 10.sp)
                     }
-                    Text("ORIGEM: ${player.sourceLabel}", color = if (player.generated) gold else muted, fontSize = 9.sp)
-                    if (player.generated) Text("Atributos e estatísticas gerados pelo motor; não são dados oficiais.", color = muted, fontSize = 9.sp)
+                    Text("ORIGEM: ${player.sourceLabel}", color = if (player.generated) gold else muted, fontSize = 10.sp)
+                    if (player.generated) Text("Atributos e estatísticas gerados pelo motor; não são dados oficiais.", color = muted, fontSize = 10.sp)
                 }
             },
             confirmButton = {
@@ -1524,12 +1524,12 @@ private fun TacticalPitchBoard(state: AlphaGameState, onPlayerClick: (Player) ->
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("ATAQUE", color = Color(0xFFB9E9C5), fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                Text("ATAQUE", color = Color(0xFFB9E9C5), fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
                 TacticalFormationLine(attack, "ATA", onPlayerClick)
                 TacticalFormationLine(midfield, "MEI", onPlayerClick)
                 TacticalFormationLine(defense, "DEF", onPlayerClick)
                 TacticalPlayerMarker(goalkeeper, "GOL", onPlayerClick)
-                Text("DEFESA", color = Color(0xFFB9E9C5), fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                Text("DEFESA", color = Color(0xFFB9E9C5), fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
             }
             Surface(
                 color = Color(0xDD0C321D),
@@ -1543,7 +1543,7 @@ private fun TacticalPitchBoard(state: AlphaGameState, onPlayerClick: (Player) ->
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text("TITULARES ${starters.size}/11", color = if (starters.size == 11) green else gold, fontWeight = FontWeight.Black, fontSize = 10.sp)
-        Text("Toque no jogador para ver detalhes", color = muted, fontSize = 9.sp)
+        Text("Toque no jogador para ver detalhes", color = muted, fontSize = 10.sp)
     }
 }
 
@@ -1569,12 +1569,12 @@ private fun TacticalPlayerMarker(player: Player?, role: String, onPlayerClick: (
             modifier = Modifier.size(40.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(if (player == null) "+" else player.position, color = if (player == null) Color.White else Color(0xFF174B32), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                Text(if (player == null) "+" else player.position, color = if (player == null) Color.White else Color(0xFF174B32), fontSize = 10.sp, fontWeight = FontWeight.Black)
             }
         }
         Text(player?.name?.substringBefore(" ") ?: "VAGA", color = Color.White, fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text(if (player == null) role else "${player.rating} OVR", color = Color(0xFFB7DCC2), fontSize = 9.sp)
+        Text(if (player == null) role else "${player.rating} OVR", color = Color(0xFFB7DCC2), fontSize = 10.sp)
     }
 }
 
@@ -1582,7 +1582,7 @@ private fun TacticalPlayerMarker(player: Player?, role: String, onPlayerClick: (
 private fun PlayerStat(label: String, value: Int) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value.toString(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
-        Text(label, color = muted, fontSize = 8.sp)
+        Text(label, color = muted, fontSize = 10.sp)
     }
 }
 
@@ -1593,7 +1593,7 @@ private fun RankingPlayerRow(player: Player, stat: String, onClick: () -> Unit) 
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(player.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Text("${player.position} • OVR ${player.rating}", color = muted, fontSize = 9.sp)
+                Text("${player.position} • OVR ${player.rating}", color = muted, fontSize = 10.sp)
             }
             Text(stat, color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
         }
@@ -1629,7 +1629,7 @@ private fun DatabaseKit(path: String, label: String) {
         else Surface(color = surfaceAlt, shape = MaterialTheme.shapes.small, modifier = Modifier.size(34.dp, 42.dp)) {
             Box(contentAlignment = Alignment.Center) { Text("—", color = muted) }
         }
-        Text(label, color = muted, fontSize = 9.sp)
+        Text(label, color = muted, fontSize = 10.sp)
     }
 }
 
@@ -1673,7 +1673,7 @@ private fun PlayerCard(player: Player, isYouth: Boolean = false, onClick: () -> 
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(player.rating.toString(), color = if (player.rating >= 75) gold else Color.White,
                             fontWeight = FontWeight.Black, fontSize = 23.sp)
-                        Text(player.position, color = green, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        Text(player.position, color = green, fontSize = 10.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
@@ -1681,7 +1681,7 @@ private fun PlayerCard(player: Player, isYouth: Boolean = false, onClick: () -> 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(player.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
                     if (player.generated) Surface(color = Color(0xFF493B26), shape = MaterialTheme.shapes.small) {
-                        Text("SIMULADO", color = gold, fontSize = 7.sp, fontWeight = FontWeight.Black,
+                        Text("SIMULADO", color = gold, fontSize = 10.sp, fontWeight = FontWeight.Black,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 3.dp))
                     }
                 }
