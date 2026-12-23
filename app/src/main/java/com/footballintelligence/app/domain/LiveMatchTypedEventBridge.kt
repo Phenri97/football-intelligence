@@ -8,6 +8,18 @@ package com.footballintelligence.app.domain
  * apply the same commentary twice.
  */
 object LiveMatchTypedEventBridge {
+    fun generationContext(
+        match: LiveMatchState,
+        team: AlphaGameState
+    ): Pair<MatchSimulationInput, MatchLedgerState> {
+        val fixtureId = match.typedFixtureId.ifBlank {
+            "live:${team.clubName}:${match.opponent}:${match.typedSeed}"
+        }
+        val input = createInput(match, match, team, fixtureId)
+        val ledger = match.typedLedgerState ?: legacySnapshot(match, input, team)
+        return input to ledger
+    }
+
     fun apply(
         before: LiveMatchState,
         candidate: LiveMatchState,
