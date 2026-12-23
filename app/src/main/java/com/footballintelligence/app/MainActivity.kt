@@ -118,8 +118,8 @@ private fun databasePlayersForClub(team: DatabaseTeam, clubStrength: Int): List<
             marketValue = (rating.toLong() * rating * 2_100L).coerceAtLeast(100_000L),
             monthlyWage = (rating * 1_550L).coerceAtLeast(10_000L),
             generated = false, sourceLabel = if (player.worldClass)
-                "BASE COMUNITÁRIA • v26 • ELITE • OVR ESTIMADO"
-            else "BASE COMUNITÁRIA • v26 • OVR ESTIMADO")
+                "BASE COMUNITÁRIA • DADOS IMPORTADOS • ELITE • OVR ESTIMADO"
+            else "BASE COMUNITÁRIA • DADOS IMPORTADOS • OVR ESTIMADO")
     }
 
 class MainActivity : ComponentActivity() {
@@ -190,7 +190,7 @@ fun FootballIntelligenceApp() {
     LaunchedEffect(footballDatabase) {
         val database = footballDatabase ?: return@LaunchedEffect
         if (database.identityVersion < 2) {
-            notice = "Atualize a base v26 para carregar a classificação por país/divisão, status dos elencos e identidade visual dos clubes."
+            notice = "Atualize a base v27 para carregar a classificação por país/divisão, status dos elencos e identidade visual dos clubes."
         }
         if (!state.careerStarted) return@LaunchedEffect
         val hydratedRivals = state.rivalClubs.map { rival ->
@@ -1856,9 +1856,9 @@ fun FootballIntelligenceApp() {
                                 relegationPlaces = state.careerRelegationPlaces,
                                 rulesSummary = when {
                                     state.careerCompetitionName.contains("formato avançado simplificado", true) ->
-                                        "A liga e a divisão existem na base comunitária v26, mas o formato de grupos/playoffs ainda não está totalmente modelado. Nesta versão, o calendário usa uma tabela corrida simplificada; não tratamos esta classificação como reprodução oficial. Resultados e ratings são simulados."
+                                        "A liga e a divisão existem na base comunitária v27, mas o formato de grupos/playoffs ainda não está totalmente modelado. Nesta versão, o calendário usa uma tabela corrida simplificada; não tratamos esta classificação como reprodução oficial. Resultados e ratings são simulados."
                                     state.careerCompetitionConfigured ->
-                                        "País, divisão, tamanho, formato básico e vagas previstas de acesso/rebaixamento foram lidos da liga cadastrada na base comunitária v26. A competição e os resultados são simulados; o motor ainda não executa a movimentação automática entre divisões globais. Força, orçamento e ratings são estimativas."
+                                        "País, divisão, tamanho, formato básico e vagas previstas de acesso/rebaixamento foram lidos da liga cadastrada na base comunitária v27. A competição e os resultados são simulados; o motor ainda não executa a movimentação automática entre divisões globais. Força, orçamento e ratings são estimativas."
                                     else ->
                                         "Não há regulamento nacional configurado para esta divisão na base. A carreira usa uma liga simulada com clubes do mesmo país e nível, sem apresentar participantes, acesso ou rebaixamento como oficiais."
                                 }
@@ -2113,21 +2113,21 @@ fun FootballIntelligenceApp() {
                     }
                     "Base de dados" -> {
                         item { CardBlock {
-                            Text("BASE GLOBAL BRASFOOT 2027 • V26", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Text("BASE GLOBAL BRASFOOT 2027 • V27", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Text("Corte da base: 08/12/2026 • dados sujeitos a atualização", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                             if (!state.careerStarted) OutlinedButton(onClick = { navigateTo("Novo Jogo") }, modifier = Modifier.fillMaxWidth()) { Text("VOLTAR À NOVA CARREIRA") }
-                            Text("Importe o arquivo Base_Global_Brasfoot_2027_v26_recalibrada.zip. A leitura é offline e carrega clubes, jogadores, escudos e formatos de ligas para consulta no jogo.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                            Text("Importe o arquivo Base_Global_Brasfoot_2027_v27_atualizada_2026-12-23.zip. A leitura é offline e carrega clubes, jogadores, escudos e formatos de ligas para consulta no jogo.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                             Button(enabled = !importingDatabase, onClick = {
                                 databasePicker.launch(arrayOf("application/zip", "application/octet-stream"))
                             }, modifier = Modifier.fillMaxWidth()) {
-                                Text(if (importingDatabase) "IMPORTANDO BASE..." else if (footballDatabase == null) "IMPORTAR BASE V26" else "ATUALIZAR BASE V26")
+                                Text(if (importingDatabase) "IMPORTANDO BASE..." else if (footballDatabase == null) "IMPORTAR BASE V27" else "ATUALIZAR BASE V27")
                             }
                             if (footballDatabase != null) {
                                 Text("${footballDatabase!!.teams.size} clubes • ${footballDatabase!!.playerCount} jogadores • ${footballDatabase!!.leagues.size} ligas", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
                                 if (footballDatabase!!.identityVersion < 2) {
-                                    Text("ATUALIZAÇÃO NECESSÁRIA: reimporte o ZIP v26 para carregar país/divisão, formatos de liga, status de elenco e cores.", color = MaterialTheme.colorScheme.secondary, fontSize = 10.sp)
+                                    Text("ATUALIZAÇÃO NECESSÁRIA: reimporte o ZIP v27 para carregar país/divisão, formatos de liga, status de elenco e cores.", color = MaterialTheme.colorScheme.secondary, fontSize = 10.sp)
                                 }
-                                Text("Base local disponível offline. Fonte: Brasfoot Next comunitário v26, licença CC BY-SA 4.0. Escudos e marcas de terceiros podem ter direitos próprios.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                                Text("Base local disponível offline. Fonte: Brasfoot Next comunitário v27, licença CC BY-SA 4.0. Escudos e marcas de terceiros podem ter direitos próprios.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                             } else {
                                 Text("Nenhuma base importada neste aparelho. O arquivo ZIP precisa estar salvo no dispositivo.", color = MaterialTheme.colorScheme.secondary, fontSize = 11.sp)
                             }
