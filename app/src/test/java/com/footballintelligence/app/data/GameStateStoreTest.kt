@@ -63,6 +63,20 @@ class GameStateStoreTest {
             events = listOf(
                 LiveMatchEvent(12, "GOAL_HOME", "Gol do clube", base.players.first().name),
                 LiveMatchEvent(35, "RED_HOME", "Expulsão", base.players[1].name)
+            ),
+            typedFixtureId = "live:${base.clubName}:Rival FC:9876",
+            typedSeed = 9876L,
+            typedEventCursor = 2,
+            typedEvents = listOf(MatchEvent(
+                "live:${base.clubName}:Rival FC:9876:1", 1, 12, MatchPeriod.FIRST_HALF,
+                MatchEventType.GOAL, MatchSide.AWAY, "managed:${base.players.first().name}"
+            )),
+            typedLedgerState = MatchLedgerState(
+                lastSequence = 1,
+                appliedEventIds = setOf("live:${base.clubName}:Rival FC:9876:1"),
+                awayGoals = 1,
+                activeParticipantIds = setOf("managed:${base.players.first().name}"),
+                lastMinute = 12
             )
         )
         val state = base.copy(
