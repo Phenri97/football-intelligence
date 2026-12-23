@@ -1654,6 +1654,7 @@ fun FootballIntelligenceApp() {
                             if (selectedTacticalSlot >= 0) Text("POSIÇÃO ${selectedTacticalSlot + 1} SELECIONADA • toque em outro atleta para trocar", color = MaterialTheme.colorScheme.secondary, fontSize = 10.sp)
                             TacticalPitchBoard(
                                 state = state,
+                                kitPath = currentDatabaseClub?.kitPath.orEmpty(),
                                 onPlayerClick = { selectedPlayer = it },
                                 onSlotTap = { index, player ->
                                     if (selectedTacticalSlot < 0) selectedTacticalSlot = index
@@ -2267,6 +2268,9 @@ private fun TacticalPitchBoard(
     kitPath: String = ""
 ) {
     val shape = LineupOptimizer.shapeFor(state.formation) ?: FormationShape(1, 4, 3, 3)
+    val kitBitmap = remember(kitPath) {
+        if (kitPath.isBlank()) null else runCatching { BitmapFactory.decodeFile(kitPath)?.asImageBitmap() }.getOrNull()
+    }
     val lineup = state.startingLineup.take(11)
     val playersByName = state.players.associateBy { it.name }
     val slots = (0 until 11).map { index -> index to lineup.getOrNull(index)?.let(playersByName::get) }
@@ -2299,7 +2303,7 @@ private fun TacticalPitchBoard(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text("ATAQUE", color = Color(0xFFB9E9C5), fontSize = 9.sp, fontWeight = FontWeight.Black)
-                TacticalFormationLine(attack, "ATA", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitPath)
+                TacticalFormationLine(attack, "ATA", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitBitmap)
                 TacticalFormationLine(midfield, "MEI", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitPath)
                 TacticalFormationLine(defense, "DEF", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitPath)
                 TacticalFormationLine(listOf(goalkeeper), "GOL", slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot, kitPath)
@@ -2325,11 +2329,11 @@ private fun TacticalFormationLine(
     onSlotTap: (Int, Player) -> Unit,
     onSwapSlots: (Int, Int) -> Unit,
     selectedSlot: Int,
-    kitPath: String
+    kitBitmap: androidx.compose.ui.graphics.ImageBitmap?
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         slots.forEach { (index, player) ->
-            TacticalPlayerMarker(index, player, role, slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot == index, kitPath)
+            TacticalPlayerMarker(index, player, role, slotBounds, onPlayerClick, onSlotTap, onSwapSlots, selectedSlot == index, kitBitmap)
         }
     }
 }
@@ -2345,11 +2349,8 @@ private fun TacticalPlayerMarker(
     onSlotTap: (Int, Player) -> Unit,
     onSwapSlots: (Int, Int) -> Unit,
     selected: Boolean,
-    kitPath: String
+    kitBitmap: androidx.compose.ui.graphics.ImageBitmap?
 ) {
-    val kitBitmap = remember(kitPath) {
-        if (kitPath.isBlank()) null else runCatching { BitmapFactory.decodeFile(kitPath)?.asImageBitmap() }.getOrNull()
-    }
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var dropPosition by remember { mutableStateOf<Offset?>(null) }
     Column(
@@ -2513,11 +2514,35 @@ private fun PlayerAttribute(label: String, value: Int) {
 }
 
 @Composable
-private fun ClubCrest(name: String, size: Int) {
-    val initials = name.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull()?.function toString() { [native code] }() }.joinToString("").uppercase()
-    Surface(color = Color(0xFF243B30), shape = MaterialTheme.shapes.medium, modifier = Modifier.size(size.dp)) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(initials.ifBlank { "FI" }, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black, fontSize = (size / 2.8).sp)
+private fun ClubCrest(name: String, size: Int, crestPath: String = "") {
+    val initials = name.split(" ").filter { it.isNotBlank() }.take(2)
+        .mapNotNull { it.firstOrNull()?.toString() }.joinToString("").uppercase()
+    val bitmap = remember(crestPath) {
+        if (crestPath.isBlank()) null else runCatching {
+            BitmapFactory.decodeFile(crestPath)?.asImageBitmap()
+        }.getOrNull()
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.size(size.dp)
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = "Escudo de $name",
+                modifier = Modifier.fillMaxSize().padding((size / 12).coerceAtLeast(2).dp),
+                contentScale = ContentScale.Fit
+            )
+        } else {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    initials.ifBlank { "FI" },
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Black,
+                    fontSize = (size / 2.8).sp
+                )
+            }
         }
     }
 }
