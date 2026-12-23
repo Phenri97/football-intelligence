@@ -73,6 +73,19 @@ class TransferMarketEngineTest {
     }
 
     @Test
+    fun incomingBidCannotBeGeneratedOrResolvedDuringLiveMatch() {
+        val base = career()
+        val player = base.players.first()
+        val bid = TransferBid(player.name, "Clube interessado", 900_000L)
+        val live = base.copy(activeMatch = LiveMatchState("Rival", 60.0, true), incomingBids = listOf(bid))
+
+        assertSame(live, TransferMarketEngine.generateBids(live))
+        assertSame(live, TransferMarketEngine.resolveBid(live, 0, true).first)
+        assertSame(live, TransferMarketEngine.resolveBid(live, 0, false).first)
+        assertSame(live, live.setStartingLineup(live.players.take(11).map { it.name }).first)
+    }
+
+    @Test
     fun retiringPlayerLeavesSquadAndPayrollButPreservesCareerRecord() {
         val state = career()
         val player = state.players.first()
