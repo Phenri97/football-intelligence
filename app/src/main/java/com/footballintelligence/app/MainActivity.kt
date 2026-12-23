@@ -2062,7 +2062,7 @@ fun FootballIntelligenceApp() {
                             item { OutlinedTextField(value = databaseSearch, onValueChange = { databaseSearch = it },
                                 label = { Text("Buscar clube ou país") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
                             val countries = footballDatabase!!.teams.map { it.country }.filter { it.isNotBlank() }.distinct().sorted()
-                            val levels = footballDatabase!!.teams.map { it.level }.distinct().sorted()
+                            val levels = footballDatabase!!.teams.map { divisionLabelFor(it) }.distinct().sorted()
                             item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box {
                                     OutlinedButton(onClick = { countryMenu = true }) { Text("PAÍS: $databaseCountry", fontSize = 10.sp) }
@@ -2072,20 +2072,30 @@ fun FootballIntelligenceApp() {
                                     }
                                 }
                                 Box {
-                                    OutlinedButton(onClick = { levelMenu = true }) { Text("NÍVEL: $databaseLevel", fontSize = 10.sp) }
+                                    OutlinedButton(onClick = { levelMenu = true }) { Text("DIVISÃO: $databaseLevel", fontSize = 10.sp) }
                                     DropdownMenu(expanded = levelMenu, onDismissRequest = { levelMenu = false }) {
-                                        DropdownMenuItem(text = { Text("Todos os níveis") }, onClick = { databaseLevel = "TODOS"; levelMenu = false })
-                                        levels.forEach { level -> DropdownMenuItem(text = { Text("Nível $level") }, onClick = { databaseLevel = level.toString(); levelMenu = false }) }
+                                        DropdownMenuItem(text = { Text("Todas as divisões") }, onClick = { databaseLevel = "TODOS"; levelMenu = false })
+                                        levels.forEach { division -> DropdownMenuItem(text = { Text(division) }, onClick = { databaseLevel = division; levelMenu = false }) }
                                     }
                                 }
                             } }
                             val filtered = footballDatabase!!.teams.filter {
-                                (databaseSearch.isBlank() || it.name.contains(databaseSearch, true) || it.country.contains(databaseSearch, true)) &&
+                                (databaseSearch.isBlank() || it.name.contains(databaseSearch, true) || it.country.contains(databaseSearch, true) ||
+                                    divisionLabelFor(it).contains(databaseSearch, true) || it.leagueName.contains(databaseSearch, true)) &&
                                     (databaseCountry == "TODOS" || it.country == databaseCountry) &&
-                                    (databaseLevel == "TODOS" || it.level.toString() == databaseLevel)
-                            }
+                                    (databaseLevel == "TODOS" || divisionLabelFor(it) == databaseLevel)
+                            }.sortedWith(compareBy<DatabaseTeam> { it.country }.thenBy { divisionLabelFor(it) }.thenBy { it.name })
                             item { Text("${filtered.size} clubes encontrados", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp) }
-                            items(filtered) { team ->
+                            items(filtered.mapIndexed { index, team -> index to team }) { (index, team) ->
+                                val groupTitle = "${countryLabel(team.country)} • ${divisionLabelFor(team)}"
+                                val previousGroup = filtered.getOrNull(index - 1)?.let { "${countryLabel(it.country)} • ${divisionLabelFor(it)}" }
+                                if (groupTitle != previousGroup) Text(groupTitle, color = MaterialTheme.colorScheme.secondary,
+                                    fontWeight = FontWeight.Black, fontSize = 10.sp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp))
+                                val squadStatus = when {
+                                    team.players.isEmpty() -> "SEM ELENCO"
+                                    team.players.size < 18 -> "ELENCO CURTO"
+                                    else -> "ELENCO CADASTRADO"
+                                }
                                 Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.extraLarge,
                                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                     onClick = { selectedDatabaseTeam = team }, modifier = Modifier.fillMaxWidth()) {
@@ -2094,9 +2104,11 @@ fun FootballIntelligenceApp() {
                                         DatabaseCrest(team.crestPath, team.name)
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Text(team.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                            Text("${team.country}${if (team.state.isNotBlank()) " • ${team.state}" else ""} • ${team.players.size} atletas",
+                                            Text("${team.leagueName.ifBlank { countryLabel(team.country) }} • ${divisionLabelFor(team)} • ${squadStatus}",
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
-                                            Text("${team.stadium.ifBlank { "Estádio não informado" }} • ${team.capacity} lugares",
+                                            Text("${team.players.size} atletas • ${team.players.count { it.starter }} titulares • ${team.players.count { it.worldClass }} elite • ${if (team.coach.isBlank()) "técnico pendente" else team.coach}",
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                                            Text("${team.stadium.ifBlank { "Estádio não informado" }} • ${if (team.capacity > 0) "${team.capacity} lugares" else "capacidade pendente"}",
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                                         }
                                         Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -2121,7 +2133,7 @@ fun FootballIntelligenceApp() {
                                         }
                                         Column(horizontalAlignment = Alignment.End) {
                                             Text("POT ${player.potential}/10", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                                            Text(if (player.star) "DESTAQUE" else if (player.starter) "TITULAR" else "ELENCO", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
+                                            Text(when { player.worldClass -> "ELITE"; player.star -> "DESTAQUE"; player.starter -> "TITULAR"; else -> "ELENCO" }, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
                                         }
                                     }
                                 }
