@@ -245,7 +245,8 @@ fun FootballIntelligenceApp() {
         )
         var finishedState = state.recordMatchPlayerStats(
             advanced.participants.ifEmpty { tacticalState.startingLineup },
-            advanced.events, matchId, advanced.playerMinutes
+            advanced.events, matchId, advanced.playerMinutes,
+            fixture?.competitionId ?: state.activeCompetitionId
         ).copy(activeMatch = null, lastMatchReport = buildString {
             append("APITO FINAL • ${state.clubName} $clubGoals x $opponentGoals ${advanced.opponent}\n")
             if (advanced.penaltyRoundsTaken > 0) append("PÊNALTIS • ${advanced.penaltyClubScore} x ${advanced.penaltyOpponentScore}\n")
