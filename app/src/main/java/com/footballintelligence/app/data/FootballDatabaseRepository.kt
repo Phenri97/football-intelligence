@@ -55,7 +55,7 @@ object FootballDatabaseRepository {
                                 item.optInt("age"), item.optString("country"), item.optInt("potential"),
                                 item.optBoolean("starter"), item.optBoolean("star"),
                                 item.optString("trait1"), item.optString("trait2"), item.optString("side", "R"))
-                        }),
+                        },
                         t.optString("primaryColor", "#55D98A"), t.optString("secondaryColor", "#FFFFFF"))
                 },
                 (0 until leagues.length()).mapNotNull { i ->
