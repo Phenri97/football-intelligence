@@ -543,10 +543,12 @@ fun FootballIntelligenceApp() {
                             val dismissed = liveMatch?.events.orEmpty().filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
                             val outgoingOptions = activeLineup.mapNotNull { name -> state.players.firstOrNull { it.name == name } }.filter { it.name !in dismissed }
                             val incomingOptions = state.players.filter {
-                                it.name !in activeLineup && it.injuryDays == 0 && it.suspensionMatches == 0 && it.fitness >= 40
+                                it.name !in activeLineup && it.name !in (liveMatch?.participants.orEmpty()) && it.injuryDays == 0 && it.suspensionMatches == 0 && it.fitness >= 40
                             }
                             val outgoingName = selectedOutgoingName.takeIf { name -> outgoingOptions.any { it.name == name } } ?: outgoingOptions.firstOrNull()?.name.orEmpty()
                             val incomingName = selectedIncomingName.takeIf { name -> incomingOptions.any { it.name == name } } ?: incomingOptions.firstOrNull()?.name.orEmpty()
+                            val extraTimePhase = liveMatch?.phase?.let { it in setOf("EXTRA_TIME_BREAK", "EXTRA_TIME_FIRST_HALF", "EXTRA_TIME_HALF_TIME", "EXTRA_TIME_SECOND_HALF") } == true
+                            val substitutionLimit = if (liveMatch?.knockout == true && extraTimePhase) 6 else 5
                             CardBlock {
                                 Text("COMANDO TÁTICO • TEMPO REAL", color = gold, fontWeight = FontWeight.Black, fontSize = 14.sp)
                                 Text("Ajuste o plano enquanto o jogo acontece. Pedidos de substituição feitos com a bola rolando entram na próxima paralisação.", color = muted, fontSize = 10.sp)
@@ -575,7 +577,7 @@ fun FootballIntelligenceApp() {
                                     pendingMatchState = (pendingMatchState ?: state).copy(pressingIntensity = level)
                                 }, valueRange = 0f..100f)
                                 HorizontalDivider(color = line)
-                                Text("SUBSTITUIÇÕES • " + (liveMatch?.substitutionsUsed ?: 0) + "/5 • JANELAS " + (liveMatch?.substitutionWindowsUsed ?: 0) + "/3",
+                                Text("SUBSTITUIÇÕES • " + (liveMatch?.substitutionsUsed ?: 0) + "/" + substitutionLimit + " • JANELAS " + (liveMatch?.substitutionWindowsUsed ?: 0) + "/3",
                                     color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.weight(1f)) {
@@ -616,9 +618,9 @@ fun FootballIntelligenceApp() {
                                         }
                                     },
                                     enabled = liveMatch != null && outgoingName.isNotBlank() && incomingName.isNotBlank() &&
-                                        (liveMatch?.substitutionsUsed ?: 0) + (liveMatch?.pendingSubstitutions?.size ?: 0) < 5,
+                                        (liveMatch?.substitutionsUsed ?: 0) + (liveMatch?.pendingSubstitutions?.size ?: 0) < substitutionLimit,
                                     modifier = Modifier.fillMaxWidth()
-                                ) { Text(if (liveMatch?.isStoppage == true || liveMatch?.phase in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME")) "CONFIRMAR SUBSTITUIÇÃO" else "SOLICITAR SUBSTITUIÇÃO") }
+                                ) { Text(if (liveMatch?.isStoppage == true || (liveMatch?.phase?.let { it in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME") } == true)) "CONFIRMAR SUBSTITUIÇÃO" else "SOLICITAR SUBSTITUIÇÃO") }
                                 liveMatch?.pendingSubstitutions?.forEach { request ->
                                     Text("PENDENTE: " + request.outgoing + " → " + request.incoming + " • próxima paralisação", color = gold, fontSize = 10.sp)
                                 }
