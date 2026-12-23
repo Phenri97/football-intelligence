@@ -137,7 +137,7 @@ object MatchEventReducer {
             appliedEventIds = state.appliedEventIds + event.eventId
         )
         when (event.type) {
-            MatchEventType.GOAL -> next = when (event.side) {
+            MatchEventType.GOAL, MatchEventType.PENALTY_SCORED -> next = when (event.side) {
                 MatchSide.HOME -> next.copy(homeGoals = next.homeGoals + 1)
                 MatchSide.AWAY -> next.copy(awayGoals = next.awayGoals + 1)
                 null -> return MatchEventReduction.Rejected(state, "Goal requires a side")
