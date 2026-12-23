@@ -985,9 +985,20 @@ fun FootballIntelligenceApp() {
                             }, modifier = Modifier.fillMaxWidth().height(36.dp)) { Text("CONFIRMAR E RETOMAR", fontSize = 10.sp) }
                         } }
                         item { CardBlock {
-                            Text("LANCES DA PARTIDA", color = green, fontWeight = FontWeight.Bold)
-                            Text(if (matchRunning) "Bola rolando! Acompanhe o placar e os lances." else pendingMatchState?.lastMatchReport ?: "Nenhuma partida em andamento.", color = Color.White, fontSize = 12.sp, lineHeight = 18.sp)
-                            if (liveMatch?.finished == true && pendingMatchState != null) Button(onClick = { navigateTo("Pós-jogo") }, modifier = Modifier.fillMaxWidth()) { Text("VER RELATÓRIO COMPLETO") }
+                            Text("ACONTECIMENTOS RECENTES", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            val recentEvents = liveMatch?.events.orEmpty().takeLast(4)
+                            Text(
+                                when {
+                                    recentEvents.isNotEmpty() -> recentEvents.joinToString("\n") { it.description }
+                                    liveMatch == null -> "Nenhuma partida em andamento."
+                                    liveMatch?.finished == true -> "Partida encerrada."
+                                    else -> "A partida ainda não registrou lances relevantes."
+                                },
+                                color = Color.White, fontSize = 10.sp, lineHeight = 14.sp
+                            )
+                            if (liveMatch?.finished == true && pendingMatchState != null) {
+                                TextButton(onClick = { navigateTo("Pós-jogo") }) { Text("ABRIR RELATÓRIO", fontSize = 10.sp) }
+                            }
                         } }
                     }
                     "Pós-jogo" -> {
