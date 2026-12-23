@@ -70,6 +70,10 @@ object FootballDatabaseRepository {
         }.getOrNull()
     }
 
+    /** Reads the installed database, or installs the packaged source archive on first launch. */
+    fun loadOrInstallBundled(context: Context): FootballDatabaseSnapshot? =
+        load(context) ?: runCatching { importBundledAsset(context) }.getOrNull()
+
     fun importZip(context: Context, uri: Uri): FootballDatabaseSnapshot =
         context.contentResolver.openInputStream(uri)?.use { importZip(context, it) }
             ?: throw IllegalArgumentException("Não foi possível abrir o arquivo selecionado.")
