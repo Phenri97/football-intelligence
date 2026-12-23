@@ -299,6 +299,35 @@ class MatchSimulationCoreTest {
     }
 
     @Test
+    fun extraTimeBreakAllowsAdditionalChangeWithoutConsumingAWindow() {
+        val extendedInput = input.copy(
+            participants = input.participants + MatchParticipant("home-19", MatchSide.HOME, "Reserva 2"),
+            rules = CompetitionMatchRules(
+                regulationSubstitutions = 1,
+                regulationSubstitutionWindows = 1,
+                extraTimeAdditionalSubstitutions = 1,
+                extraTimeAdditionalWindows = 1
+            )
+        )
+        val regulation = MatchEvent(
+            "reg-sub", 1, 60, MatchPeriod.SECOND_HALF, MatchEventType.SUBSTITUTION,
+            MatchSide.HOME, participantId = "home-18", relatedParticipantId = "home-9"
+        )
+        val extraTimeBreak = MatchEvent(
+            "et-break-sub", 2, 90, MatchPeriod.EXTRA_TIME_BREAK, MatchEventType.SUBSTITUTION,
+            MatchSide.HOME, participantId = "home-9", relatedParticipantId = "home-18"
+        )
+        val afterRegulation = MatchEventReducer.reduce(
+            MatchLedgerState.initial(extendedInput), regulation, extendedInput
+        ) as MatchEventReduction.Applied
+        val afterBreak = MatchEventReducer.reduce(afterRegulation.state, extraTimeBreak, extendedInput)
+
+        assertTrue(afterBreak is MatchEventReduction.Applied)
+        assertEquals(2, (afterBreak as MatchEventReduction.Applied).state.substitutionsUsed)
+        assertEquals(setOf(60), afterBreak.state.substitutionWindowMinutes)
+    }
+
+    @Test
     fun returnSubstitutionsFollowCompetitionRule() {
         val returnInput = input.copy(
             rules = CompetitionMatchRules(regulationSubstitutions = 3, returnSubstitutionsEnabled = true)
