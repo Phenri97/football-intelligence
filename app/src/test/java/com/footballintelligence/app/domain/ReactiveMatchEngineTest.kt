@@ -170,6 +170,17 @@ class ReactiveMatchEngineTest {
     }
 
     @Test
+    fun redCardsImproveTheOpponentsEdgeAndHurtTheDismissedSide() {
+        val base = ReactiveMatchEngine.start("Rival", 60.0, true)
+        val managedClubDismissal = base.copy(homeRedCards = 1)
+        val opponentDismissal = base.copy(awayRedCards = 1)
+
+        assertEquals(-9.0, ReactiveMatchEngine.redCardAttackEdge(managedClubDismissal), 0.0)
+        assertEquals(9.0, ReactiveMatchEngine.redCardAttackEdge(opponentDismissal), 0.0)
+        assertEquals(0.0, ReactiveMatchEngine.redCardAttackEdge(base), 0.0)
+    }
+
+    @Test
     fun dismissedPlayerCannotBeSelectedAsSubstitutionOutgoing() {
         val squad = team().normalizeLineup()
         val dismissed = squad.startingLineup.first()

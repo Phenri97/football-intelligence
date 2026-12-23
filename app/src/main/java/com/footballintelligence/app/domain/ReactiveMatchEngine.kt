@@ -27,6 +27,10 @@ data class LiveMatchState(
 
 /** Incremental offline simulation: kickoff starts at 0-0; each advance resolves one minute. */
 object ReactiveMatchEngine {
+    /** Positive values represent an advantage for the managed club; negative values represent a disadvantage. */
+    fun redCardAttackEdge(match: LiveMatchState): Double =
+        match.awayRedCards * 9.0 - match.homeRedCards * 9.0
+
     /** Players dismissed during the live match cannot be replaced as if they were still on the pitch. */
     fun substitutionEligibleStarters(match: LiveMatchState, team: AlphaGameState): List<Player> {
         val dismissedNames = match.events.asSequence()
@@ -95,10 +99,10 @@ object ReactiveMatchEngine {
         val pressingRisk = (team.pressingIntensity - 50) / 100.0
         val formationPenalty = (100 - formationFitScore(team)) / 10.0
         val attackEdge = averageRating + homeAdvantage + tacticalAttack - formationPenalty -
-            match.opponentStrength - match.homeRedCards * 9.0
+            match.opponentStrength + redCardAttackEdge(match)
         val goalChance = (0.018 + attackEdge / 1800.0 + pressingRisk * 0.012).coerceIn(0.006, 0.075)
         val opponentChance = (0.021 - attackEdge / 2200.0 + pressingRisk * 0.009 +
-            formationPenalty / 700.0 + match.awayRedCards * 0.012).coerceIn(0.006, 0.075)
+            formationPenalty / 700.0).coerceIn(0.006, 0.075)
         val events = match.events.toMutableList()
         var homeGoals = match.homeGoals
         var awayGoals = match.awayGoals
