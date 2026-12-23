@@ -75,6 +75,9 @@ data class MatchLedgerState(
     val injuredParticipantIds: Set<String> = emptySet(),
     val substitutedOutParticipantIds: Set<String> = emptySet(),
     val activeParticipantIds: Set<String> = emptySet(),
+    val substitutionsUsed: Int = 0,
+    val substitutionWindowMinutes: Set<Int> = emptySet(),
+    val lastMinute: Int = 0,
     val abandoned: Boolean = false
 ) {
     companion object {
@@ -104,6 +107,9 @@ object MatchEventReducer {
         if (state.abandoned) return MatchEventReduction.Rejected(state, "Fixture already abandoned")
         if (event.sequence != state.lastSequence + 1) {
             return MatchEventReduction.Rejected(state, "Expected sequence ${state.lastSequence + 1}")
+        }
+        if (event.minute < state.lastMinute) {
+            return MatchEventReduction.Rejected(state, "Event minute cannot move backwards")
         }
         val participant = event.participantId?.let { id -> input.participants.firstOrNull { it.id == id } }
         if (event.participantId != null && participant == null) {
@@ -141,7 +147,8 @@ object MatchEventReducer {
 
         var next = state.copy(
             lastSequence = event.sequence,
-            appliedEventIds = state.appliedEventIds + event.eventId
+            appliedEventIds = state.appliedEventIds + event.eventId,
+            lastMinute = event.minute
         )
         when (event.type) {
             MatchEventType.GOAL, MatchEventType.PENALTY_SCORED -> {
@@ -184,6 +191,25 @@ object MatchEventReducer {
                 )
             }
             MatchEventType.SUBSTITUTION -> {
+                val isExtraTime = event.period in setOf(
+                    MatchPeriod.EXTRA_TIME_FIRST_HALF,
+                    MatchPeriod.EXTRA_TIME_HALF_TIME,
+                    MatchPeriod.EXTRA_TIME_SECOND_HALF
+                )
+                val isInterval = event.period in setOf(
+                    MatchPeriod.HALF_TIME, MatchPeriod.EXTRA_TIME_HALF_TIME
+                )
+                val maxSubstitutions = input.rules.regulationSubstitutions +
+                    if (isExtraTime) input.rules.extraTimeAdditionalSubstitutions else 0
+                if (next.substitutionsUsed >= maxSubstitutions) {
+                    return MatchEventReduction.Rejected(state, "Substitution limit reached")
+                }
+                val maxWindows = input.rules.regulationSubstitutionWindows +
+                    if (isExtraTime) input.rules.extraTimeAdditionalWindows else 0
+                val opensNewWindow = !isInterval && event.minute !in next.substitutionWindowMinutes
+                if (opensNewWindow && next.substitutionWindowMinutes.size >= maxWindows) {
+                    return MatchEventReduction.Rejected(state, "Substitution window limit reached")
+                }
                 val outgoing = event.relatedParticipantId
                     ?: return MatchEventReduction.Rejected(state, "Substitution requires outgoing participant")
                 if (participant == null) return MatchEventReduction.Rejected(state, "Substitution requires incoming participant")
@@ -204,7 +230,10 @@ object MatchEventReducer {
                     activeParticipantIds = next.activeParticipantIds - outgoing + participant.id,
                     substitutedOutParticipantIds = if (input.rules.returnSubstitutionsEnabled)
                         next.substitutedOutParticipantIds - participant.id + outgoing
-                    else next.substitutedOutParticipantIds + outgoing
+                    else next.substitutedOutParticipantIds + outgoing,
+                    substitutionsUsed = next.substitutionsUsed + 1,
+                    substitutionWindowMinutes = if (isInterval) next.substitutionWindowMinutes
+                        else next.substitutionWindowMinutes + event.minute
                 )
             }
             MatchEventType.ABANDONED -> next = next.copy(abandoned = true)
