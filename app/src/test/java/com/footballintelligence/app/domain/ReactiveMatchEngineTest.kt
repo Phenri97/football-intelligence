@@ -25,8 +25,9 @@ class ReactiveMatchEngineTest {
             substitutionWindowsUsed = 3,
             lastSubstitutionWindowMinute = 65
         )
-        val rejected = ReactiveMatchEngine.requestSubstitution(atLimit.copy(isStoppage = true), state, lineup[0], bench[0].name)
-        assertSame(atLimit.copy(isStoppage = true), rejected.first)
+        val exhaustedWindow = atLimit.copy(isStoppage = true)
+        val rejected = ReactiveMatchEngine.requestSubstitution(exhaustedWindow, state, lineup[0], bench[0].name)
+        assertSame(exhaustedWindow, rejected.first)
         assertTrue(rejected.second.contains("janelas"))
 
         val sameWindow = atLimit.copy(isStoppage = true, lastSubstitutionWindowMinute = 70)
