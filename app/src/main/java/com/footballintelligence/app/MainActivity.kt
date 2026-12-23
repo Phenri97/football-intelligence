@@ -189,8 +189,8 @@ fun FootballIntelligenceApp() {
     LaunchedEffect(Unit) { footballDatabase = withContext(Dispatchers.IO) { FootballDatabaseRepository.loadOrInstallBundled(context) }; databaseLoading = false }
     LaunchedEffect(footballDatabase) {
         val database = footballDatabase ?: return@LaunchedEffect
-        if (database.identityVersion < 2) {
-            notice = "Atualize a base v27 para carregar a classificação por país/divisão, status dos elencos e identidade visual dos clubes."
+        if (database.identityVersion < 3) {
+            notice = "Atualize para a base v27 para carregar divisão nacional, ranking CBF 2027, status dos elencos e identidade visual."
         }
         if (!state.careerStarted) return@LaunchedEffect
         val hydratedRivals = state.rivalClubs.map { rival ->
@@ -2124,8 +2124,8 @@ fun FootballIntelligenceApp() {
                             }
                             if (footballDatabase != null) {
                                 Text("${footballDatabase!!.teams.size} clubes • ${footballDatabase!!.playerCount} jogadores • ${footballDatabase!!.leagues.size} ligas", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
-                                if (footballDatabase!!.identityVersion < 2) {
-                                    Text("ATUALIZAÇÃO NECESSÁRIA: reimporte o ZIP v27 para carregar país/divisão, formatos de liga, status de elenco e cores.", color = MaterialTheme.colorScheme.secondary, fontSize = 10.sp)
+                                if (footballDatabase!!.identityVersion < 3) {
+                                    Text("ATUALIZAÇÃO NECESSÁRIA: reimporte o ZIP v27 para carregar divisão nacional, ranking CBF 2027, status de elenco e cores.", color = MaterialTheme.colorScheme.secondary, fontSize = 10.sp)
                                 }
                                 Text("Base local disponível offline. Fonte: Brasfoot Next comunitário v27, licença CC BY-SA 4.0. Escudos e marcas de terceiros podem ter direitos próprios.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                             } else {
