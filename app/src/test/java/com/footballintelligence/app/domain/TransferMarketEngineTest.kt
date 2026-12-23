@@ -246,6 +246,22 @@ class TransferMarketEngineTest {
         assertTrue(result.first.players.any { it.name == player.name })
     }
 
+
+    @Test
+    fun importedRivalRosterIsUsedInsteadOfProceduralDemoPlayers() {
+        val base = career()
+        val actualSquad = listOf(
+            Player("Atleta Real da Base", "ATA", 78, 24),
+            Player("Outro Atleta Real", "VOL", 72, 26)
+        )
+        val rival = RivalClub("Clube Global", 74, 8_000_000L, 1_000_000L, 70, 65,
+            "Equilibrado", roster = actualSquad)
+        assertSame(actualSquad, RivalClubAI.roster(rival))
+        val withImportedRival = base.copy(rivalClubs = listOf(rival))
+        val listings = TransferMarketEngine.marketListings(withImportedRival)
+        assertTrue(listings.all { listing -> actualSquad.any { it.name == listing.player.name } })
+    }
+
     @Test
     fun weeklyMarketRefreshReplacesExpiredOpportunities() {
         val state = career()
