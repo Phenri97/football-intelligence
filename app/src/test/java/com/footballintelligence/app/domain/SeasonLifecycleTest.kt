@@ -98,6 +98,39 @@ class SeasonLifecycleTest {
         assertTrue(CareerSeasonEngine.isSeasonComplete(state))
     }
 
+
+    @Test
+    fun seasonCannotFinishWhenManagedClubHasNoLeagueFixtures() {
+        val state = AlphaGameState.initial().copy(
+            clubName = "Missing Club",
+            careerStarted = true,
+            careerDivision = "B",
+            careerFixtures = listOf(
+                CareerFixture("league", 1, 1, "Club A", "Club B", 1, 0),
+                CareerFixture("league", 1, 1, "Club C", "Club D", 0, 0)
+            )
+        )
+
+        assertFalse(CareerSeasonEngine.isSeasonComplete(state))
+        assertEquals(state, CareerSeasonEngine.finishSeason(state).first)
+    }
+
+    @Test
+    fun seasonCannotFinishWhileManagedClubStillHasAnUnplayedLeagueFixture() {
+        val club = "Incomplete FC"
+        val fixtures = completedLeague(club, "B", true).toMutableList()
+        val userFixtureIndex = fixtures.indexOfFirst { it.home == club || it.away == club }
+        fixtures[userFixtureIndex] = fixtures[userFixtureIndex].copy(homeGoals = null, awayGoals = null)
+        val state = AlphaGameState.initial().copy(
+            clubName = club,
+            careerStarted = true,
+            careerDivision = "B",
+            careerFixtures = fixtures
+        )
+
+        assertFalse(CareerSeasonEngine.isSeasonComplete(state))
+    }
+
     @Test
     fun legacyCareerWithoutCupCanStillFinishLeagueSeason() {
         val club = "Legacy FC"

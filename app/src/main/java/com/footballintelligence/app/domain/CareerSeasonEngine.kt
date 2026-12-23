@@ -190,10 +190,13 @@ object CareerSeasonEngine {
 
     fun isSeasonComplete(state: AlphaGameState): Boolean {
         val league = state.careerFixtures.filter { it.competitionId == "league" }
+        val clubLeagueFixtures = league.filter { it.home == state.clubName || it.away == state.clubName }
         val cup = state.careerFixtures.filter { it.competitionId == "cup" }
         val clubCupFixtures = cup.filter { it.home == state.clubName || it.away == state.clubName }
         val cupComplete = cup.isEmpty() || (clubCupFixtures.isNotEmpty() && clubCupFixtures.all { it.played })
-        return league.isNotEmpty() && league.all { it.played } && cupComplete && state.activeMatch == null
+        // A corrupted or incomplete save must not finish a season based only on other clubs' results.
+        return league.isNotEmpty() && clubLeagueFixtures.isNotEmpty() &&
+            league.all { it.played } && cupComplete && state.activeMatch == null
     }
 
     fun finishSeason(state: AlphaGameState): Pair<AlphaGameState, String> {
