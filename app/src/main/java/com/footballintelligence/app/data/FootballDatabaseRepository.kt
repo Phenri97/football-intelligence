@@ -11,17 +11,25 @@ import java.util.zip.ZipInputStream
 data class DatabasePlayer(
     val name: String, val position: String, val age: Int, val country: String,
     val potential: Int, val starter: Boolean, val star: Boolean,
-    val trait1: String, val trait2: String, val side: String = "R"
+    val trait1: String, val trait2: String, val side: String = "R",
+    val worldClass: Boolean = false
 )
 
 data class DatabaseTeam(
     val id: String, val name: String, val country: String, val state: String,
     val level: Int, val reputation: Int, val stadium: String, val capacity: Int,
     val coach: String, val crestPath: String, val kitPath: String, val kit2Path: String, val players: List<DatabasePlayer>,
-    val primaryColor: String = "#55D98A", val secondaryColor: String = "#FFFFFF"
+    val primaryColor: String = "#55D98A", val secondaryColor: String = "#FFFFFF",
+    val divisionNumber: Int = 0, val divisionName: String = "", val leagueName: String = "",
+    val competitionTeamCount: Int = 0, val competitionTwoRounds: Boolean = true,
+    val promotionPlaces: Int = 0, val relegatedPlaces: Int = 0,
+    val competitionConfigured: Boolean = false
 )
 
-data class DatabaseDivision(val number: Int, val name: String, val teams: Int, val twoRounds: Boolean, val relegated: Int)
+data class DatabaseDivision(
+    val number: Int, val name: String, val teams: Int, val twoRounds: Boolean,
+    val relegated: Int, val promoted: Int = 0
+)
 data class DatabaseLeague(val code: String, val name: String, val divisions: List<DatabaseDivision>, val stateLeague: Boolean = false)
 
 data class FootballDatabaseSnapshot(
@@ -55,9 +63,13 @@ object FootballDatabaseRepository {
                             DatabasePlayer(item.optString("name"), item.optString("position"),
                                 item.optInt("age"), item.optString("country"), item.optInt("potential"),
                                 item.optBoolean("starter"), item.optBoolean("star"),
-                                item.optString("trait1"), item.optString("trait2"), item.optString("side", "R"))
+                                item.optString("trait1"), item.optString("trait2"), item.optString("side", "R"),
+                                item.optBoolean("worldClass"))
                         },
-                        t.optString("primaryColor", "#55D98A"), t.optString("secondaryColor", "#FFFFFF"))
+                        t.optString("primaryColor", "#55D98A"), t.optString("secondaryColor", "#FFFFFF"),
+                        t.optInt("divisionNumber"), t.optString("divisionName"), t.optString("leagueName"),
+                        t.optInt("competitionTeamCount"), t.optBoolean("competitionTwoRounds", true),
+                        t.optInt("promotionPlaces"), t.optInt("relegatedPlaces"), t.optBoolean("competitionConfigured"))
                 },
                 (0 until leagues.length()).mapNotNull { i ->
                     val l = leagues.optJSONObject(i) ?: return@mapNotNull null
@@ -66,7 +78,7 @@ object FootballDatabaseRepository {
                         (0 until divisions.length()).mapNotNull { d ->
                             val item = divisions.optJSONObject(d) ?: return@mapNotNull null
                             DatabaseDivision(item.optInt("number"), item.optString("name"),
-                                item.optInt("teams"), item.optBoolean("twoRounds"), item.optInt("relegated"))
+                                item.optInt("teams"), item.optBoolean("twoRounds"), item.optInt("relegated"), item.optInt("promoted"))
                         }, l.optBoolean("stateLeague"))
                 },
                 root.optInt("identityVersion", 0)
@@ -125,7 +137,7 @@ object FootballDatabaseRepository {
                     zip.closeEntry()
                 }
         }
-        val teams = clubs.mapNotNull { (path, parts) ->
+        val parsedTeams = clubs.mapNotNull { (path, parts) ->
             val raw = parts["club"] ?: return@mapNotNull null
             val id = path.substringAfterLast("/")
             val fields = parseToml(raw)
@@ -136,7 +148,8 @@ object FootballDatabaseRepository {
                 DatabasePlayer(row.getOrNull(0).orEmpty(), row.getOrNull(1).orEmpty(),
                     row.getOrNull(3)?.toIntOrNull() ?: 0, row.getOrNull(4).orEmpty(),
                     row.getOrNull(5)?.toIntOrNull() ?: 0, row.getOrNull(6).equals("true", true),
-                    row.getOrNull(7).equals("true", true), row.getOrNull(9).orEmpty(), row.getOrNull(10).orEmpty(), row.getOrNull(2).orEmpty())
+                    row.getOrNull(7).equals("true", true), row.getOrNull(9).orEmpty(), row.getOrNull(10).orEmpty(), row.getOrNull(2).orEmpty(),
+                    row.getOrNull(8).equals("true", true))
             }
             DatabaseTeam(id, fields["name"].orEmpty(), fields["country"].orEmpty(),
                 fields["state"].orEmpty(), fields["level"]?.toIntOrNull() ?: 0,
@@ -150,6 +163,20 @@ object FootballDatabaseRepository {
             leagueFiles.forEach { (code, raw) -> add(parseLeague(code, raw, false)) }
             stateFiles.forEach { (code, raw) -> add(parseLeague(code.uppercase(), raw, true)) }
         }.sortedWith(compareBy<DatabaseLeague> { it.stateLeague }.thenBy { it.name })
+        val teams = parsedTeams.map { team ->
+            val league = leagues.firstOrNull { !it.stateLeague && it.code.equals(team.country, true) }
+            val division = league?.divisions?.firstOrNull { it.number == team.level }
+            if (division == null) team else team.copy(
+                divisionNumber = division.number,
+                divisionName = division.divisionName,
+                leagueName = league.name,
+                competitionTeamCount = division.teams,
+                competitionTwoRounds = division.twoRounds,
+                promotionPlaces = division.promoted,
+                relegatedPlaces = division.relegated,
+                competitionConfigured = true
+            )
+        }
         require(teams.isNotEmpty()) { "O ZIP não contém a estrutura Brasfoot Next esperada (clubs/*/club.toml)." }
         val snapshot = FootballDatabaseSnapshot("2027.26", teams, leagues, identityVersion = 1)
         val json = JSONObject().put("version", snapshot.version).put("identityVersion", snapshot.identityVersion)
@@ -158,17 +185,22 @@ object FootballDatabaseRepository {
                     .put("state", team.state).put("level", team.level).put("reputation", team.reputation)
                     .put("stadium", team.stadium).put("capacity", team.capacity).put("coach", team.coach)
                     .put("crestPath", team.crestPath).put("kitPath", team.kitPath).put("kit2Path", team.kit2Path)
-                    .put("primaryColor", team.primaryColor).put("secondaryColor", team.secondaryColor).put("players", JSONArray().apply { team.players.forEach { p ->
+                    .put("primaryColor", team.primaryColor).put("secondaryColor", team.secondaryColor)
+                    .put("divisionNumber", team.divisionNumber).put("divisionName", team.divisionName)
+                    .put("leagueName", team.leagueName).put("competitionTeamCount", team.competitionTeamCount)
+                    .put("competitionTwoRounds", team.competitionTwoRounds).put("promotionPlaces", team.promotionPlaces)
+                    .put("relegatedPlaces", team.relegatedPlaces).put("competitionConfigured", team.competitionConfigured)
+                    .put("players", JSONArray().apply { team.players.forEach { p ->
                         put(JSONObject().put("name", p.name).put("position", p.position).put("age", p.age)
                             .put("country", p.country).put("potential", p.potential).put("starter", p.starter)
-                            .put("star", p.star).put("trait1", p.trait1).put("trait2", p.trait2).put("side", p.side))
+                            .put("star", p.star).put("trait1", p.trait1).put("trait2", p.trait2).put("side", p.side).put("worldClass", p.worldClass))
                     } }))
             } })
             .put("leagues", JSONArray().apply { leagues.forEach { league ->
                 put(JSONObject().put("code", league.code).put("name", league.name).put("stateLeague", league.stateLeague)
                     .put("divisions", JSONArray().apply { league.divisions.forEach { d ->
                         put(JSONObject().put("number", d.number).put("name", d.name).put("teams", d.teams)
-                            .put("twoRounds", d.twoRounds).put("relegated", d.relegated))
+                            .put("twoRounds", d.twoRounds).put("relegated", d.relegated).put("promoted", d.promoted))
                     } }))
             } })
         File(context.filesDir, DB_FILE).writeText(json.toString())
@@ -208,7 +240,7 @@ object FootballDatabaseRepository {
             DatabaseDivision(fields["division"]?.toIntOrNull() ?: index + 1,
                 fields["division_name"] ?: fields["name"] ?: fields["format"] ?: "Divisão ${index + 1}",
                 fields["teams"]?.toIntOrNull() ?: 0, fields["two_rounds"].equals("true", true),
-                fields["relegated"]?.toIntOrNull() ?: 0)
+                fields["relegated"]?.toIntOrNull() ?: 0, fields["promotion_places"]?.toIntOrNull() ?: 0)
         }
         return DatabaseLeague(code, name, divisions, state)
     }
