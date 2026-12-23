@@ -44,6 +44,24 @@ class LiveMatchTypedEventBridgeTest {
     }
 
     @Test
+    fun managedClubGoalUsesAwayVenueSideWhenPlayingAway() {
+        val team = team()
+        val before = live(team).copy(home = false)
+        val scorer = team.startingLineup.first()
+        val candidate = before.copy(
+            minute = 18,
+            homeGoals = 1,
+            events = before.events + LiveMatchEvent(18, "GOAL_HOME", "Gol do clube", scorer)
+        )
+
+        val bridged = LiveMatchTypedEventBridge.apply(before, candidate, team)
+
+        assertEquals(0, bridged.typedLedgerState?.homeGoals)
+        assertEquals(1, bridged.typedLedgerState?.awayGoals)
+        assertEquals(MatchSide.AWAY, bridged.typedEvents.single().side)
+    }
+
+    @Test
     fun liveSubstitutionUpdatesTheTypedActiveLineup() {
         val team = team()
         val outgoing = team.startingLineup.first()
