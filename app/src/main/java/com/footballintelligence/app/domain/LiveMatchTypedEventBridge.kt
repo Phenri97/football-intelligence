@@ -83,7 +83,8 @@ object LiveMatchTypedEventBridge {
         val managedClub = team.clubName.ifBlank { "MANAGED" }
         val opponentClub = current.opponent.ifBlank { "OPPONENT" }
         val homeClubId = if (current.home) managedClub else opponentClub
-        val awayClubId = if (current.home) opponentClub else managedClub
+        val proposedAwayClubId = if (current.home) opponentClub else managedClub
+        val awayClubId = if (proposedAwayClubId == homeClubId) "$proposedAwayClubId:opponent" else proposedAwayClubId
         return MatchSimulationInput(
             fixtureId = fixtureId,
             seed = current.typedSeed,
