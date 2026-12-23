@@ -883,14 +883,20 @@ fun FootballIntelligenceApp() {
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                                 ) {
+                                                    ClubCrest(fixture.home, 22, footballDatabase?.teams?.firstOrNull {
+                                                        canonicalClubKey(it.name) == canonicalClubKey(fixture.home)
+                                                    }?.crestPath.orEmpty())
                                                     Text(fixture.home, color = if (fixture.home == state.clubName) MaterialTheme.colorScheme.secondary else Color.White,
-                                                        fontSize = 10.sp, fontWeight = if (fixture.home == state.clubName) FontWeight.Bold else FontWeight.Normal,
+                                                        fontSize = 9.sp, fontWeight = if (fixture.home == state.clubName) FontWeight.Bold else FontWeight.Normal,
                                                         maxLines = 1, modifier = Modifier.weight(1f))
                                                     Text("$homeScore x $awayScore", color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp,
                                                         fontWeight = FontWeight.Black, modifier = Modifier.width(48.dp), textAlign = TextAlign.Center)
                                                     Text(fixture.away, color = if (fixture.away == state.clubName) MaterialTheme.colorScheme.secondary else Color.White,
-                                                        fontSize = 10.sp, fontWeight = if (fixture.away == state.clubName) FontWeight.Bold else FontWeight.Normal,
+                                                        fontSize = 9.sp, fontWeight = if (fixture.away == state.clubName) FontWeight.Bold else FontWeight.Normal,
                                                         maxLines = 1, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+                                                    ClubCrest(fixture.away, 22, footballDatabase?.teams?.firstOrNull {
+                                                        canonicalClubKey(it.name) == canonicalClubKey(fixture.away)
+                                                    }?.crestPath.orEmpty())
                                                     Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 8.sp, fontWeight = FontWeight.Bold,
                                                         modifier = Modifier.width(58.dp), textAlign = TextAlign.End, maxLines = 1)
                                                 }
