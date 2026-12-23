@@ -1649,10 +1649,12 @@ fun FootballIntelligenceApp() {
                     "Liga" -> {
                         item { CardBlock {
                             Text("CAMPEONATOS", color = gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            val globalCareer = state.careerDivision.startsWith("GLOBAL-")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                (listOf("league" to "LIGA", "cup" to "COPA") +
-                                    if (state.careerFixtures.any { it.competitionId == BrazilCupCareerEngine.competitionId })
-                                        listOf(BrazilCupCareerEngine.competitionId to "COPA BR") else emptyList()
+                                (if (globalCareer) listOf("league" to "LIGA NACIONAL") else
+                                    listOf("league" to "LIGA", "cup" to "COPA") +
+                                        if (state.careerFixtures.any { it.competitionId == BrazilCupCareerEngine.competitionId })
+                                            listOf(BrazilCupCareerEngine.competitionId to "COPA BR") else emptyList()
                                 ).forEach { (id, label) ->
                                     Button(onClick = { state = state.copy(activeCompetitionId = id) }, colors = ButtonDefaults.buttonColors(containerColor = if (state.activeCompetitionId == id) green else surfaceAlt, contentColor = if (state.activeCompetitionId == id) bg else Color.White)) { Text(label) }
                                 }
@@ -1661,13 +1663,19 @@ fun FootballIntelligenceApp() {
                             if (nextClubFixture != null && nextClubFixture.competitionId != state.activeCompetitionId) {
                                 Text("Sua próxima partida é da ${CareerSeasonEngine.rules[nextClubFixture.competitionId]?.name ?: nextClubFixture.competitionId}. Selecione essa competição para continuar.", color = gold, fontSize = 11.sp)
                             }
-                            val rules = CareerSeasonEngine.rules[state.activeCompetitionId]
+                            val rules = if (globalCareer) CompetitionRules(
+                                "Liga nacional simulada • ${state.clubName.substringBefore(" ")}",
+                                "Turno e returno • até 20 clubes importados",
+                                relegationPlaces = 0,
+                                rulesSummary = "Competição de carreira simulada a partir dos clubes e elencos da base comunitária v26. A base não fornece associação confiável de cada clube a uma divisão nacional; por isso os participantes são selecionados por reputação, sem alegar que esta seja uma tabela oficial."
+                            ) else CareerSeasonEngine.rules[state.activeCompetitionId]
                             Text(rules?.name ?: "Competição", color = Color.White, fontWeight = FontWeight.Bold)
                             Text(rules?.format ?: "", color = green, fontSize = 11.sp)
                             Text(rules?.rulesSummary ?: "", color = muted, fontSize = 12.sp, lineHeight = 18.sp)
                             Text("Critérios: ${rules?.tieBreakers?.joinToString(" → ") ?: "—"}", color = muted, fontSize = 10.sp)
-                            Text("DIVISÃO DA CARREIRA: Série ${state.careerDivision} • temporada ${state.seasonYear}", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text(if (globalCareer) "LIGA NACIONAL SIMULADA • temporada ${state.seasonYear}" else "DIVISÃO DA CARREIRA: Série ${state.careerDivision} • temporada ${state.seasonYear}", color = gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         } }
+                        if (!state.careerDivision.startsWith("GLOBAL-")) {
                         item { Text("CATÁLOGO BRASILEIRO 2027", color = green, fontWeight = FontWeight.Black, fontSize = 14.sp) }
                         items(Brazil2027Data.competitions) { competition ->
                             CardBlock {
@@ -1692,6 +1700,7 @@ fun FootballIntelligenceApp() {
                                 }
                                 Text("ENTRADA • ${entry.entryPhase}ª FASE", color = green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                             }
+                        }
                         }
                         if (state.activeCompetitionId == "league") {
                             val table = CareerSeasonEngine.table(state, "league")
