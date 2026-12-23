@@ -47,6 +47,39 @@ Pull request: #13 (open; not merged into main)
 - Centralized player-position classification across squad filters, automatic lineup selection, formation fit and match scoring; English and Portuguese abbreviations now share one vocabulary.
 - Added post-match penalty-shootout feedback so a drawn cup tie clearly reports which club advanced.
 
+# Official Copa do Brasil 2027 integration
+
+**Status:** participant catalog is present and its phase counts are covered by tests; the current career engine still runs a separate simulated Copa da Divisão. The official Copa do Brasil bracket is not yet connected to career fixtures.
+
+## Verified CBF format
+
+Primary source: [CBF — Regulamento Específico da Copa do Brasil 2027 (REC)](https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2027_2b7fe1f8f7.pdf), dated 10 December 2026.
+
+- 128 clubs participate.
+- Entry distribution: 40 clubs enter in phase 1, 60 in phase 2, eight in phase 3, and the 20 Série A clubs in phase 5.
+- The six clubs qualified through the regional/national criteria plus two Série B clubs enter in phase 3.
+- Phases 1–4 and the final (phase 9) are single matches. Phases 5–8 are two-legged ties.
+- In single-match phases, a draw is decided by penalties.
+- In two-legged phases, qualification is decided by points earned across the tie, then aggregate goal difference, then penalties.
+- Yellow-card accumulation resets after phases 4 and 7, but an already-triggered third-yellow or red-card suspension remains active.
+- Net gate receipts are split 60/40 between home and away clubs in phases 1–4; the home club retains the gate in phases 5–8; the final gate belongs to the CBF.
+
+## Integration requirements
+
+1. Keep the existing same-division cup explicitly labelled as a simulated career cup; do not silently rename it Copa do Brasil.
+2. Add a distinct official copa_brasil competition with persisted tie identity, leg number, aggregate/points resolution and winner.
+3. Generate the 2027 entrants from CopaDoBrasil2027.entries; preserve entry phases and club-name provenance.
+4. Simulate non-user ties deterministically, while leaving the managed club's fixtures playable.
+5. Use deterministic draws. Apply known CBF constraints where the source specifies them; label pairings as simulated until the official draw is published.
+6. Implement two-legged phases 5–8, single-match phases 1–4 and 9, penalties, suspension carry-over and card resets.
+7. Apply phase-specific gate sharing and matchday finance without charging the same calendar week twice.
+8. Add save migration and regression tests for entry phases, 127 ties, 157 matches, advancement, penalties, cards, finance and season completion.
+9. Integrate the official competition into calendar, dashboard, post-match report, competition screen and season history.
+
+## Important boundary
+
+The official REC defines the competition format and participants, but not every draw pairing in the participant annex. Any generated pairings must be described as simulated, not official. The current entry list remains subject to confirmation of participation and licensing, as noted in the data source.
+
 ## Validation
 
 The GitHub Actions workflow runs:
@@ -69,15 +102,15 @@ Latest verified run at this review: GitHub Actions run `51212307945`, commit `44
 
 ## Next development priorities
 
-1. Complete CI validation for the latest commits and fix all test/build regressions.
-2. Playtest a full season from new career through cup elimination/final, season finish, promotion/relegation and next season.
-3. Add tests for save decoding, backup recovery and active-match restoration.
+1. Integrate the official 2027 Copa do Brasil bracket, entry phases and two-leg tie rules into career state and calendar.
+2. Complete hands-on Android QA for process recreation, interrupted matches, save recovery and navigation on a real device.
+3. Add instrumentation/UI tests for lifecycle restoration and the Android SharedPreferences adapter.
 4. Refactor MainActivity into screen-level UI modules and isolate state orchestration from composables.
 5. Expand the career archive with player biographies, club records and manager milestones.
 6. Expand tactical fit into role familiarity, player-specific attributes and deeper post-match analytics.
 7. Complete contract, loan and manager-contract edge cases.
 8. Improve market AI with squad needs, budget constraints, competing bids and transfer windows.
-9. Add accessibility, UI automation and Android lifecycle tests.
+9. Add accessibility and UI automation.
 10. Produce a release candidate only after the above critical journeys pass on a real Android device.
 
 ## Release gate
