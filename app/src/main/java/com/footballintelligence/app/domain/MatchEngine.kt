@@ -73,15 +73,30 @@ object MatchEngine {
         )
         val managedGoalProbability = (1.0 - exp(-homeLambda / 90.0)).coerceIn(0.0, 1.0)
         val opponentGoalProbability = (1.0 - exp(-awayLambda / 90.0)).coerceIn(0.0, 1.0)
+        val yellowProbability = (0.012 + context.refereeStrictness.coerceIn(0.0, 1.0) * 0.012).coerceIn(0.008, 0.03)
+        val redProbability = if (context.refereeStrictness > 0.72) 0.0018 else 0.0008
+        val injuryProbability = (0.002 + state.pressingIntensity / 100_000.0).coerceIn(0.001, 0.004)
         val eventProfile = if (context.home) {
             MatchEventGenerationProfile(
                 homeGoalProbability = managedGoalProbability,
-                awayGoalProbability = opponentGoalProbability
+                awayGoalProbability = opponentGoalProbability,
+                homeYellowProbability = yellowProbability,
+                awayYellowProbability = yellowProbability,
+                homeRedProbability = redProbability,
+                awayRedProbability = redProbability,
+                homeInjuryProbability = injuryProbability,
+                awayInjuryProbability = injuryProbability
             )
         } else {
             MatchEventGenerationProfile(
                 homeGoalProbability = opponentGoalProbability,
-                awayGoalProbability = managedGoalProbability
+                awayGoalProbability = managedGoalProbability,
+                homeYellowProbability = yellowProbability,
+                awayYellowProbability = yellowProbability,
+                homeRedProbability = redProbability,
+                awayRedProbability = redProbability,
+                homeInjuryProbability = injuryProbability,
+                awayInjuryProbability = injuryProbability
             )
         }
         var eventLedger = MatchLedgerState.initial(eventInput)
@@ -126,8 +141,8 @@ object MatchEngine {
         val attendanceRate = if (context.attendanceFactor > 0.0) context.attendanceFactor.coerceIn(0.20, 1.0) else (formDemand * priceSensitivity).coerceIn(0.25, 0.98)
         val attendance = (capacity * attendanceRate).toInt()
         val fouls = (18 + context.refereeStrictness * 12 + (state.pressingIntensity - 50) * 0.06 + random.nextInt(-4, 5)).toInt().coerceIn(8, 38)
-        val yellowCards = (1 + context.refereeStrictness * 4 + (if (state.pressingIntensity > 75) 1 else 0) + random.nextInt(0, 3)).toInt().coerceIn(0, 8)
-        val redCards = if (context.refereeStrictness > 0.72 && random.nextDouble() < 0.12) 1 else 0
+        val yellowCards = typedMatchEvents.count { it.type == MatchEventType.YELLOW_CARD }
+        val redCards = eventLedger.dismissedParticipantIds.size
         val grossGate = attendance.toLong() * state.averageTicketPrice.coerceAtLeast(0)
         val matchdayCosts = (grossGate * 0.18).toLong() + 85_000L
         val weeklyPayroll = (state.monthlyWageBill + state.managerSalary) / 4
@@ -141,9 +156,12 @@ object MatchEngine {
             } else {
                 val played = p in selected
                 val minutesLoad = if (played) (if (p.fitness > 50) random.nextInt(7, 15) else random.nextInt(2, 6)) + pressingFatigue else 0
-                val yellow = played && random.nextDouble() < (yellowCards.toDouble() / selected.size.coerceAtLeast(1))
-                val red = played && redCards > 0 && random.nextDouble() < 0.10
-                val injured = played && random.nextDouble() < (0.012 + state.pressingIntensity / 10000.0)
+                val participantId = "managed:${p.name}"
+                val yellowCount = if (played) typedMatchEvents.count {
+                    it.type == MatchEventType.YELLOW_CARD && it.participantId == participantId
+                } else 0
+                val red = played && participantId in eventLedger.dismissedParticipantIds
+                val injured = played && participantId in eventLedger.injuredParticipantIds
                 val days = if (injured) random.nextInt(3, 22) else 0
                 if (injured) eventNotes += "${p.name}: lesão estimada de $days dias."
                 if (red) eventNotes += "${p.name}: expulso e suspenso."
@@ -151,9 +169,11 @@ object MatchEngine {
                     fitness = (p.fitness - minutesLoad).coerceAtLeast(25),
                     morale = (p.morale + if (pointsEarned == 3) 2 else if (pointsEarned == 0) -2 else 0).coerceIn(20, 99),
                     injuryDays = days,
-                    yellowCardsSeason = p.yellowCardsSeason + if (yellow) 1 else 0,
+                    yellowCardsSeason = p.yellowCardsSeason + yellowCount,
                     redCardsSeason = p.redCardsSeason + if (red) 1 else 0,
-                    suspensionMatches = p.suspensionMatches + if (red || (yellow && p.yellowCardsSeason >= 4)) 1 else 0
+                    suspensionMatches = p.suspensionMatches + if (
+                        red || (yellowCount > 0 && p.yellowCardsSeason + yellowCount >= 5)
+                    ) 1 else 0
                 )
             }
         }
@@ -163,13 +183,26 @@ object MatchEngine {
         }.filter { it.isNotBlank() }
         eventNotes += substitutionNotes
         val keyEvents = buildList {
-            typedMatchEvents.filter { it.type == MatchEventType.GOAL }.forEach { event ->
-                val managedScored = event.side == managedSide
-                add("${event.minute}' GOL ${if (managedScored) state.clubName else context.opponent}")
+            val bookings = mutableMapOf<String, Int>()
+            typedMatchEvents.forEach { event ->
+                val playerName = event.participantId?.let { id ->
+                    eventInput.participants.firstOrNull { it.id == id }?.displayName
+                }
+                when (event.type) {
+                    MatchEventType.GOAL -> {
+                        val managedScored = event.side == managedSide
+                        add("${event.minute}' GOL ${if (managedScored) state.clubName else context.opponent}")
+                    }
+                    MatchEventType.YELLOW_CARD -> if (playerName != null) {
+                        val count = (bookings[playerName] ?: 0) + 1
+                        bookings[playerName] = count
+                        add("${event.minute}' ${if (count >= 2) "Segundo amarelo e expulsão" else "Cartão amarelo"} • $playerName")
+                    }
+                    MatchEventType.RED_CARD -> add("${event.minute}' Cartão vermelho${playerName?.let { " • $it" }.orEmpty()}")
+                    MatchEventType.INJURY -> add("${event.minute}' Atendimento médico${playerName?.let { " • $it" }.orEmpty()}")
+                    else -> Unit
+                }
             }
-            if (yellowCards > 0) add("${random.nextInt(10, 85)}' Cartão amarelo")
-            if (redCards > 0) add("${random.nextInt(20, 88)}' Cartão vermelho")
-            if (eventNotes.any { it.contains("lesão") }) add("${random.nextInt(15, 82)}' Atendimento médico")
         }.sortedBy { it.substringBefore("'").toIntOrNull() ?: 0 }
         val nf = NumberFormat.getIntegerInstance(Locale.forLanguageTag("pt-BR"))
         val eventText = if (keyEvents.isEmpty()) "Partida sem ocorrências disciplinares ou gols." else keyEvents.joinToString("\\n")
