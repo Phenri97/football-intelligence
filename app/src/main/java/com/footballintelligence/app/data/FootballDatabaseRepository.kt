@@ -172,7 +172,7 @@ object FootballDatabaseRepository {
         }.sortedWith(compareBy<DatabaseLeague> { it.stateLeague }.thenBy { it.name })
         val teams = parsedTeams.map { attachLeagueMetadata(it, leagues) }
         require(teams.isNotEmpty()) { "O ZIP não contém a estrutura Brasfoot Next esperada (clubs/*/club.toml)." }
-        val snapshot = FootballDatabaseSnapshot(datasetVersion, teams, leagues, identityVersion = 2)
+        val snapshot = FootballDatabaseSnapshot(datasetVersion, teams, leagues, identityVersion = 3)
         val json = JSONObject().put("version", snapshot.version).put("identityVersion", snapshot.identityVersion)
             .put("teams", JSONArray().apply { teams.forEach { team ->
                 put(JSONObject().put("id", team.id).put("name", team.name).put("country", team.country)
