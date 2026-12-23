@@ -25,7 +25,8 @@ data class DatabaseDivision(val number: Int, val name: String, val teams: Int, v
 data class DatabaseLeague(val code: String, val name: String, val divisions: List<DatabaseDivision>, val stateLeague: Boolean = false)
 
 data class FootballDatabaseSnapshot(
-    val version: String, val teams: List<DatabaseTeam>, val leagues: List<DatabaseLeague>
+    val version: String, val teams: List<DatabaseTeam>, val leagues: List<DatabaseLeague>,
+    val identityVersion: Int = 0
 ) {
     val playerCount: Int get() = teams.sumOf { it.players.size }
 }
@@ -67,7 +68,8 @@ object FootballDatabaseRepository {
                             DatabaseDivision(item.optInt("number"), item.optString("name"),
                                 item.optInt("teams"), item.optBoolean("twoRounds"), item.optInt("relegated"))
                         }, l.optBoolean("stateLeague"))
-                }
+                },
+                root.optInt("identityVersion", 0)
             )
         }.getOrNull()
     }
@@ -149,8 +151,8 @@ object FootballDatabaseRepository {
             stateFiles.forEach { (code, raw) -> add(parseLeague(code.uppercase(), raw, true)) }
         }.sortedWith(compareBy<DatabaseLeague> { it.stateLeague }.thenBy { it.name })
         require(teams.isNotEmpty()) { "O ZIP não contém a estrutura Brasfoot Next esperada (clubs/*/club.toml)." }
-        val snapshot = FootballDatabaseSnapshot("2027.26", teams, leagues)
-        val json = JSONObject().put("version", snapshot.version)
+        val snapshot = FootballDatabaseSnapshot("2027.26", teams, leagues, identityVersion = 1)
+        val json = JSONObject().put("version", snapshot.version).put("identityVersion", snapshot.identityVersion)
             .put("teams", JSONArray().apply { teams.forEach { team ->
                 put(JSONObject().put("id", team.id).put("name", team.name).put("country", team.country)
                     .put("state", team.state).put("level", team.level).put("reputation", team.reputation)
