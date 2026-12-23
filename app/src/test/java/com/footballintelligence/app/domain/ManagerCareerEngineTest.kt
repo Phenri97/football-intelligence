@@ -19,6 +19,7 @@ class ManagerCareerEngineTest {
         assertSame(live, ManagerCareerEngine.generateOffers(live))
         assertSame(live, ManagerCareerEngine.rejectOffer(live, 0).first)
         assertSame(live, ManagerCareerEngine.renewContract(live).first)
+        assertSame(live, ManagerCareerEngine.boardReview(live).first)
         assertSame(live, ManagerCareerEngine.approachJobMarket(live))
     }
 
