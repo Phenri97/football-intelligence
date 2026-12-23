@@ -899,7 +899,7 @@ fun FootballIntelligenceApp() {
                                         }
                                         DropdownMenu(expanded = outgoingMenuOpen, onDismissRequest = { outgoingMenuOpen = false }) {
                                             outgoingOptions.forEach { player ->
-                                                DropdownMenuItem(text = { Text(player.name + " • " + player.position) }, onClick = {
+                                                DropdownMenuItem(text = { Text(player.name + " • " + player.position + " • OVR " + player.rating + " • ENE " + player.fitness) }, onClick = {
                                                     selectedOutgoingName = player.name
                                                     outgoingMenuOpen = false
                                                 })
@@ -912,7 +912,7 @@ fun FootballIntelligenceApp() {
                                         }
                                         DropdownMenu(expanded = incomingMenuOpen, onDismissRequest = { incomingMenuOpen = false }) {
                                             incomingOptions.forEach { player ->
-                                                DropdownMenuItem(text = { Text(player.name + " • " + player.position + " • " + player.fitness + "%") }, onClick = {
+                                                DropdownMenuItem(text = { Text(player.name + " • " + player.position + " • OVR " + player.rating + " • ENE " + player.fitness) }, onClick = {
                                                     selectedIncomingName = player.name
                                                     incomingMenuOpen = false
                                                 })
@@ -926,13 +926,14 @@ fun FootballIntelligenceApp() {
                                         if (current != null && outgoingName.isNotBlank() && incomingName.isNotBlank()) {
                                             val result = ReactiveMatchEngine.requestSubstitution(current, pendingMatchState ?: state, outgoingName, incomingName)
                                             liveMatch = result.first
-                                            state = state.copy(activeMatch = result.first)
+                                            pendingMatchState = (pendingMatchState ?: state).copy(startingLineup = result.first.activeLineup, activeMatch = result.first)
+                                            state = state.copy(startingLineup = result.first.activeLineup, activeMatch = result.first)
                                             notice = result.second
                                         }
                                     },
                                     enabled = liveMatch != null && outgoingName.isNotBlank() && incomingName.isNotBlank() &&
                                         (liveMatch?.substitutionsUsed ?: 0) + (liveMatch?.pendingSubstitutions?.size ?: 0) < substitutionLimit,
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth().height(36.dp)
                                 ) { Text(if (liveMatch?.isStoppage == true || (liveMatch?.phase?.let { it in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME") } == true)) "CONFIRMAR SUBSTITUIÇÃO" else "SOLICITAR SUBSTITUIÇÃO") }
                                 liveMatch?.pendingSubstitutions?.forEach { request ->
                                     Text("PENDENTE: " + request.outgoing + " → " + request.incoming + " • próxima paralisação", color = gold, fontSize = 10.sp)
@@ -981,7 +982,7 @@ fun FootballIntelligenceApp() {
                                 tacticalPause = false
                                 matchRunning = true
                                 notice = "Plano tático confirmado. A partida foi retomada."
-                            }, modifier = Modifier.fillMaxWidth()) { Text("CONFIRMAR E RETOMAR") }
+                            }, modifier = Modifier.fillMaxWidth().height(36.dp)) { Text("CONFIRMAR E RETOMAR", fontSize = 10.sp) }
                         } }
                         item { CardBlock {
                             Text("LANCES DA PARTIDA", color = green, fontWeight = FontWeight.Bold)
