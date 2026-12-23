@@ -86,6 +86,8 @@ data class AlphaGameState(
     val careerLeagueTwoRounds: Boolean = true,
     val careerCompetitionName: String = "",
     val careerCompetitionConfigured: Boolean = false,
+    val careerPromotionPlaces: Int = 0,
+    val careerRelegationPlaces: Int = 0,
     val seasonHistory: List<SeasonRecord> = emptyList(),
     val trainingFocus: String = "Equilibrado",
     val trainingIntensity: String = "Normal",
@@ -477,7 +479,9 @@ data class AlphaGameState(
         careerDivisionOverride: String? = null,
         importedLeagueTwoRounds: Boolean = true,
         careerCompetitionNameOverride: String? = null,
-        careerCompetitionConfiguredOverride: Boolean = false
+        careerCompetitionConfiguredOverride: Boolean = false,
+        careerPromotionPlacesOverride: Int = 0,
+        careerRelegationPlacesOverride: Int = 0
     ): AlphaGameState {
         val positions = listOf("GOL","GOL","LD","LD","ZAG","ZAG","ZAG","ZAG","LE","LE","VOL","VOL","MC","MC","MC","MEI","MEI","PE","PE","PD","ATA","ATA")
         val firstNames = listOf("Adriano","Alan","André","Arthur","Bruno","Caio","Carlos","Daniel","Davi","Diego","Eduardo","Felipe","Gabriel","Gustavo","Henrique","Igor","João","Lucas","Marcos","Matheus","Murilo","Rafael","Renan","Thiago","Vinícius","Wesley")
@@ -516,6 +520,8 @@ data class AlphaGameState(
             careerLeagueTwoRounds = importedLeagueTwoRounds,
             careerCompetitionName = careerCompetitionNameOverride.orEmpty(),
             careerCompetitionConfigured = careerCompetitionConfiguredOverride,
+            careerPromotionPlaces = careerPromotionPlacesOverride.coerceAtLeast(0),
+            careerRelegationPlaces = careerRelegationPlacesOverride.coerceAtLeast(0),
             rivalClubs = importedRivals.filterNot { it.name == club.name }.ifEmpty {
                 RivalClubAI.initialClubs().filterNot { it.name == club.name }
             })
