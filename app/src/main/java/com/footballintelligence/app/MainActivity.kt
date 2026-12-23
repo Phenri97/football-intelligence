@@ -1469,7 +1469,8 @@ fun FootballIntelligenceApp() {
                                     else if (selectedTacticalSlot == index) { selectedTacticalSlot = -1; selectedPlayer = player }
                                     else applyTacticalSwap(selectedTacticalSlot, index)
                                 },
-                                onSwapSlots = { from, to -> applyTacticalSwap(from, to) }
+                                onSwapSlots = { from, to -> applyTacticalSwap(from, to) },
+                                selectedSlot = selectedTacticalSlot
                             )
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach { shape ->
