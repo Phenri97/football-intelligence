@@ -377,6 +377,7 @@ data class AlphaGameState(
             transferMarketInitialized = true) to "Empréstimo de $playerName concluído por 12 meses, com opção de compra."
     }
     fun setStartingLineup(names: List<String>): Pair<AlphaGameState, String> {
+        if (activeMatch != null) return this to "Ajustes de escalação durante a partida devem ser feitos no comando tático."
         val validNames = players.filter {
             it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0 &&
                 (activeCompetitionId != BrazilCupCareerEngine.competitionId || it.brazilCupSuspensionMatches <= 0)
