@@ -82,6 +82,7 @@ data class AlphaGameState(
     val transferMarketInitialized: Boolean = false,
     val freeAgentsInitialized: Boolean = false,
     val careerDivision: String = "D",
+    val careerLeagueTeams: List<String> = emptyList(),
     val seasonHistory: List<SeasonRecord> = emptyList(),
     val trainingFocus: String = "Equilibrado",
     val trainingIntensity: String = "Normal",
@@ -505,6 +506,7 @@ data class AlphaGameState(
             managerName = manager.ifBlank { "Treinador da casa" }, careerStarted = true,
             careerFixtures = fixtures, activeCompetitionId = "league",
             careerDivision = careerDivisionOverride ?: (Brazil2027Data.club(club.name)?.division ?: "D"),
+            careerLeagueTeams = importedLeagueTeams.distinct(),
             rivalClubs = importedRivals.filterNot { it.name == club.name }.ifEmpty {
                 RivalClubAI.initialClubs().filterNot { it.name == club.name }
             })
