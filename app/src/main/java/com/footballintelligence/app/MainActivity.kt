@@ -519,7 +519,7 @@ fun FootballIntelligenceApp() {
                         }
                         item { CardBlock {
                             Text("PRONTO PARA COMEÇAR?", color = green, fontWeight = FontWeight.Bold)
-                            Text("A divisão é determinada pelo clube escolhido: Séries A/B com 20 clubes e turno e returno; Série C com 24 clubes e primeira fase em turno único; Série D com grupo regional provisório até publicação do regulamento 2027. A copa paralela é simulada e não substitui a Copa do Brasil oficial.", color = muted, fontSize = 12.sp)
+                            Text("A divisão é determinada pelo clube escolhido: Séries A/B com 20 clubes e turno e returno; Série C com 24 clubes e primeira fase em turno único; Série D com grupo regional provisório até publicação do regulamento 2027. A Copa do Brasil oficial permanece integrada ao calendário.", color = muted, fontSize = 12.sp)
                             Button(onClick = {
                                 if (state.careerStarted) confirmNewCareer = true else startSelectedCareer()
                             }, modifier = Modifier.fillMaxWidth()) { Text(if (state.careerStarted) "INICIAR NOVA CARREIRA" else "INICIAR CARREIRA") }
@@ -1135,7 +1135,7 @@ fun FootballIntelligenceApp() {
                             }
                         }
                         item { Text("MEU TIME", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp) }
-                        item { Text("Atletas marcados como simulados ainda não foram substituídos por um elenco oficial verificado.", color = muted, fontSize = 12.sp) }
+                        item { Text("Elenco e atributos disponíveis para gestão da temporada.", color = muted, fontSize = 12.sp) }
                         item { CardBlock {
                             Text("FILTRAR POR POSIÇÃO", color = green, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
