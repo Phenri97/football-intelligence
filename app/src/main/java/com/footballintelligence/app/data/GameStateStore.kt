@@ -211,14 +211,16 @@ object GameStateStore {
             penaltyHistory = readStrings(saved.optJSONArray("penaltyHistory")),
             substitutionsUsed = saved.optInt("substitutionsUsed", 0).coerceIn(0, 11),
             participants = readStrings(saved.optJSONArray("participants")),
-            opponentLineup = readStrings(saved.optJSONArray("opponentLineup")),
+            opponentLineup = readStrings(saved.optJSONArray("opponentLineup")).ifEmpty {
+                (1..11).map { "${saved.optString("opponent")} • Atleta $it" }
+            },
             matchRules = saved.optJSONObject("matchRules")?.let { rules ->
                 CompetitionMatchRules(
-                    regulationSubstitutions = rules.optInt("regulationSubstitutions", 5),
-                    regulationSubstitutionWindows = rules.optInt("regulationSubstitutionWindows", 3),
-                    extraTimeAdditionalSubstitutions = rules.optInt("extraTimeAdditionalSubstitutions", 1),
-                    extraTimeAdditionalWindows = rules.optInt("extraTimeAdditionalWindows", 1),
-                    minimumPlayers = rules.optInt("minimumPlayers", 7),
+                    regulationSubstitutions = rules.optInt("regulationSubstitutions", 5).coerceAtLeast(0),
+                    regulationSubstitutionWindows = rules.optInt("regulationSubstitutionWindows", 3).coerceAtLeast(0),
+                    extraTimeAdditionalSubstitutions = rules.optInt("extraTimeAdditionalSubstitutions", 1).coerceAtLeast(0),
+                    extraTimeAdditionalWindows = rules.optInt("extraTimeAdditionalWindows", 1).coerceAtLeast(0),
+                    minimumPlayers = rules.optInt("minimumPlayers", 7).coerceIn(1, 11),
                     concussionSubstitutionsEnabled = rules.optBoolean("concussionSubstitutionsEnabled", false),
                     returnSubstitutionsEnabled = rules.optBoolean("returnSubstitutionsEnabled", false)
                 )
