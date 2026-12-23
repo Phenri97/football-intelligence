@@ -42,6 +42,7 @@ Pull request: #13 (open; not merged into main)
 - Fez a competição selecionada desempatar partidas do mesmo matchday sem permitir que o jogador ignore um compromisso cronologicamente anterior.
 - Adicionou um teste integrado de temporada completa, cobrindo liga, progressão da copa, calendário e início da temporada seguinte.
 - Extraiu o codec JSON do estado de carreira e isolou a política de recuperação do backup; testes cobrem round-trip de carreira/partida ativa e fallback de save.
+- Moved career JSON serialization and SharedPreferences writes off the main thread, with a mutex that preserves snapshot order during rapid match updates.
 
 ## Validation
 
@@ -50,7 +51,7 @@ The GitHub Actions workflow runs:
 2. `:app:assembleDebug`
 3. Uploads the debug APK artifact.
 
-Latest verified run at this review: GitHub Actions run `51210167860`, commit `800350b1d8bc75992717f103ec0883c55b0bee88` — unit tests passed, debug APK compiled and artifact `football-intelligence-alpha-debug` uploaded. Do not treat unit tests and APK compilation as proof of full device QA. Record the exact latest run status before a release claim.
+Latest verified run at this review: GitHub Actions run `51210536763`, commit `1720c57664bcb43425183801c35d2e60cd62482f` — unit tests passed, debug APK compiled and artifact `football-intelligence-alpha-debug` uploaded. Do not treat unit tests and APK compilation as proof of full device QA. Record the exact latest run status before a release claim.
 
 ## Known scope and limitations
 

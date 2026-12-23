@@ -44,6 +44,8 @@ import com.footballintelligence.app.data.DatabasePlayer
 import com.footballintelligence.app.domain.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.absoluteValue
@@ -93,7 +95,15 @@ fun FootballIntelligenceApp() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(GameStateStore.load(context)) }
-    LaunchedEffect(state) { GameStateStore.save(context, state) }
+    val saveMutex = remember { Mutex() }
+    LaunchedEffect(state) {
+        val snapshot = state
+        // Keep JSON encoding and preference writes off the UI thread. Serialize snapshots
+        // so an older, slower save can never overwrite a newer career state.
+        withContext(Dispatchers.IO) {
+            saveMutex.withLock { GameStateStore.save(context, snapshot) }
+        }
+    }
     var tab by remember { mutableStateOf(if (state.activeMatch != null) "Partida" else if (state.careerStarted) "Início" else "Novo Jogo") }
     var moreMenu by remember { mutableStateOf(false) }
     var selectedPlayer by remember { mutableStateOf<Player?>(null) }
