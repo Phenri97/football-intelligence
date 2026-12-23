@@ -2,11 +2,26 @@ package com.footballintelligence.app.domain
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ManagerCareerEngineTest {
+    @Test
+    fun managerCareerAndWeeklySystemsDoNotAdvanceDuringLiveMatch() {
+        val base = AlphaGameState.initial().startNewCareer(CareerSeasonEngine.clubs.first(), "Treinador")
+        val live = base.copy(
+            activeMatch = LiveMatchState("Rival", 60.0, true),
+            managerOffers = listOf(ManagerJobOffer("Outro Clube", 100_000L, 60, 12, "Objetivo"))
+        )
+        assertSame(live, CareerWeekEngine.advance(live, 1))
+        assertSame(live, ManagerCareerEngine.generateOffers(live))
+        assertSame(live, ManagerCareerEngine.rejectOffer(live, 0).first)
+        assertSame(live, ManagerCareerEngine.renewContract(live).first)
+        assertSame(live, ManagerCareerEngine.approachJobMarket(live))
+    }
+
     @Test
     fun acceptingNewJobCreatesNewClubSquadAndFixtures() {
         val oldClub = CareerSeasonEngine.clubs.first()
