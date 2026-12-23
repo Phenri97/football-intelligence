@@ -151,6 +151,7 @@ object GameStateStore {
                     put("minute", event.minute); put("kind", event.kind); put("description", event.description)
                     if (event.playerName != null) put("playerName", event.playerName)
                     if (event.assistName != null) put("assistName", event.assistName)
+                    if (event.period != null) put("period", event.period.name)
                 })
             } })
         }
@@ -175,7 +176,9 @@ object GameStateStore {
                 add(LiveMatchEvent(
                     event.optInt("minute"), event.optString("kind"), event.optString("description"),
                     event.optString("playerName").takeIf { event.has("playerName") },
-                    event.optString("assistName").takeIf { event.has("assistName") }
+                    event.optString("assistName").takeIf { event.has("assistName") },
+                    event.optString("period").takeIf { event.has("period") }
+                        ?.let { runCatching { MatchPeriod.valueOf(it) }.getOrNull() }
                 ))
             }
         }
