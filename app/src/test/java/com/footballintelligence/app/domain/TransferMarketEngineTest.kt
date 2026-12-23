@@ -83,6 +83,9 @@ class TransferMarketEngineTest {
         assertSame(live, TransferMarketEngine.resolveBid(live, 0, true).first)
         assertSame(live, TransferMarketEngine.resolveBid(live, 0, false).first)
         assertSame(live, live.setStartingLineup(live.players.take(11).map { it.name }).first)
+        assertSame(live, live.upgradeFacility("training").first)
+        assertSame(live, live.createYouth().first)
+        assertSame(live, live.advanceCalendarWeeks(1))
     }
 
     @Test
