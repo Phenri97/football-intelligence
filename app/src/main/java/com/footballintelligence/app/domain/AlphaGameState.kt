@@ -48,7 +48,7 @@ data class ClubOption(val name: String, val strength: Int, val budget: Long, val
 data class TransferListing(val id: String, val player: Player, val askingPrice: Long, val sellingClub: String, val contractYears: Int = 2)
 data class TransferOffer(val listingId: String, val playerName: String, val buyingClub: String, val offeredFee: Long, val status: String)
 data class TransferBid(val playerName: String, val buyingClub: String, val fee: Long)
-data class PlayerLoan(val player: Player, val parentClub: String, val monthlyLoanFee: Long, val monthsRemaining: Int, val purchaseOption: Long? = null)
+data class PlayerLoan(val player: Player, val parentClub: String, val monthlyLoanFee: Long, val monthsRemaining: Int, val purchaseOption: Long? = null, val isOutgoing: Boolean = false)
 data class ManagerJobOffer(val club: String, val monthlySalary: Long, val clubStrength: Int, val contractMonths: Int, val objective: String)
 data class ImportedFixture(val competition: String, val round: String, val date: String, val home: String, val away: String, val homeGoals: Int? = null, val awayGoals: Int? = null) {
     val isPlayed: Boolean get() = homeGoals != null && awayGoals != null
@@ -95,51 +95,56 @@ data class AlphaGameState(
         val monthsElapsed = (nextCareerDay / 30) - (careerDay / 30)
         val yearsElapsed = (nextCareerDay / 360) - (careerDay / 360)
         val recoveredPlayers = players.map { player ->
-            player.copy(
-                age = player.age + yearsElapsed,
-                injuryDays = (player.injuryDays - weeks * 7).coerceAtLeast(0),
-                fitness = (player.fitness + weeks * 8).coerceAtMost(100)
-            )
+            player.copy(age = player.age + yearsElapsed, injuryDays = (player.injuryDays - weeks * 7).coerceAtLeast(0),
+                fitness = (player.fitness + weeks * 8).coerceAtMost(100))
         }
-        val agedYouth = youth.map { player ->
-            player.copy(age = player.age + yearsElapsed, fitness = (player.fitness + weeks * 8).coerceAtMost(100))
+        val agedYouth = youth.map { player -> player.copy(age = player.age + yearsElapsed, fitness = (player.fitness + weeks * 8).coerceAtMost(100)) }
+        val revisedLoans = loanedPlayers.map { loan ->
+            val revisedPlayer = loan.player.copy(age = loan.player.age + yearsElapsed,
+                injuryDays = (loan.player.injuryDays - weeks * 7).coerceAtLeast(0),
+                fitness = (loan.player.fitness + weeks * 8).coerceAtMost(100),
+                contractMonths = if (loan.isOutgoing && monthsElapsed > 0) (loan.player.contractMonths - monthsElapsed).coerceAtLeast(0) else loan.player.contractMonths)
+            loan.copy(player = revisedPlayer, monthsRemaining = loan.monthsRemaining - monthsElapsed)
         }
-        if (monthsElapsed <= 0) return copy(careerDay = nextCareerDay, players = recoveredPlayers, youth = agedYouth)
+        if (monthsElapsed <= 0) return copy(careerDay = nextCareerDay, players = recoveredPlayers, youth = agedYouth, loanedPlayers = revisedLoans)
 
         val loanNames = loanedPlayers.map { it.player.name }.toSet()
         val contractedPlayers = recoveredPlayers.filterNot { it.name in loanNames }
             .map { it.copy(contractMonths = (it.contractMonths - monthsElapsed).coerceAtLeast(0)) }
         val expiredContracts = contractedPlayers.filter { it.contractMonths == 0 }
         val retainedPlayers = contractedPlayers.filter { it.contractMonths > 0 }
-        val revisedLoans = loanedPlayers.map { it.copy(monthsRemaining = it.monthsRemaining - monthsElapsed) }
         val expiredLoans = revisedLoans.filter { it.monthsRemaining <= 0 }
         val activeLoans = revisedLoans.filter { it.monthsRemaining > 0 }
-        val expiredLoanNames = expiredLoans.map { it.player.name }.toSet()
-        val retainedRoster = (retainedPlayers + recoveredPlayers.filter { it.name in loanNames && it.name !in expiredLoanNames })
-            .filterNot { it.name in expiredLoanNames }
-        val newFreeAgents = if (expiredContracts.isNotEmpty()) {
-            (availableFreeAgents() + expiredContracts).distinctBy { it.name }
-        } else freeAgents
+        val expiredIncoming = expiredLoans.filterNot { it.isOutgoing }
+        val expiredOutgoing = expiredLoans.filter { it.isOutgoing }
+        val returnedPlayers = expiredOutgoing.map { it.player }.filter { it.contractMonths > 0 }
+        val returnedFreeAgents = expiredOutgoing.map { it.player }.filter { it.contractMonths <= 0 }
+        val newFreeAgents = if (expiredContracts.isNotEmpty() || returnedFreeAgents.isNotEmpty())
+            (availableFreeAgents() + expiredContracts + returnedFreeAgents).distinctBy { it.name } else freeAgents
         val expiredWages = expiredContracts.sumOf { it.monthlyWage }
-        val expiredLoanFees = expiredLoans.sumOf { it.monthlyLoanFee }
-        val messages = buildList {
+        val expiredLoanFees = expiredIncoming.sumOf { it.monthlyLoanFee }
+        val outgoingLoanRevenue = revisedLoans.filter { it.isOutgoing && it.monthsRemaining > 0 }.sumOf { it.monthlyLoanFee } * monthsElapsed
+        val incomingMessages = buildList {
             if (expiredContracts.isNotEmpty()) add("Contratos encerrados: ${expiredContracts.joinToString { it.name }}.")
-            if (expiredLoans.isNotEmpty()) add("Empréstimos encerrados: ${expiredLoans.joinToString { it.player.name }} retornaram aos clubes de origem.")
+            if (expiredIncoming.isNotEmpty()) add("Empréstimos encerrados: ${expiredIncoming.joinToString { it.player.name }} retornaram aos clubes de origem.")
+            if (returnedPlayers.isNotEmpty()) add("Atletas retornaram de empréstimo: ${returnedPlayers.joinToString { it.name }}.")
+            if (returnedFreeAgents.isNotEmpty()) add("Contrato encerrado durante empréstimo: ${returnedFreeAgents.joinToString { it.name }} ficaram livres no mercado.")
         }
         return copy(
             careerDay = nextCareerDay,
-            players = retainedRoster,
+            players = retainedPlayers + returnedPlayers,
             youth = agedYouth,
-            startingLineup = startingLineup.filterNot { it in expiredContracts.map(Player::name) || it in expiredLoanNames },
+            startingLineup = startingLineup.filterNot { it in expiredContracts.map(Player::name) },
             freeAgents = newFreeAgents,
-            freeAgentsInitialized = freeAgentsInitialized || expiredContracts.isNotEmpty(),
+            freeAgentsInitialized = freeAgentsInitialized || expiredContracts.isNotEmpty() || returnedFreeAgents.isNotEmpty(),
             loanedPlayers = activeLoans,
-            monthlyWageBill = (monthlyWageBill - expiredWages - expiredLoanFees).coerceAtLeast(0),
+            cash = cash + outgoingLoanRevenue,
+            totalRevenue = totalRevenue + outgoingLoanRevenue,
+            monthlyWageBill = (monthlyWageBill - expiredWages - expiredLoanFees + returnedPlayers.sumOf { it.monthlyWage }).coerceAtLeast(0),
             managerContractMonths = (managerContractMonths - monthsElapsed).coerceAtLeast(0),
-            managerInbox = (messages + managerInbox).take(30)
+            managerInbox = (incomingMessages + managerInbox).take(30)
         ).normalizeLineup()
     }
-
     fun normalizeLineup(): AlphaGameState {
         val eligible = players.filter {
             it.injuryDays <= 0 && it.suspensionMatches <= 0 &&
@@ -389,6 +394,24 @@ data class AlphaGameState(
             managerInbox = (managerInbox + "Contrato renovado: $playerName por $months meses.").takeLast(30)) to
             "Renovação concluída: $playerName recebe ${money(offeredMonthlyWage)}/mês por $months meses."
     }
+    fun loanPlayerOut(playerName: String, destinationClub: String, months: Int, monthlyFee: Long): Pair<AlphaGameState, String> {
+        val player = players.firstOrNull { it.name == playerName } ?: return this to "Jogador não encontrado no elenco."
+        if (destinationClub.isBlank() || destinationClub == clubName) return this to "Escolha um clube de destino válido."
+        if (months !in 1..24 || monthlyFee <= 0L) return this to "Prazo ou compensação mensal inválidos."
+        if (activeMatch != null) return this to "Finalize a partida antes de concluir um empréstimo."
+        if (players.size <= 11) return this to "O elenco precisa manter pelo menos 11 jogadores."
+        if (loanedPlayers.any { it.player.name == playerName }) return this to "Este atleta já possui um vínculo de empréstimo."
+        val loan = PlayerLoan(player, destinationClub, monthlyFee, months, null, isOutgoing = true)
+        val updated = copy(players = players.filterNot { it.name == playerName },
+            startingLineup = startingLineup - playerName, loanedPlayers = loanedPlayers + loan,
+            monthlyWageBill = (monthlyWageBill - player.monthlyWage).coerceAtLeast(0L),
+            incomingBids = incomingBids.filterNot { it.playerName == playerName },
+            transferHistory = transferHistory + TransferOffer("LOAN-${transferHistory.size + 1}", playerName, destinationClub, monthlyFee * months, "EMPRESTADO"),
+            managerInbox = (listOf("Empréstimo de ${player.name} para $destinationClub por $months meses. Compensação: ${money(monthlyFee)}/mês.") + managerInbox).take(30)
+        ).normalizeLineup()
+        return updated to "${player.name} emprestado ao $destinationClub por $months meses."
+    }
+
     fun retirePlayer(playerName: String): Pair<AlphaGameState, String> {
         val player = players.firstOrNull { it.name == playerName }
             ?: return this to "Jogador não encontrado no elenco."
