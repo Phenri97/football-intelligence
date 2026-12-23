@@ -67,6 +67,42 @@ class ReactiveMatchEngineTest {
         assertTrue(matchEventAlertMessages(events, events.size).isEmpty())
     }
 
+    @Test
+    fun liveIntegrityAdapterCountsDismissalsAndInjuriesForBothTeams() {
+        val squad = team().normalizeLineup()
+        val managedLineup = squad.startingLineup
+        val opponentLineup = (1..11).map { "Rival $it" }
+        val match = ReactiveMatchEngine.start(
+            "Rival", 60.0, true,
+            startingLineup = managedLineup,
+            opponentLineup = opponentLineup
+        ).copy(
+            activeLineup = managedLineup,
+            events = listOf(
+                LiveMatchEvent(10, "RED_HOME", "Expulsão", managedLineup[0]),
+                LiveMatchEvent(20, "RED_HOME", "Expulsão", managedLineup[1]),
+                LiveMatchEvent(30, "RED_HOME", "Expulsão", managedLineup[2]),
+                LiveMatchEvent(40, "RED_HOME", "Expulsão", managedLineup[3]),
+                LiveMatchEvent(50, "RED_HOME", "Expulsão", managedLineup[4]),
+                LiveMatchEvent(60, "RED_AWAY", "Expulsão", opponentLineup[0]),
+                LiveMatchEvent(61, "INJURY_AWAY", "Atendimento", opponentLineup[1])
+            ),
+            opponentDismissedNames = listOf(opponentLineup[0])
+        )
+        val integrity = LiveMatchIntegrityAdapter.evaluate(match, squad)
+        assertEquals(6, integrity.teams.getValue(MatchTeamSide.MANAGED).onField)
+        assertEquals(9, integrity.teams.getValue(MatchTeamSide.OPPONENT).onField)
+        assertEquals(setOf(MatchTeamSide.MANAGED), integrity.teamsBelowMinimum)
+        assertTrue(integrity.requiresAbandonment)
+    }
+
+    @Test
+    fun kickoffCreatesAnElevenPlayerOpponentWhenNoImportedSquadExists() {
+        val match = ReactiveMatchEngine.start("Rival", 60.0, true)
+        assertEquals(11, match.opponentLineup.size)
+        assertTrue(match.opponentLineup.distinct().size == 11)
+    }
+
     @Test fun kickoffDoesNotPrecalculateScore() {
         val match = ReactiveMatchEngine.start("Rival", 65.0, true)
         assertEquals(0, match.minute)
