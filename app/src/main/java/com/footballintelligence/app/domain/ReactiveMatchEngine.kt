@@ -173,49 +173,63 @@ object ReactiveMatchEngine {
     }
 
     fun advance(match: LiveMatchState, team: AlphaGameState): LiveMatchState {
-        if (match.finished || match.minute >= 90) return match.copy(finished = true)
-        val minute = match.minute + 1
-        val random = Random(match.seed + minute * 7919)
+        if (activeMatch.finished || activeMatch.phase in setOf("PENALTIES", "FINISHED")) return match
+        var activeMatch = when (activeMatch.phase) {
+            "HALF_TIME" -> activeMatch.copy(phase = "SECOND_HALF", periodMinute = 0, isStoppage = true)
+            "EXTRA_TIME_BREAK" -> activeMatch.copy(phase = "EXTRA_TIME_FIRST_HALF", periodMinute = 0, isStoppage = true)
+            "EXTRA_TIME_HALF_TIME" -> activeMatch.copy(phase = "EXTRA_TIME_SECOND_HALF", periodMinute = 0, isStoppage = true)
+            else -> match
+        }
+        if (activeMatch.isStoppage && activeMatch.pendingSubstitutions.isNotEmpty()) {
+            activeMatch.pendingSubstitutions.toList().forEach { request ->
+                activeMatch = applySubstitution(activeMatch, request.outgoing, request.incoming, true)
+            }
+            activeMatch = activeMatch.copy(isStoppage = false)
+        }
+        val minute = activeMatch.minute + 1
+        val periodMinute = activeMatch.periodMinute + 1
+        val random = Random(activeMatch.seed + minute * 7919)
         val available = team.players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
-        val sentOffNames = match.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
+        val sentOffNames = activeMatch.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
         // Only use the bench as a fallback when no lineup was configured before kickoff.
         // If every starter is dismissed, do not silently field substitutes without a change.
-        val starters = if (team.startingLineup.isNotEmpty()) {
-            available.filter { it.name in team.startingLineup && it.name !in sentOffNames }
+        val effectiveLineup = activeMatch.activeLineup.ifEmpty { team.startingLineup }
+        val starters = if (effectiveLineup.isNotEmpty()) {
+            available.filter { it.name in effectiveLineup && it.name !in sentOffNames }
         } else {
             available.filterNot { it.name in sentOffNames }.take(11)
         }
         val attackPool = starters.filter { PlayerPositionClassifier.group(it.position) in listOf("ATT", "MID") }.ifEmpty { starters }
         val averageRating = starters.map { it.rating * (0.7 + it.fitness / 330.0) }.average().takeIf { it.isFinite() } ?: 55.0
-        val homeAdvantage = if (match.home) 2.8 else 0.0
+        val homeAdvantage = if (activeMatch.home) 2.8 else 0.0
         val tacticalAttack = tacticalAttackModifier(team.tacticalApproach)
         val tacticalRisk = tacticalRiskModifier(team.tacticalApproach)
         val pressingRisk = (team.pressingIntensity - 50) / 100.0
         val formationPenalty = (100 - formationFitScore(team)) / 10.0
         val attackEdge = averageRating + homeAdvantage + tacticalAttack - formationPenalty -
-            match.opponentStrength + redCardAttackEdge(match)
+            activeMatch.opponentStrength + redCardAttackEdge(match)
         val goalChance = (0.018 + attackEdge / 1800.0 + pressingRisk * 0.012).coerceIn(0.006, 0.075)
         val opponentChance = (0.021 - attackEdge / 2200.0 + pressingRisk * 0.009 +
             formationPenalty / 700.0 + tacticalRisk).coerceIn(0.006, 0.075)
-        val events = match.events.toMutableList()
-        var homeGoals = match.homeGoals
-        var awayGoals = match.awayGoals
-        var homeReds = match.homeRedCards
-        var awayReds = match.awayRedCards
-        var clubShots = match.clubShots
-        var opponentShots = match.opponentShots
-        var clubShotsOnTarget = match.clubShotsOnTarget
-        var opponentShotsOnTarget = match.opponentShotsOnTarget
-        var clubPossessionMinutes = match.clubPossessionMinutes
-        var opponentPossessionMinutes = match.opponentPossessionMinutes
-        var clubCorners = match.clubCorners
-        var opponentCorners = match.opponentCorners
-        var clubFouls = match.clubFouls
-        var opponentFouls = match.opponentFouls
-        val pitchBonus = homePitchBonus(team, match.home)
-        val possessionBias = ((averageRating - match.opponentStrength) / 250.0 +
+        val events = activeMatch.events.toMutableList()
+        var homeGoals = activeMatch.homeGoals
+        var awayGoals = activeMatch.awayGoals
+        var homeReds = activeMatch.homeRedCards
+        var awayReds = activeMatch.awayRedCards
+        var clubShots = activeMatch.clubShots
+        var opponentShots = activeMatch.opponentShots
+        var clubShotsOnTarget = activeMatch.clubShotsOnTarget
+        var opponentShotsOnTarget = activeMatch.opponentShotsOnTarget
+        var clubPossessionMinutes = activeMatch.clubPossessionMinutes
+        var opponentPossessionMinutes = activeMatch.opponentPossessionMinutes
+        var clubCorners = activeMatch.clubCorners
+        var opponentCorners = activeMatch.opponentCorners
+        var clubFouls = activeMatch.clubFouls
+        var opponentFouls = activeMatch.opponentFouls
+        val pitchBonus = homePitchBonus(team, activeMatch.home)
+        val possessionBias = ((averageRating - activeMatch.opponentStrength) / 250.0 +
             tacticalAttack / 200.0 + (team.pressingIntensity - 50) / 600.0 +
-            pitchBonus + if (match.home) 0.025 else -0.025).coerceIn(-0.12, 0.12)
+            pitchBonus + if (activeMatch.home) 0.025 else -0.025).coerceIn(-0.12, 0.12)
         if (random.nextDouble() < 0.5 + possessionBias) clubPossessionMinutes++ else opponentPossessionMinutes++
         val clubShotChance = (0.08 + attackEdge / 1800.0 + pitchBonus * 0.35).coerceIn(0.04, 0.15)
         val opponentShotChance = (0.08 - attackEdge / 2200.0 + tacticalRisk).coerceIn(0.04, 0.15)
@@ -242,7 +256,7 @@ object ReactiveMatchEngine {
                 opponentShots++
                 opponentShotsOnTarget++
                 awayGoals++
-                events += LiveMatchEvent(minute, "GOAL_AWAY", "$minute' GOL! ${match.opponent}.")
+                events += LiveMatchEvent(minute, "GOAL_AWAY", "$minute' GOL! ${activeMatch.opponent}.")
             }
             random.nextDouble() < 0.0018 -> {
                 homeReds++
@@ -251,7 +265,7 @@ object ReactiveMatchEngine {
             }
             random.nextDouble() < 0.0018 -> {
                 awayReds++
-                events += LiveMatchEvent(minute, "RED_AWAY", "$minute' Expulsão para ${match.opponent}.")
+                events += LiveMatchEvent(minute, "RED_AWAY", "$minute' Expulsão para ${activeMatch.opponent}.")
             }
             random.nextDouble() < 0.018 -> {
                 val booked = starters.randomOrNull(random)
@@ -277,11 +291,30 @@ object ReactiveMatchEngine {
         if (random.nextDouble() < 0.105) clubFouls++
         if (random.nextDouble() < 0.11) opponentFouls++
         val activeNames = starters.map { it.name }
-        val updatedMinutes = match.playerMinutes.toMutableMap()
-        activeNames.forEach { name -> updatedMinutes[name] = ((updatedMinutes[name] ?: 0) + 1).coerceAtMost(90) }
-        val participants = (match.participants + activeNames).distinct()
-        return match.copy(
-            minute = minute, homeGoals = homeGoals, awayGoals = awayGoals,
+        val updatedMinutes = activeMatch.playerMinutes.toMutableMap()
+        activeNames.forEach { name -> updatedMinutes[name] = ((updatedMinutes[name] ?: 0) + 1).coerceAtMost(120) }
+        val participants = (activeMatch.participants + activeNames).distinct()
+        val stoppage = random.nextDouble() < 0.12 || events.lastOrNull()?.let {
+            it.minute == minute && it.kind in setOf("INJURY", "RED_HOME", "RED_AWAY")
+        } == true
+        val periodLimit = when (activeMatch.phase) {
+            "FIRST_HALF" -> 47
+            "SECOND_HALF" -> 49
+            "EXTRA_TIME_FIRST_HALF", "EXTRA_TIME_SECOND_HALF" -> 16
+            else -> 45
+        }
+        val nextPhase = when {
+            periodMinute < periodLimit -> activeMatch.phase
+            activeMatch.phase == "FIRST_HALF" -> "HALF_TIME"
+            activeMatch.phase == "SECOND_HALF" && activeMatch.knockout && homeGoals == awayGoals -> "EXTRA_TIME_BREAK"
+            activeMatch.phase == "EXTRA_TIME_FIRST_HALF" -> "EXTRA_TIME_HALF_TIME"
+            activeMatch.phase == "EXTRA_TIME_SECOND_HALF" && homeGoals == awayGoals -> "PENALTIES"
+            else -> "FINISHED"
+        }
+        return activeMatch.copy(
+            minute = minute, periodMinute = periodMinute, phase = nextPhase,
+            isStoppage = stoppage || nextPhase in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME", "PENALTIES", "FINISHED"),
+            homeGoals = homeGoals, awayGoals = awayGoals,
             homeRedCards = homeReds, awayRedCards = awayReds, events = events,
             participants = participants, playerMinutes = updatedMinutes,
             clubShots = clubShots, opponentShots = opponentShots,
@@ -289,7 +322,7 @@ object ReactiveMatchEngine {
             clubPossessionMinutes = clubPossessionMinutes, opponentPossessionMinutes = opponentPossessionMinutes,
             clubCorners = clubCorners, opponentCorners = opponentCorners,
             clubFouls = clubFouls, opponentFouls = opponentFouls,
-            seed = match.seed + 1, finished = minute >= 90)
+            seed = activeMatch.seed + 1, finished = nextPhase == "FINISHED")
     }
 
     /** homeGoals/awayGoals are always the managed club and its opponent, regardless of venue. */
