@@ -26,9 +26,11 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             echo "Test attempt $attempt/3"
-            timeout --signal=TERM --kill-after=30s 9m gradle :app:testDebugUnitTest
-            status=$?
-            if [ "$status" -eq 0 ]; then exit 0; fi
+            if timeout --signal=TERM --kill-after=30s 9m gradle :app:testDebugUnitTest; then
+              exit 0
+            else
+              status=$?
+            fi
             if [ "$status" -ne 124 ]; then exit "$status"; fi
             echo "Gradle tests stalled for 9 minutes; retrying from the test task."
           done
@@ -39,9 +41,11 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             echo "Build attempt $attempt/3"
-            timeout --signal=TERM --kill-after=30s 9m gradle :app:assembleDebug
-            status=$?
-            if [ "$status" -eq 0 ]; then exit 0; fi
+            if timeout --signal=TERM --kill-after=30s 9m gradle :app:assembleDebug; then
+              exit 0
+            else
+              status=$?
+            fi
             if [ "$status" -ne 124 ]; then exit "$status"; fi
             echo "Gradle build stalled for 9 minutes; retrying from the build task."
           done
