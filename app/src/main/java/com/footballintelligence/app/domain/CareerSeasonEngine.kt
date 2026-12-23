@@ -259,6 +259,7 @@ object CareerSeasonEngine {
     }
 
     fun finishSeason(state: AlphaGameState): Pair<AlphaGameState, String> {
+        if (state.activeMatch != null) return state to "Encerre a partida atual antes de finalizar a temporada."
         if (!isSeasonComplete(state)) return state to "Temporada ainda não concluída. Finalize todas as partidas da liga e da copa."
         val standings = table(state, "league")
         val position = standings.indexOfFirst { it.team == state.clubName } + 1
