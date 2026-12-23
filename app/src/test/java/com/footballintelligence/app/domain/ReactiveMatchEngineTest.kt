@@ -470,4 +470,20 @@ class ReactiveMatchEngineTest {
         assertEquals(1, rejected.first.substitutionsUsed)
     }
 
+
+    @Test
+    fun careerCupStoresTheActualPenaltyShootoutWinner() {
+        val state = team()
+        val fixture = state.careerFixtures.first { it.competitionId == "cup" && !it.played }
+        val winner = fixture.home
+        val updated = CareerSeasonEngine.recordClubResult(
+            state, fixture, state.clubName, 1, 1, winner
+        )
+        val recorded = updated.careerFixtures.first {
+            it.competitionId == fixture.competitionId && it.round == fixture.round &&
+                it.home == fixture.home && it.away == fixture.away
+        }
+        assertEquals(winner, recorded.winnerOnPenalties)
+    }
+
 }

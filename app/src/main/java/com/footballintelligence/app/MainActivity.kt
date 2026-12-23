@@ -764,7 +764,7 @@ fun FootballIntelligenceApp() {
                                 Text("FINALIZAÇÕES ${matchStats.clubShots} x ${matchStats.opponentShots} • NO ALVO ${matchStats.clubShotsOnTarget} x ${matchStats.opponentShotsOnTarget}", color = Color.White, fontSize = 11.sp)
                                 Text("POSSE ${clubPossession}% x ${100 - clubPossession}% • ESCANTEIOS ${matchStats.clubCorners} x ${matchStats.opponentCorners} • FALTAS ${matchStats.clubFouls} x ${matchStats.opponentFouls}", color = muted, fontSize = 10.sp)
                             }
-                            Text(liveMatch?.events?.takeLast(5)?.joinToString("\\n") { it.description } ?: "A partida ainda não teve eventos.", color = muted, fontSize = 11.sp)
+                            Text(liveMatch?.events?.takeLast(5)?.joinToString("\n") { it.description } ?: "A partida ainda não teve eventos.", color = muted, fontSize = 11.sp)
                             if (liveMatch != null && !liveMatch!!.finished && !matchRunning && !tacticalPause &&
                                 liveMatch!!.phase !in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME", "PENALTIES")) {
                                 Button(onClick = { matchRunning = true; notice = "Partida recuperada. A simulação foi retomada."; }, modifier = Modifier.fillMaxWidth()) {
