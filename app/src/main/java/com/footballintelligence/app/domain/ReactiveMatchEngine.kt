@@ -18,6 +18,7 @@ fun LiveMatchEvent.notificationHeadline(): String = when (kind) {
     "PENALTY_HOME" -> "PÊNALTI PARA SEU TIME"
     "PENALTY_AWAY" -> "PÊNALTI PARA O ADVERSÁRIO"
     "CHANCE_HOME" -> "CHANCE DE GOL DO SEU TIME"
+    "TACTICAL_SHIFT_AWAY" -> "AJUSTE TÁTICO DO ADVERSÁRIO"
     else -> ""
 }
 /** Formats all unseen high-priority events in order, including multiple events added in one simulation tick. */
@@ -51,7 +52,10 @@ data class LiveMatchState(
     val opponentFouls: Int = 0,
     val playerMinutes: Map<String, Int> = emptyMap(),
     val aggregateClubGoals: Int = 0,
-    val aggregateOpponentGoals: Int = 0
+    val aggregateOpponentGoals: Int = 0,
+    val opponentApproach: String = "Equilibrada",
+    val opponentPressing: Int = 50,
+    val opponentCoachNote: String = ""
 )
 
 /** Incremental offline simulation: kickoff starts at 0-0; each advance resolves one minute. */
@@ -258,12 +262,21 @@ object ReactiveMatchEngine {
         val pressingRisk = (team.pressingIntensity - 50) / 100.0
         val tacticalTeam = team.copy(startingLineup = effectiveLineup)
         val formationPenalty = (100 - formationFitScore(tacticalTeam)) / 10.0
+        // The opponent coach reassesses score, time, relative strength and dismissals every minute.
+        val opponentPlan = OpponentCoachAI.decide(activeMatch, team, averageRating)
         val attackEdge = averageRating + homeAdvantage + tacticalAttack - formationPenalty -
             activeMatch.opponentStrength + redCardAttackEdge(activeMatch)
-        val goalChance = (0.018 + attackEdge / 1800.0 + pressingRisk * 0.012).coerceIn(0.006, 0.075)
+        val goalChance = (0.018 + attackEdge / 1800.0 + pressingRisk * 0.012 -
+            opponentPlan.defensiveModifier / 1600.0).coerceIn(0.006, 0.075)
         val opponentChance = (0.021 - attackEdge / 2200.0 + pressingRisk * 0.009 +
-            formationPenalty / 700.0 + tacticalRisk).coerceIn(0.006, 0.075)
+            formationPenalty / 700.0 + tacticalRisk + opponentPlan.attackModifier / 1900.0 +
+            (opponentPlan.pressing - 50) / 8_000.0).coerceIn(0.006, 0.075)
         val events = activeMatch.events.toMutableList()
+        if (opponentPlan.approach != activeMatch.opponentApproach ||
+            kotlin.math.abs(opponentPlan.pressing - activeMatch.opponentPressing) >= 14) {
+            events += LiveMatchEvent(minute, "TACTICAL_SHIFT_AWAY",
+                "$clockMinute' ${activeMatch.opponent} ajusta para ${opponentPlan.approach.lowercase()} e pressão ${opponentPlan.pressing}/100. ${opponentPlan.reason}")
+        }
         var homeGoals = activeMatch.homeGoals
         var awayGoals = activeMatch.awayGoals
         var homeReds = activeMatch.homeRedCards
@@ -280,11 +293,13 @@ object ReactiveMatchEngine {
         var opponentFouls = activeMatch.opponentFouls
         val pitchBonus = homePitchBonus(team, activeMatch.home)
         val possessionBias = ((averageRating - activeMatch.opponentStrength) / 250.0 +
-            tacticalAttack / 200.0 + (team.pressingIntensity - 50) / 600.0 +
+            tacticalAttack / 200.0 + (team.pressingIntensity - 50) / 600.0 -
+            (opponentPlan.pressing - 50) / 900.0 +
             pitchBonus + if (activeMatch.home) 0.025 else -0.025).coerceIn(-0.12, 0.12)
         if (random.nextDouble() < 0.5 + possessionBias) clubPossessionMinutes++ else opponentPossessionMinutes++
-        val clubShotChance = (0.08 + attackEdge / 1800.0 + pitchBonus * 0.35).coerceIn(0.04, 0.15)
-        val opponentShotChance = (0.08 - attackEdge / 2200.0 + tacticalRisk).coerceIn(0.04, 0.15)
+        val clubShotChance = (0.08 + attackEdge / 1800.0 + pitchBonus * 0.35 - opponentPlan.defensiveModifier / 900.0).coerceIn(0.04, 0.15)
+        val opponentShotChance = (0.08 - attackEdge / 2200.0 + tacticalRisk + opponentPlan.attackModifier / 1100.0 +
+            (opponentPlan.pressing - 50) / 5_000.0).coerceIn(0.04, 0.15)
         val roll = random.nextDouble()
         when {
             roll < goalChance -> {
@@ -410,7 +425,9 @@ object ReactiveMatchEngine {
             clubPossessionMinutes = clubPossessionMinutes, opponentPossessionMinutes = opponentPossessionMinutes,
             clubCorners = clubCorners, opponentCorners = opponentCorners,
             clubFouls = clubFouls, opponentFouls = opponentFouls,
-            seed = activeMatch.seed + 1, finished = nextPhase == "FINISHED")
+            seed = activeMatch.seed + 1, finished = nextPhase == "FINISHED",
+            opponentApproach = opponentPlan.approach, opponentPressing = opponentPlan.pressing,
+            opponentCoachNote = opponentPlan.reason)
     }
 
     /** homeGoals/awayGoals are always the managed club and its opponent, regardless of venue. */

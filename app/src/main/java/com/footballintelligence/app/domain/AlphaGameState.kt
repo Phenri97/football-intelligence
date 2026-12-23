@@ -26,7 +26,7 @@ data class Player(
     val appearances: Int = 0, val goals: Int = 0, val assists: Int = 0,
     val averageMatchRating: Double = 6.5, val careerAppearances: Int = 0,
     val careerGoals: Int = 0, val careerAssists: Int = 0,
-    val sourceLabel: String = if (generated) "ELENCO DO JOGO" else "BASE COMUNITÁRIA",
+    val sourceLabel: String = if (generated) "SIMULADO • MOTOR" else "BASE COMUNITÁRIA",
     val minutesPlayedSeason: Int = 0,
     val careerMinutesPlayed: Int = 0,
     val brazilCupYellowCards: Int = 0,

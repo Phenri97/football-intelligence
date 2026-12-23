@@ -28,8 +28,15 @@ object RivalClubAI {
     fun advanceWeek(clubs: List<RivalClub>, userCash: Long): RivalRoundResult {
         val news = mutableListOf<String>()
         val updated = clubs.map { club ->
-            val wagePressure = club.monthlyWages * 4 > club.cash
+            // A club's own financial/competitive profile drives a repeatable decision.
+            // The seed changes when its state changes, but identical saves resolve identically.
+            val decisionSeed = club.name.hashCode().toLong() * 31L + club.cash / 1_000L +
+                club.strength * 97L + club.morale * 13L + userCash / 10_000L
+            val decisionRandom = Random(decisionSeed.toInt())
+            val wagePressure = club.monthlyWages * 3 > club.cash
             val invest = !wagePressure && club.ambition >= 72 && club.cash > 8_000_000L
+            val develop = !wagePressure && club.style == "Desenvolvimento" &&
+                club.ambition >= 55 && club.cash > 2_000_000L && decisionRandom.nextDouble() < 0.58
             val sell = wagePressure || (club.cash < 2_000_000L && club.ambition < 60)
             when {
                 sell -> {
@@ -48,8 +55,17 @@ object RivalClubAI {
                     news += "${club.name}: investiu em reforço para fortalecer o elenco."
                     next
                 }
+                develop -> {
+                    val developmentCost = 180_000L
+                    val next = club.copy(strength = (club.strength + 1).coerceAtMost(88),
+                        cash = (club.cash - developmentCost).coerceAtLeast(0),
+                        morale = (club.morale + 2).coerceIn(20, 95),
+                        lastDecision = "Promoveu uma promessa da base ao elenco principal")
+                    news += "${club.name}: integrou um jovem da base e ganhou profundidade no elenco."
+                    next
+                }
                 else -> {
-                    val resultMood = Random.nextInt(-2, 3)
+                    val resultMood = decisionRandom.nextInt(-2, 3)
                     club.copy(cash = (club.cash - club.monthlyWages / 4 + 250_000L).coerceAtLeast(0),
                         morale = (club.morale + resultMood).coerceIn(20, 95),
                         lastDecision = if (wagePressure) "Revisando folha salarial" else "Manteve o planejamento")
