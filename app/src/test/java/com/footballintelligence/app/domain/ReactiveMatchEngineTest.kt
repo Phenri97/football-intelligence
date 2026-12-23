@@ -124,6 +124,37 @@ class ReactiveMatchEngineTest {
         assertEquals(0, afterFixture.players.first { it.name == unavailable.name }.suspensionMatches)
     }
 
+    @Test
+    fun everyAdditionalFiveYellowCardsTriggerAnotherSuspension() {
+        val original = team()
+        val player = original.players.first().copy(yellowCardsSeason = 9)
+        val prepared = original.copy(players = listOf(player) + original.players.drop(1))
+        val updated = prepared.recordMatchPlayerStats(
+            listOf(player.name),
+            listOf(LiveMatchEvent(34, "YELLOW_HOME", "Amarelo", player.name)),
+            "yellow-threshold-10"
+        )
+        val revised = updated.players.first { it.name == player.name }
+
+        assertEquals(10, revised.yellowCardsSeason)
+        assertEquals(1, revised.suspensionMatches)
+    }
+
+    @Test
+    fun yellowCardsBelowNextFiveCardThresholdDoNotTriggerSuspension() {
+        val original = team()
+        val player = original.players.first().copy(yellowCardsSeason = 8)
+        val prepared = original.copy(players = listOf(player) + original.players.drop(1))
+        val updated = prepared.recordMatchPlayerStats(
+            listOf(player.name),
+            listOf(LiveMatchEvent(34, "YELLOW_HOME", "Amarelo", player.name)),
+            "yellow-below-threshold"
+        )
+
+        assertEquals(9, updated.players.first { it.name == player.name }.yellowCardsSeason)
+        assertEquals(0, updated.players.first { it.name == player.name }.suspensionMatches)
+    }
+
     @Test fun substituteAlsoReceivesAppearanceAndGoalCredit() {
         val original = team()
         val outgoing = original.players.first()
