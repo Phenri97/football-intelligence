@@ -2111,10 +2111,10 @@ fun FootballIntelligenceApp() {
                             val levels = footballDatabase!!.teams.map { divisionLabelFor(it) }.distinct().sorted()
                             item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box {
-                                    OutlinedButton(onClick = { countryMenu = true }) { Text("PAÍS: $databaseCountry", fontSize = 10.sp) }
+                                    OutlinedButton(onClick = { countryMenu = true }) { Text("PAÍS: ${if (databaseCountry == "TODOS") "TODOS" else countryLabel(databaseCountry)}", fontSize = 10.sp) }
                                     DropdownMenu(expanded = countryMenu, onDismissRequest = { countryMenu = false }) {
                                         DropdownMenuItem(text = { Text("Todos os países") }, onClick = { databaseCountry = "TODOS"; countryMenu = false })
-                                        countries.forEach { country -> DropdownMenuItem(text = { Text(country) }, onClick = { databaseCountry = country; countryMenu = false }) }
+                                        countries.forEach { country -> DropdownMenuItem(text = { Text(countryLabel(country)) }, onClick = { databaseCountry = country; databaseLevel = "TODOS"; countryMenu = false }) }
                                     }
                                 }
                                 Box {
