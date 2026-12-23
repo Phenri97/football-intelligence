@@ -9,6 +9,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.Dispatchers
@@ -141,6 +148,7 @@ fun FootballIntelligenceApp() {
     var confirmNewCareer by remember { mutableStateOf(false) }
     var showRoundDetails by rememberSaveable { mutableStateOf(false) }
     var selectedPlayer by remember { mutableStateOf<Player?>(null) }
+    var selectedTacticalSlot by rememberSaveable { mutableIntStateOf(-1) }
     var retirementCandidate by remember { mutableStateOf<Player?>(null) }
     var dismissedBidKey by rememberSaveable { mutableStateOf("") }
     var loanCandidate by remember { mutableStateOf<Player?>(null) }
@@ -1956,32 +1964,30 @@ fun FootballIntelligenceApp() {
 }
 
 @Composable
-private fun TacticalPitchBoard(state: AlphaGameState, onPlayerClick: (Player) -> Unit = {}) {
-    val starters = state.players.filter { it.name in state.startingLineup }
-    val formation = state.formation.split("-").mapNotNull { it.toIntOrNull() }.take(3)
-    val defenseCount = formation.getOrNull(0) ?: 4
-    val midfieldCount = formation.getOrNull(1) ?: 3
-    val attackCount = formation.getOrNull(2) ?: 3
-    val goalkeeper = starters.firstOrNull { PlayerPositionClassifier.group(it.position) == PlayerPositionClassifier.GOALKEEPER }
-    val unused = starters.filterNot { it.name == goalkeeper?.name }.toMutableList()
-    fun takeLine(count: Int, preferred: String): List<Player?> {
-        val preferredPlayers = unused.filter { PlayerPositionClassifier.group(it.position) == preferred }
-            .sortedByDescending { it.rating }.take(count)
-        preferredPlayers.forEach { unused.remove(it) }
-        val fillers = if (preferredPlayers.size < count) unused.sortedByDescending { it.rating }.take(count - preferredPlayers.size) else emptyList()
-        fillers.forEach { unused.remove(it) }
-        return (preferredPlayers + fillers).map { it as Player? } + List((count - preferredPlayers.size - fillers.size).coerceAtLeast(0)) { null }
-    }
-    val attack = takeLine(attackCount, PlayerPositionClassifier.ATTACKER)
-    val midfield = takeLine(midfieldCount, PlayerPositionClassifier.MIDFIELDER)
-    val defense = takeLine(defenseCount, PlayerPositionClassifier.DEFENDER)
+private fun TacticalPitchBoard(
+    state: AlphaGameState,
+    onPlayerClick: (Player) -> Unit = {},
+    onSlotTap: (Int, Player) -> Unit = { _, _ -> },
+    onSwapSlots: (Int, Int) -> Unit = { _, _ -> }
+) {
+    val shape = LineupOptimizer.shapeFor(state.formation) ?: FormationShape(1, 4, 3, 3)
+    val lineup = state.startingLineup.take(11)
+    val playersByName = state.players.associateBy { it.name }
+    val slots = (0 until 11).map { index -> index to lineup.getOrNull(index)?.let(playersByName::get) }
+    val goalkeeper = slots.first()
+    val defense = slots.subList(1, (1 + shape.defenders).coerceAtMost(11))
+    val midfieldStart = 1 + shape.defenders
+    val midfield = slots.subList(midfieldStart.coerceAtMost(11), (midfieldStart + shape.midfielders).coerceAtMost(11))
+    val attackStart = midfieldStart + shape.midfielders
+    val attack = slots.subList(attackStart.coerceAtMost(11), 11)
+    val slotBounds = remember { mutableStateMapOf<Int, Rect>() }
     Surface(
         color = Color(0xFF15512F),
         shape = MaterialTheme.shapes.medium,
         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF4E9867)),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Box(Modifier.fillMaxWidth().height(390.dp).padding(8.dp)) {
+        Box(Modifier.fillMaxWidth().height(350.dp).padding(7.dp)) {
             Canvas(Modifier.fillMaxSize()) {
                 val stroke = 1.2.dp.toPx()
                 val white = Color(0x668FE0A5)
@@ -1990,65 +1996,95 @@ private fun TacticalPitchBoard(state: AlphaGameState, onPlayerClick: (Player) ->
                 drawCircle(white, radius = size.width * 0.13f, center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
                 drawRect(white, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.22f, 0f), size = androidx.compose.ui.geometry.Size(size.width * 0.56f, size.height * 0.14f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
                 drawRect(white, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height * 0.86f), size = androidx.compose.ui.geometry.Size(size.width * 0.56f, size.height * 0.14f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
-                drawRect(white, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.38f, 0f), size = androidx.compose.ui.geometry.Size(size.width * 0.24f, size.height * 0.045f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
-                drawRect(white, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.38f, size.height * 0.955f), size = androidx.compose.ui.geometry.Size(size.width * 0.24f, size.height * 0.045f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
             }
             Column(
-                Modifier.fillMaxSize().padding(vertical = 3.dp),
+                Modifier.fillMaxSize().padding(vertical = 2.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("ATAQUE", color = Color(0xFFB9E9C5), fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                TacticalFormationLine(attack, "ATA", onPlayerClick)
-                TacticalFormationLine(midfield, "MEI", onPlayerClick)
-                TacticalFormationLine(defense, "DEF", onPlayerClick)
-                TacticalPlayerMarker(goalkeeper, "GOL", onPlayerClick)
-                Text("DEFESA", color = Color(0xFFB9E9C5), fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                Text("ATAQUE", color = Color(0xFFB9E9C5), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                TacticalFormationLine(attack, "ATA", slotBounds, onPlayerClick, onSlotTap, onSwapSlots)
+                TacticalFormationLine(midfield, "MEI", slotBounds, onPlayerClick, onSlotTap, onSwapSlots)
+                TacticalFormationLine(defense, "DEF", slotBounds, onPlayerClick, onSlotTap, onSwapSlots)
+                TacticalFormationLine(listOf(goalkeeper), "GOL", slotBounds, onPlayerClick, onSlotTap, onSwapSlots)
+                Text("DEFESA", color = Color(0xFFB9E9C5), fontSize = 9.sp, fontWeight = FontWeight.Black)
             }
-            Surface(
-                color = Color(0xDD0C321D),
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.align(Alignment.TopEnd)
-            ) {
-                Text("${state.formation}", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+            Surface(color = Color(0xDD0C321D), shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopEnd)) {
+                Text(state.formation, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp))
             }
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("TITULARES ${starters.size}/11", color = if (starters.size == 11) green else gold, fontWeight = FontWeight.Black, fontSize = 10.sp)
-        Text("Toque no jogador para ver detalhes", color = muted, fontSize = 10.sp)
+        Text("TITULARES ${lineup.size}/11", color = if (lineup.size == 11) green else gold, fontWeight = FontWeight.Black, fontSize = 10.sp)
+        Text("Arraste para trocar • toque para selecionar", color = muted, fontSize = 9.sp)
     }
 }
 
 @Composable
-private fun TacticalFormationLine(players: List<Player?>, role: String, onPlayerClick: (Player) -> Unit) {
+private fun TacticalFormationLine(
+    slots: List<Pair<Int, Player?>>,
+    role: String,
+    slotBounds: MutableMap<Int, Rect>,
+    onPlayerClick: (Player) -> Unit,
+    onSlotTap: (Int, Player) -> Unit,
+    onSwapSlots: (Int, Int) -> Unit
+) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        players.forEach { TacticalPlayerMarker(it, role, onPlayerClick) }
+        slots.forEach { (index, player) ->
+            TacticalPlayerMarker(index, player, role, slotBounds, onPlayerClick, onSlotTap, onSwapSlots)
+        }
     }
 }
 
 @Composable
-private fun TacticalPlayerMarker(player: Player?, role: String, onPlayerClick: (Player) -> Unit) {
+private fun TacticalPlayerMarker(
+    slotIndex: Int,
+    player: Player?,
+    role: String,
+    slotBounds: MutableMap<Int, Rect>,
+    onPlayerClick: (Player) -> Unit,
+    onSlotTap: (Int, Player) -> Unit,
+    onSwapSlots: (Int, Int) -> Unit
+) {
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var dropPosition by remember { mutableStateOf<Offset?>(null) }
     Column(
-        modifier = Modifier.widthIn(min = 48.dp, max = 70.dp).heightIn(min = 64.dp).padding(horizontal = 1.dp)
-            .clickable(enabled = player != null) { player?.let(onPlayerClick) },
+        modifier = Modifier.widthIn(min = 46.dp, max = 66.dp).heightIn(min = 59.dp).padding(horizontal = 1.dp)
+            .onGloballyPositioned {
+                coordinates = it
+                slotBounds[slotIndex] = it.boundsInRoot()
+            }
+            .pointerInput(slotIndex, player?.name) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { dropPosition = null },
+                    onDragEnd = {
+                        val target = dropPosition?.let { point -> slotBounds.entries.firstOrNull { it.value.contains(point) }?.key }
+                        if (target != null && target != slotIndex && player != null) onSwapSlots(slotIndex, target)
+                        dropPosition = null
+                    },
+                    onDragCancel = { dropPosition = null },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        dropPosition = coordinates?.localToRoot(change.position)
+                    }
+                )
+            }
+            .clickable(enabled = player != null) { player?.let { onSlotTap(slotIndex, it) } },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Surface(
             color = if (player == null) Color(0xFF275E3C) else Color(0xFFE8F5EA),
             shape = MaterialTheme.shapes.large,
             border = androidx.compose.foundation.BorderStroke(1.dp, if (player == null) Color(0xFF8AB99A) else Color(0xFFB7E5C2)),
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(34.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(if (player == null) "+" else player.position, color = if (player == null) Color.White else Color(0xFF174B32), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text(if (player == null) "+" else player.position, color = if (player == null) Color.White else Color(0xFF174B32), fontSize = 9.sp, fontWeight = FontWeight.Black)
             }
         }
-        Text(player?.name?.substringBefore(" ") ?: "VAGA", color = Color.White, fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text(if (player == null) role else "${player.rating} OVR", color = Color(0xFFB7DCC2), fontSize = 10.sp)
+        Text(player?.name?.substringBefore(" ") ?: "VAGA", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(if (player == null) role else "OVR ${player.rating} • ENE ${player.fitness}", color = Color(0xFFB7DCC2), fontSize = 8.sp, maxLines = 1)
     }
 }
 
