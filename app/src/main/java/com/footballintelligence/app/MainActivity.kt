@@ -107,6 +107,20 @@ private fun canonicalClubKey(value: String): String {
     }
 }
 
+private fun databasePlayersForClub(team: DatabaseTeam, clubStrength: Int): List<Player> =
+    team.players.filter { it.name.isNotBlank() }.mapNotNull { player ->
+        val position = PlayerPositionClassifier.fromBrasfoot(
+            player.position, player.side, player.trait1, player.trait2
+        ) ?: return@mapNotNull null
+        val rating = (clubStrength + (player.potential.coerceIn(0, 10) - 5) * 2 +
+            (if (player.starter) 1 else 0) + (if (player.star) 2 else 0)).coerceIn(40, 90)
+        Player(player.name, position, rating, player.age.coerceIn(16, 48),
+            potential = (rating + player.potential.coerceIn(0, 10) * 2).coerceAtMost(93),
+            marketValue = (rating.toLong() * rating * 2_100L).coerceAtLeast(100_000L),
+            monthlyWage = (rating * 1_550L).coerceAtLeast(10_000L),
+            generated = false, sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO")
+    }
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -165,6 +179,16 @@ fun FootballIntelligenceApp() {
     var footballDatabase by remember { mutableStateOf<FootballDatabaseSnapshot?>(null) }
     var databaseLoading by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) { footballDatabase = withContext(Dispatchers.IO) { FootballDatabaseRepository.loadOrInstallBundled(context) }; databaseLoading = false }
+    LaunchedEffect(footballDatabase) {
+        val database = footballDatabase ?: return@LaunchedEffect
+        if (!state.careerStarted) return@LaunchedEffect
+        val hydratedRivals = state.rivalClubs.map { rival ->
+            if (rival.roster.isNotEmpty()) rival
+            else database.teams.firstOrNull { canonicalClubKey(it.name) == canonicalClubKey(rival.name) }
+                ?.let { team -> rival.copy(roster = databasePlayersForClub(team, rival.strength)) } ?: rival
+        }
+        if (hydratedRivals != state.rivalClubs) state = state.copy(rivalClubs = hydratedRivals)
+    }
     var databaseSection by remember { mutableStateOf("CLUBES") }
     var databaseSearch by remember { mutableStateOf("") }
     var databaseCountry by remember { mutableStateOf("TODOS") }
@@ -213,17 +237,7 @@ fun FootballIntelligenceApp() {
     var competitionMenu by remember { mutableStateOf(false) }
     fun startSelectedCareer() {
         val importedTeam = footballDatabase?.teams?.firstOrNull { canonicalClubKey(it.name) == canonicalClubKey(selectedClub.name) }
-        val importedRoster = importedTeam?.players.orEmpty().filter { it.name.isNotBlank() }.mapNotNull { p ->
-            val position = PlayerPositionClassifier.fromBrasfoot(p.position, p.side, p.trait1, p.trait2)
-                ?: return@mapNotNull null
-            val currentEstimate = (selectedClub.strength + (p.potential.coerceIn(0, 10) - 5) * 2 +
-                (if (p.starter) 1 else 0) + (if (p.star) 2 else 0)).coerceIn(40, 90)
-            Player(p.name, position, currentEstimate, p.age.coerceIn(16, 48),
-                potential = (currentEstimate + p.potential.coerceIn(0, 10) * 2).coerceIn(currentEstimate, 93),
-                marketValue = (currentEstimate.toLong() * currentEstimate * 2_100L).coerceAtLeast(100_000L),
-                monthlyWage = (currentEstimate * 1_550L).coerceAtLeast(10_000L),
-                generated = false, sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO")
-        }
+        val importedRoster = importedTeam?.let { databasePlayersForClub(it, selectedClub.strength) }.orEmpty()
         val importedRivals = footballDatabase?.teams.orEmpty()
             .filterNot { canonicalClubKey(it.name) == canonicalClubKey(selectedClub.name) || it.name.isBlank() }
             .groupBy { it.country }
@@ -237,17 +251,7 @@ fun FootballIntelligenceApp() {
             .map { team ->
                 val strength = (42 + team.reputation * 7 + (26 - team.level).coerceIn(1, 25) / 4)
                     .coerceIn(40, 88)
-                val roster = team.players.filter { it.name.isNotBlank() }.mapNotNull { p ->
-                    val position = PlayerPositionClassifier.fromBrasfoot(p.position, p.side, p.trait1, p.trait2)
-                        ?: return@mapNotNull null
-                    val rating = (strength + (p.potential.coerceIn(0, 10) - 5) * 2 +
-                        (if (p.starter) 1 else 0) + (if (p.star) 2 else 0)).coerceIn(40, 90)
-                    Player(p.name, position, rating, p.age.coerceIn(16, 48),
-                        potential = (rating + p.potential.coerceIn(0, 10) * 2).coerceAtMost(93),
-                        marketValue = (rating.toLong() * rating * 2_100L).coerceAtLeast(100_000L),
-                        monthlyWage = (rating * 1_550L).coerceAtLeast(10_000L),
-                        generated = false, sourceLabel = "BASE COMUNITÁRIA • v26 • OVR ESTIMADO")
-                }
+                val roster = databasePlayersForClub(team, strength)
                 RivalClub(team.name, strength, strength * 250_000L, strength * 18_000L,
                     (45 + team.reputation * 8).coerceIn(35, 95), 65, "Equilibrado", roster = roster)
             }
