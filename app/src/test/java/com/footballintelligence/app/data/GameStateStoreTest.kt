@@ -36,6 +36,11 @@ class GameStateStoreTest {
             substitutionsUsed = 2,
             participants = base.players.take(12).map { it.name },
             opponentLineup = (1..11).map { "Rival $it" },
+            matchRules = CompetitionMatchRules(
+                regulationSubstitutions = 5, regulationSubstitutionWindows = 3,
+                extraTimeAdditionalSubstitutions = 1, extraTimeAdditionalWindows = 1,
+                minimumPlayers = 7, concussionSubstitutionsEnabled = true
+            ),
             opponentDismissedNames = listOf("Rival 1"),
             opponentYellowCards = mapOf("Rival 2" to 1, "Rival 3" to 2),
             abandonmentPending = true,
