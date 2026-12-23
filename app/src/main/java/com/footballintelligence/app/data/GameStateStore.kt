@@ -108,6 +108,7 @@ object GameStateStore {
             put("minute", current.minute); put("homeGoals", current.homeGoals); put("awayGoals", current.awayGoals)
             put("homeRedCards", current.homeRedCards); put("awayRedCards", current.awayRedCards)
             put("seed", current.seed); put("finished", current.finished); put("substitutionsUsed", current.substitutionsUsed); put("participants", JSONArray().apply { current.participants.forEach { put(it) } }); put("clubShots", current.clubShots); put("opponentShots", current.opponentShots); put("clubShotsOnTarget", current.clubShotsOnTarget); put("opponentShotsOnTarget", current.opponentShotsOnTarget); put("clubPossessionMinutes", current.clubPossessionMinutes); put("opponentPossessionMinutes", current.opponentPossessionMinutes); put("clubCorners", current.clubCorners); put("opponentCorners", current.opponentCorners); put("clubFouls", current.clubFouls); put("opponentFouls", current.opponentFouls); put("playerMinutes", JSONObject().apply { current.playerMinutes.forEach { (name, minutes) -> put(name, minutes) } })
+            put("aggregateClubGoals", current.aggregateClubGoals); put("aggregateOpponentGoals", current.aggregateOpponentGoals)
             put("events", JSONArray().apply { current.events.forEach { event ->
                 put(JSONObject().apply {
                     put("minute", event.minute); put("kind", event.kind); put("description", event.description)
@@ -160,7 +161,9 @@ object GameStateStore {
             clubPossessionMinutes = saved.optInt("clubPossessionMinutes", 0), opponentPossessionMinutes = saved.optInt("opponentPossessionMinutes", 0),
             clubCorners = saved.optInt("clubCorners", 0), opponentCorners = saved.optInt("opponentCorners", 0),
             clubFouls = saved.optInt("clubFouls", 0), opponentFouls = saved.optInt("opponentFouls", 0),
-            playerMinutes = readPlayerMinutes(saved.optJSONObject("playerMinutes"))
+            playerMinutes = readPlayerMinutes(saved.optJSONObject("playerMinutes")),
+            aggregateClubGoals = saved.optInt("aggregateClubGoals", 0).coerceAtLeast(0),
+            aggregateOpponentGoals = saved.optInt("aggregateOpponentGoals", 0).coerceAtLeast(0)
         )
     }
 
