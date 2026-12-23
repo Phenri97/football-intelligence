@@ -32,6 +32,7 @@ Pull request: #13 (open; not merged into main)
 - Added a formation-aware automatic lineup optimizer for 4-3-3, 4-2-3-1 and other supported line structures; empty or partially invalid lineups are normalized without losing valid manual choices.
 - Unified the 40% minimum fitness rule across lineup selection, match simulation, substitutions and player-stat settlement.
 - Connected all four club facilities to gameplay: training center affects senior growth, academy level affects youth growth, medical level reduces injury risk, and pitch quality improves home control while reducing injury risk.
+- Added per-player minutes to live match state and save recovery; outgoing starters, substitutes and dismissed players now accumulate distinct playing time, and post-match fitness loss scales with minutes played.
 - Added idempotent player-stat settlement keyed to fixture identity and avoided persisting a finished live match as an intermediate state.
 
 ## Validation
