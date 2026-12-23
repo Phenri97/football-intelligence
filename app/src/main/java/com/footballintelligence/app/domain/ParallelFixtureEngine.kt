@@ -98,6 +98,8 @@ object ParallelFixtureEngine {
         val ledger = active.ledgerState ?: MatchLedgerState.initial(input).copy(
             homeGoals = active.homeGoals,
             awayGoals = active.awayGoals,
+            appliedEventIds = active.typedEvents.map { it.eventId }.toSet(),
+            lastSequence = active.typedEvents.maxOfOrNull { it.sequence } ?: 0L,
             lastMinute = active.minute
         )
         val homeChance = (0.022 + (active.homeStrength - active.awayStrength) / 1900.0).coerceIn(0.006, 0.075)
