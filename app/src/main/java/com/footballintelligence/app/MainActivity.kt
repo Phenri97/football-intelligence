@@ -272,7 +272,7 @@ fun FootballIntelligenceApp() {
                 NavigationBarItem(selected = tab in listOf("Menu","Liga","Calendário","Pós-jogo","Técnico","IA","Rivais","Bastidores","Imprensa","Mensagens","Dados","Base de dados","Rankings","Base","Clube","Finanças","Nova carreira"), onClick = { navigateTo("Menu") }, icon = { Icon(Icons.Default.Apps, contentDescription = "Mais seções") }, label = { Text("Mais", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) })
             }
         }) { padding ->
-            LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding(), contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 4.dp)) {
                         if (navigationHistory.size > 1 && state.activeMatch == null) {
@@ -569,14 +569,96 @@ fun FootballIntelligenceApp() {
                             } else Text("A mesa tática será aberta automaticamente nas interrupções relevantes.", color = muted, fontSize = 11.sp)
                         } }
                         item { CardBlock {
-                            Text("DIA DE JOGO", color = gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("DIA DE JOGO", color = gold, fontWeight = FontWeight.Black, fontSize = 15.sp)
                             Text("TEMPO DE JOGO", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Text("${matchMinute}’", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Black)
+                            Text("${matchMinute}’", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
                             LinearProgressIndicator(progress = { matchMinute / 90f }, modifier = Modifier.fillMaxWidth(), color = green, trackColor = line)
                             Text(if (matchMinute < 45) "PRIMEIRO TEMPO" else if (matchMinute == 45) "INTERVALO" else if (matchMinute < 90) "SEGUNDO TEMPO" else "APITO FINAL", color = green, fontWeight = FontWeight.Bold)
                             Text(state.clubName, color = Color.White, fontWeight = FontWeight.Bold)
                             Text(if (matchMinute == 0) "Bola rolando em instantes..." else if (matchMinute < 15) "As equipes estudam os espaços e ajustam a marcação." else if (matchMinute < 30) "O jogo ganha ritmo; a disputa pelo meio-campo aumenta." else if (matchMinute < 45) "Reta final do primeiro tempo. A comissão prepara ajustes." else if (matchMinute < 60) "Intervalo encerrado. As equipes voltam para o segundo tempo." else if (matchMinute < 75) "Último quarto de jogo. Condição física e banco ganham importância." else if (matchMinute < 90) "Minutos decisivos. A equipe administra o resultado." else "Partida encerrada.", color = muted, fontSize = 12.sp)
                             Text("Placar ao vivo: ${liveMatch?.let { ReactiveMatchEngine.scoreLabel(it, state.clubName) } ?: "0 x 0"}", color = gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            val currentFixture = CareerSeasonEngine.nextClubFixture(state)
+                            if (currentFixture != null) {
+                                val roundFixtures = state.careerFixtures.filter {
+                                    it.competitionId == currentFixture.competitionId && it.matchDay == currentFixture.matchDay
+                                }
+                                val roundScores = roundFixtures.map { fixture ->
+                                    val score = when {
+                                        fixture.played -> (fixture.homeGoals!! to fixture.awayGoals!!)
+                                        fixture.home == state.clubName || fixture.away == state.clubName -> {
+                                            val own = liveMatch?.homeGoals ?: 0
+                                            val rival = liveMatch?.awayGoals ?: 0
+                                            if (fixture.home == state.clubName) own to rival else rival to own
+                                        }
+                                        else -> simulatedRoundScore(fixture, matchMinute)
+                                    }
+                                    Triple(fixture, score.first, score.second)
+                                }
+                                if (roundScores.isNotEmpty()) {
+                                    Text("PLACARES DA RODADA • ${CareerSeasonEngine.rules[currentFixture.competitionId]?.name ?: currentFixture.competitionId}",
+                                        color = green, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    Row(
+                                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                    ) {
+                                        roundScores.forEach { (fixture, homeScore, awayScore) ->
+                                            Surface(
+                                                color = surfaceAlt,
+                                                shape = MaterialTheme.shapes.small,
+                                                border = androidx.compose.foundation.BorderStroke(1.dp, line),
+                                                modifier = Modifier.width(132.dp)
+                                            ) {
+                                                Column(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(fixture.home, color = Color.White, fontSize = 10.sp, maxLines = 1)
+                                                    Text("$homeScore  •  $awayScore", color = gold, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                                                    Text(fixture.away, color = Color.White, fontSize = 10.sp, maxLines = 1)
+                                                    Text(if (fixture.played) "ENCERRADO" else "AO VIVO", color = muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (currentFixture.competitionId == "league") {
+                                        val liveFixtureRows = state.careerFixtures
+                                            .filter { it.competitionId == currentFixture.competitionId && (it.played || it.matchDay == currentFixture.matchDay) }
+                                            .map { fixture ->
+                                                val score = roundScores.firstOrNull { it.first == fixture }
+                                                val homeGoals = if (fixture.played) fixture.homeGoals else score?.second
+                                                val awayGoals = if (fixture.played) fixture.awayGoals else score?.third
+                                                ImportedFixture(
+                                                    competition = fixture.competitionId,
+                                                    round = fixture.round.toString(),
+                                                    date = fixture.matchDay.toString(),
+                                                    home = fixture.home,
+                                                    away = fixture.away,
+                                                    homeGoals = homeGoals,
+                                                    awayGoals = awayGoals
+                                                )
+                                            }
+                                        val liveTable = StandingsCalculator.calculate(liveFixtureRows, currentFixture.competitionId)
+                                        Text("CLASSIFICAÇÃO PROVISÓRIA • ATUALIZADA A CADA LANCE",
+                                            color = green, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                        liveTable.take(6).forEachIndexed { index, row ->
+                                            Row(
+                                                Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                            ) {
+                                                Text("${index + 1}", color = if (row.team == state.clubName) gold else muted,
+                                                    fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(15.dp))
+                                                Text(row.team, color = if (row.team == state.clubName) gold else Color.White,
+                                                    fontSize = 10.sp, fontWeight = if (row.team == state.clubName) FontWeight.Bold else FontWeight.Normal,
+                                                    maxLines = 1, modifier = Modifier.weight(1f))
+                                                Text("${row.played}J", color = muted, fontSize = 9.sp)
+                                                Text("${row.goalDifference}", color = muted, fontSize = 9.sp, modifier = Modifier.width(22.dp))
+                                                Text("${row.points} pts", color = if (row.team == state.clubName) green else Color.White,
+                                                    fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(42.dp))
+                                            }
+                                        }
+                                        Text("A tabela é uma projeção da rodada em andamento; só resultados finalizados são gravados na carreira.",
+                                            color = muted, fontSize = 9.sp, lineHeight = 12.sp)
+                                    }
+                                }
+                            }
                             liveMatch?.let { matchStats ->
                                 Text("ADERÊNCIA À FORMAÇÃO: ${ReactiveMatchEngine.formationFitScore(pendingMatchState ?: state)}%", color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 val possessionTotal = (matchStats.clubPossessionMinutes + matchStats.opponentPossessionMinutes).coerceAtLeast(1)
@@ -1700,7 +1782,7 @@ private fun ClubCrest(name: String, size: Int) {
 @Composable
 private fun CardBlock(content: @Composable ColumnScope.() -> Unit) {
     Surface(color=panel, shape=MaterialTheme.shapes.medium, border = androidx.compose.foundation.BorderStroke(1.dp, line), modifier=Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(10.dp), content=content)
+        Column(Modifier.padding(12.dp), verticalArrangement=Arrangement.spacedBy(8.dp), content=content)
     }
 }
 @Composable
@@ -1746,6 +1828,19 @@ private fun PlayerCard(player: Player, isYouth: Boolean = false, onClick: () -> 
         }
     }
 }
+private fun simulatedRoundScore(fixture: CareerFixture, minute: Int): Pair<Int, Int> {
+    if (fixture.played) return fixture.homeGoals!! to fixture.awayGoals!!
+    val seed = fixture.home.hashCode() * 31 + fixture.away.hashCode() * 17 + fixture.matchDay * 101 + fixture.round * 13
+    var homeGoals = 0
+    var awayGoals = 0
+    for (elapsed in 1..minute.coerceIn(0, 90)) {
+        val random = java.util.Random(seed.toLong() + elapsed * 7919L)
+        if (random.nextDouble() < 0.018) homeGoals++
+        if (random.nextDouble() < 0.018) awayGoals++
+    }
+    return homeGoals to awayGoals
+}
+
 @Composable
 private fun SectionHeading(title: String, subtitle: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1765,10 +1860,10 @@ private fun DashboardMetric(label: String, value: String, modifier: Modifier = M
 @Composable
 private fun QuickAction(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(modifier = modifier, color = panel, shape = MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, line), onClick = onClick) {
-        Column(Modifier.padding(14.dp).heightIn(min = 64.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+        Column(Modifier.padding(10.dp).heightIn(min = 56.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.Start) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text(subtitle, color = muted, fontSize = 12.sp, lineHeight = 16.sp)
+            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+            Text(subtitle, color = muted, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2)
         }
     }
 }
