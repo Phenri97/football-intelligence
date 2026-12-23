@@ -62,11 +62,12 @@ class GameStateStoreTest {
             opponentCoachNote = "Protegendo a vantagem.",
             events = listOf(
                 LiveMatchEvent(12, "GOAL_HOME", "Gol do clube", base.players.first().name),
-                LiveMatchEvent(35, "RED_HOME", "Expulsão", base.players[1].name)
+                LiveMatchEvent(35, "RED_HOME", "Expulsão", base.players[1].name),
+                LiveMatchEvent(47, "SUBSTITUTION", "Substituição no intervalo", base.players[11].name, base.players.last().name, MatchPeriod.HALF_TIME)
             ),
             typedFixtureId = "live:${base.clubName}:Rival FC:9876",
             typedSeed = 9876L,
-            typedEventCursor = 2,
+            typedEventCursor = 3,
             typedEvents = listOf(MatchEvent(
                 "live:${base.clubName}:Rival FC:9876:1", 1, 12, MatchPeriod.FIRST_HALF,
                 MatchEventType.GOAL, MatchSide.AWAY, "managed:${base.players.first().name}"
