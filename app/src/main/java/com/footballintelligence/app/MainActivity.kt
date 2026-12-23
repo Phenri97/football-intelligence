@@ -299,6 +299,43 @@ fun FootballIntelligenceApp() {
         replaceCurrentRoute("Pós-jogo")
         notice = "Apito final. Resultado e classificação atualizados."
     }
+    fun applyTacticalSwap(first: Int, second: Int) {
+        val currentLineup = liveMatch?.takeIf { !it.finished }?.activeLineup?.ifEmpty { state.startingLineup } ?: state.startingLineup
+        if (first !in currentLineup.indices || second !in currentLineup.indices || first == second) return
+        val names = currentLineup.toMutableList()
+        val temp = names[first]; names[first] = names[second]; names[second] = temp
+        val active = liveMatch?.takeIf { !it.finished }
+        if (active != null) {
+            val updated = active.copy(activeLineup = names)
+            liveMatch = updated
+            pendingMatchState = (pendingMatchState ?: state).copy(startingLineup = names, activeMatch = updated)
+            state = state.copy(startingLineup = names, activeMatch = updated)
+        } else state = state.copy(startingLineup = names)
+        selectedTacticalSlot = -1
+        notice = "Posições trocadas. A nova função considera o posicionamento improvisado."
+    }
+    fun applyTacticalReplacement(slot: Int, incomingName: String) {
+        val active = liveMatch?.takeIf { !it.finished }
+        if (active != null) {
+            val lineup = active.activeLineup.ifEmpty { state.startingLineup }
+            val outgoing = lineup.getOrNull(slot) ?: return
+            val result = ReactiveMatchEngine.requestSubstitution(active, state, outgoing, incomingName)
+            liveMatch = result.first
+            pendingMatchState = (pendingMatchState ?: state).copy(startingLineup = result.first.activeLineup, activeMatch = result.first)
+            state = state.copy(startingLineup = result.first.activeLineup, activeMatch = result.first)
+            notice = result.second
+        } else {
+            val names = state.startingLineup.toMutableList()
+            if (slot !in names.indices) return
+            val existing = names.indexOf(incomingName)
+            val previous = names[slot]
+            if (existing >= 0) names[existing] = previous
+            names[slot] = incomingName
+            state = state.copy(startingLineup = names)
+            notice = "$incomingName atribuído à posição selecionada. Improvisação permitida."
+        }
+        selectedTacticalSlot = -1
+    }
     LaunchedEffect(tab) {
         if (tab !in setOf("Escalação", "Tática", "Partida")) selectedTacticalSlot = -1
     }
@@ -935,29 +972,9 @@ fun FootballIntelligenceApp() {
                                 onSlotTap = { index, player ->
                                     if (selectedTacticalSlot < 0) selectedTacticalSlot = index
                                     else if (selectedTacticalSlot == index) { selectedTacticalSlot = -1; selectedPlayer = player }
-                                    else {
-                                        val names = liveLineup.toMutableList()
-                                        if (selectedTacticalSlot in names.indices && index in names.indices) {
-                                            val temp = names[selectedTacticalSlot]; names[selectedTacticalSlot] = names[index]; names[index] = temp
-                                            val updated = liveMatch?.copy(activeLineup = names)
-                                            liveMatch = updated
-                                            pendingMatchState = (pendingMatchState ?: state).copy(startingLineup = names, activeMatch = updated)
-                                            state = state.copy(startingLineup = names, activeMatch = updated)
-                                        }
-                                        selectedTacticalSlot = -1
-                                    }
+                                    else applyTacticalSwap(selectedTacticalSlot, index)
                                 },
-                                onSwapSlots = { from, to ->
-                                    val names = liveLineup.toMutableList()
-                                    if (from in names.indices && to in names.indices) {
-                                        val temp = names[from]; names[from] = names[to]; names[to] = temp
-                                        val updated = liveMatch?.copy(activeLineup = names)
-                                        liveMatch = updated
-                                        pendingMatchState = (pendingMatchState ?: state).copy(startingLineup = names, activeMatch = updated)
-                                        state = state.copy(startingLineup = names, activeMatch = updated)
-                                        selectedTacticalSlot = -1
-                                    }
-                                }
+                                onSwapSlots = { from, to -> applyTacticalSwap(from, to) }
                             )
                             Button(onClick = {
                                 tacticalPause = false
@@ -1034,25 +1051,9 @@ fun FootballIntelligenceApp() {
                                     } else if (selectedTacticalSlot == index) {
                                         selectedTacticalSlot = -1
                                         selectedPlayer = player
-                                    } else {
-                                        val names = state.startingLineup.toMutableList()
-                                        if (selectedTacticalSlot in names.indices && index in names.indices) {
-                                            val temp = names[selectedTacticalSlot]; names[selectedTacticalSlot] = names[index]; names[index] = temp
-                                            state = state.copy(startingLineup = names)
-                                            notice = "Posições trocadas. O atleta pode atuar improvisado na nova função."
-                                        }
-                                        selectedTacticalSlot = -1
-                                    }
+                                    } else applyTacticalSwap(selectedTacticalSlot, index)
                                 },
-                                onSwapSlots = { from, to ->
-                                    val names = state.startingLineup.toMutableList()
-                                    if (from in names.indices && to in names.indices) {
-                                        val temp = names[from]; names[from] = names[to]; names[to] = temp
-                                        state = state.copy(startingLineup = names)
-                                        selectedTacticalSlot = -1
-                                        notice = "Movimentação tática aplicada."
-                                    }
-                                }
+                                onSwapSlots = { from, to -> applyTacticalSwap(from, to) }
                             )
                             Text("FILTRAR ATLETAS", color = green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1091,14 +1092,7 @@ fun FootballIntelligenceApp() {
                                     }
                                     OutlinedButton(enabled = !unavailable && (chosen || state.startingLineup.size < 11 || selectedTacticalSlot in state.startingLineup.indices), onClick = {
                                         if (selectedTacticalSlot in state.startingLineup.indices) {
-                                            val names = state.startingLineup.toMutableList()
-                                            val existing = names.indexOf(player.name)
-                                            val previous = names[selectedTacticalSlot]
-                                            if (existing >= 0) names[existing] = previous
-                                            names[selectedTacticalSlot] = player.name
-                                            state = state.copy(startingLineup = names)
-                                            selectedTacticalSlot = -1
-                                            notice = "${player.name} atribuído à posição selecionada. Improvisação permitida."
+                                            applyTacticalReplacement(selectedTacticalSlot, player.name)
                                         } else {
                                             val next = if (chosen) state.startingLineup - player.name else state.startingLineup + player.name
                                             val result = state.setStartingLineup(next); state = result.first; notice = result.second
@@ -1457,24 +1451,9 @@ fun FootballIntelligenceApp() {
                                 onSlotTap = { index, player ->
                                     if (selectedTacticalSlot < 0) selectedTacticalSlot = index
                                     else if (selectedTacticalSlot == index) { selectedTacticalSlot = -1; selectedPlayer = player }
-                                    else {
-                                        val names = state.startingLineup.toMutableList()
-                                        if (selectedTacticalSlot in names.indices && index in names.indices) {
-                                            val temp = names[selectedTacticalSlot]; names[selectedTacticalSlot] = names[index]; names[index] = temp
-                                            state = state.copy(startingLineup = names)
-                                            notice = "Posições trocadas; improvisação aplicada."
-                                        }
-                                        selectedTacticalSlot = -1
-                                    }
+                                    else applyTacticalSwap(selectedTacticalSlot, index)
                                 },
-                                onSwapSlots = { from, to ->
-                                    val names = state.startingLineup.toMutableList()
-                                    if (from in names.indices && to in names.indices) {
-                                        val temp = names[from]; names[from] = names[to]; names[to] = temp
-                                        state = state.copy(startingLineup = names)
-                                        selectedTacticalSlot = -1
-                                    }
-                                }
+                                onSwapSlots = { from, to -> applyTacticalSwap(from, to) }
                             )
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach { shape ->
