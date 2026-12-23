@@ -172,6 +172,25 @@ class CareerSeasonEngineTest {
     }
 
     @Test
+    fun cupDrawShowsThePenaltyWinnerInThePostMatchReport() {
+        val state = newCareer().copy(activeCompetitionId = "cup")
+        val fixture = state.careerFixtures.first {
+            it.competitionId == "cup" && it.round == 1 &&
+                (it.home == state.clubName || it.away == state.clubName)
+        }
+
+        val updated = CareerSeasonEngine.recordResult(state, fixture, 1, 1)
+        val recorded = updated.careerFixtures.first {
+            it.competitionId == "cup" && it.round == fixture.round &&
+                it.home == fixture.home && it.away == fixture.away
+        }
+
+        assertNotNull(recorded.winnerOnPenalties)
+        assertTrue(updated.lastMatchReport.contains("PÊNALTIS"))
+        assertTrue(updated.lastMatchReport.contains(recorded.winnerOnPenalties!!))
+    }
+
+    @Test
     fun cupResultDoesNotChangeLeagueCareerRecord() {
         val state = newCareer().copy(activeCompetitionId = "cup")
         val fixture = state.careerFixtures.first { it.competitionId == "cup" && it.round == 1 && (it.home == state.clubName || it.away == state.clubName) }

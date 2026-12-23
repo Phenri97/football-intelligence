@@ -185,10 +185,17 @@ object CareerSeasonEngine {
             weeksElapsed = weeksElapsed
         )
         val advancedCalendar = CareerWeekEngine.advance(settled.first, weeksElapsed)
+        val recordedUserFixture = progressed.firstOrNull {
+            it.competitionId == fixture.competitionId && it.round == fixture.round &&
+                it.home == fixture.home && it.away == fixture.away
+        }
+        val penaltyReport = recordedUserFixture?.winnerOnPenalties?.let { winner ->
+            "\\nPÊNALTIS: $winner venceu a disputa e avançou."
+        }.orEmpty()
         return advancedCalendar.copy(
             careerFixtures = progressed,
             seasonWeek = nextWeek,
-            lastMatchReport = advancedCalendar.lastMatchReport + "\\n" + settled.second
+            lastMatchReport = advancedCalendar.lastMatchReport + "\\n" + settled.second + penaltyReport
         )
     }
 
