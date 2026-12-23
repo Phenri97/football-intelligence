@@ -156,3 +156,10 @@ The project is not considered finished until:
 - A career can be closed/reopened without losing its state.
 - Critical tests and the Android build pass.
 - Manual device QA finds no release-blocking navigation, lifecycle or gameplay defects.
+## Match alert correctness and batching — latest beta iteration
+
+- Corrected event labels to follow the managed club, not the venue: `GOAL_HOME`, `RED_HOME`, `PENALTY_HOME`, `YELLOW_HOME` and `CHANCE_HOME` refer to the user's club even when it plays away.
+- Added a domain-level event headline formatter and ordered batch formatter so multiple important events appended in one simulation tick are all surfaced.
+- Added regression tests for club-relative goal/dismissal labels, injury/substitution/card/penalty/chance categories, ignored low-priority events and ordered multi-event batches.
+- The UI now tracks the count of processed events rather than only the last event key; a new match resets the counter, and restored matches begin at the saved event count.
+- CI for the new code is pending; do not treat this iteration as validated until the matching head run completes.
