@@ -193,6 +193,44 @@ class ReactiveMatchEngineTest {
         assertEquals(10, eligible.size)
     }
 
+    @Test
+    fun brazilCupSuspendedPlayerCannotEnterAsSubstitute() {
+        val base = team().copy(activeCompetitionId = BrazilCupCareerEngine.competitionId).normalizeLineup()
+        val outgoing = base.startingLineup.first()
+        val suspended = base.players.first { it.name !in base.startingLineup }
+            .copy(brazilCupSuspensionMatches = 1)
+        val squad = base.copy(players = base.players.map { if (it.name == suspended.name) suspended else it })
+        val match = ReactiveMatchEngine.start("Rival", 60.0, true, startingLineup = base.startingLineup)
+        val rejected = ReactiveMatchEngine.requestSubstitution(match, squad, outgoing, suspended.name)
+
+        assertTrue(rejected.second.contains("não está apto"))
+        assertFalse(suspended.name in rejected.first.activeLineup)
+    }
+
+    @Test
+    fun brazilCupSuspendedPlayerDoesNotAccumulateLiveMatchMinutes() {
+        val base = team().copy(activeCompetitionId = BrazilCupCareerEngine.competitionId).normalizeLineup()
+        val suspendedName = base.startingLineup.first()
+        val squad = base.copy(players = base.players.map {
+            if (it.name == suspendedName) it.copy(brazilCupSuspensionMatches = 1) else it
+        })
+        val match = ReactiveMatchEngine.start("Rival", 60.0, true, startingLineup = base.startingLineup)
+        val advanced = ReactiveMatchEngine.advance(match, squad)
+
+        assertFalse(suspendedName in advanced.playerMinutes)
+    }
+
+    @Test
+    fun brazilCupSuspendedPlayerIsExcludedFromFormationFit() {
+        val base = team().copy(activeCompetitionId = BrazilCupCareerEngine.competitionId).normalizeLineup()
+        val suspendedName = base.startingLineup.first()
+        val squad = base.copy(players = base.players.map {
+            if (it.name == suspendedName) it.copy(brazilCupSuspensionMatches = 1) else it
+        })
+
+        assertTrue(ReactiveMatchEngine.formationFitScore(squad) < ReactiveMatchEngine.formationFitScore(base))
+    }
+
     @Test fun substituteAlsoReceivesAppearanceAndGoalCredit() {
         val original = team()
         val outgoing = original.players.first()
