@@ -61,3 +61,11 @@ Changes are deliberately batched to avoid wasting CI time on each individual fil
 - The manager-career and weekly-system guards have regression tests alongside the transfer and squad-action guards.
 - A substitution-window edge case was corrected: reaching the maximum number of windows no longer permits a fresh stoppage to open an extra window; multiple changes within the already-counted same stoppage remain legal.
 - The live-match event card now shows a short recent-event feed rather than reprinting the previous full match report while play is paused.
+
+
+## Additive match-integrity foundation
+
+- Added typed match-domain primitives in `MatchIntegrity.kt`: match phases, symmetric team sides, player participation states, competition-specific match rules, player-count evaluation, symmetric discipline transitions and shoot-out kicker ordering/equalisation helpers.
+- Added `MatchIntegrityTest.kt` covering seven-player minimum, temporary off-field state, second-yellow dismissal for either team, duplicate participants and shoot-out order/equalisation.
+- These primitives are not yet wired into `LiveMatchState`, the match UI or persistence. The current engine behavior is not considered fixed until the migration and integration tests are complete.
+- Consolidated the ownership boundaries and staged integration gates in `docs/DOMAIN_ARCHITECTURE_AND_INTEGRATION_PLAN.md`.
