@@ -290,13 +290,14 @@ object CareerSeasonEngine {
         val standings = table(state, "league")
         val position = standings.indexOfFirst { it.team == state.clubName } + 1
         val currentDivision = state.careerDivision.ifBlank { divisionOf(state.clubName) }
-        val nextDivision = when (currentDivision) {
+        val globalCareer = currentDivision.startsWith("GLOBAL-")
+        val nextDivision = if (globalCareer) currentDivision else when (currentDivision) {
             "A" -> if (position >= 17) "B" else "A"
             "B" -> when { position in 1..4 -> "A"; position >= 17 -> "C"; else -> "B" }
             "C" -> when { position in 1..4 -> "B"; position >= 21 -> "D"; else -> "C" }
             else -> if (position in 1..4) "C" else "D"
         }
-        val movement = when {
+        val movement = if (globalCareer) "permaneceu na liga nacional simulada" else when {
             nextDivision == currentDivision -> "permaneceu na Série $currentDivision"
             nextDivision < currentDivision -> "conquistou o acesso à Série $nextDivision"
             else -> "foi rebaixado para a Série $nextDivision"
@@ -333,7 +334,11 @@ object CareerSeasonEngine {
             clubStanding?.goalsFor ?: state.goalsFor, clubStanding?.goalsAgainst ?: state.goalsAgainst,
             cupOutcome, movement
         )
-        val newFixtures = createLeague(state.clubName, nextDivision) + createCup(state.clubName, nextDivision)
+        val newFixtures = if (globalCareer) {
+            createImportedLeague(state.clubName, state.careerLeagueTeams)
+        } else {
+            createLeague(state.clubName, nextDivision) + createCup(state.clubName, nextDivision)
+        }
         val revisedPlayers = state.players.map { player ->
             player.copy(appearances = 0, goals = 0, assists = 0, averageMatchRating = 6.5,
                 minutesPlayedSeason = 0, yellowCardsSeason = 0, redCardsSeason = 0, suspensionMatches = 0,
