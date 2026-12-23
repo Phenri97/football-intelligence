@@ -10,6 +10,8 @@ class Brazil2027DataRankingTest {
         val flamengo = Brazil2027Data.ranking("Flamengo")
         val sport = Brazil2027Data.ranking("Sport")
         val vasco = Brazil2027Data.ranking("Vasco")
+        val athletico = Brazil2027Data.ranking("Athletico Paranaense")
+        val america = Brazil2027Data.ranking("América Mineiro")
 
         assertNotNull(flamengo)
         assertEquals(1, flamengo!!.position)
@@ -18,6 +20,10 @@ class Brazil2027DataRankingTest {
         assertEquals(27, sport!!.position)
         assertNotNull(vasco)
         assertEquals(5, vasco!!.position)
+        assertNotNull(athletico)
+        assertEquals(9, athletico!!.position)
+        assertNotNull(america)
+        assertEquals(28, america!!.position)
     }
 
     @Test
