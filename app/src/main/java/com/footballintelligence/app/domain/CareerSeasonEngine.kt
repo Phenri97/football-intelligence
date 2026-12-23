@@ -72,6 +72,32 @@ object CareerSeasonEngine {
         return fixtures.sortedBy { it.matchDay }
     }
 
+    /** Builds a deterministic local league from one imported country/division cohort. */
+    fun createImportedLeague(userClub: String, importedClubNames: List<String>): List<CareerFixture> {
+        val teams = (listOf(userClub) + importedClubNames.filter { it.isNotBlank() && it != userClub })
+            .distinct().take(20).toMutableList()
+        if (teams.size < 2) return emptyList()
+        if (teams.size % 2 != 0) teams.add("BYE")
+        val count = teams.size
+        val fixtures = mutableListOf<CareerFixture>()
+        var rotation = teams.toList()
+        repeat(count - 1) { index ->
+            val round = index + 1
+            for (slot in 0 until count / 2) {
+                val first = rotation[slot]
+                val second = rotation[count - 1 - slot]
+                if (first != "BYE" && second != "BYE") {
+                    val home = if (round % 2 == 0) second else first
+                    val away = if (round % 2 == 0) first else second
+                    fixtures += CareerFixture("league", round, round, home, away)
+                    fixtures += CareerFixture("league", round + count - 1, round + count - 1, away, home)
+                }
+            }
+            rotation = listOf(rotation.first()) + listOf(rotation.last()) + rotation.subList(1, count - 1)
+        }
+        return fixtures.sortedBy { it.matchDay }
+    }
+
     fun createCup(userClub: String, divisionOverride: String? = null): List<CareerFixture> {
         val division = divisionOverride ?: divisionOf(userClub)
         val pool = Brazil2027Data.divisionClubs(division).map { it.name }.filterNot { it == userClub }
