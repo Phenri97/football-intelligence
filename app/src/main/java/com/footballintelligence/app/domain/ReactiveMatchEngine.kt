@@ -479,15 +479,6 @@ object ReactiveMatchEngine {
                 if (random.nextDouble() < 0.40) opponentShotsOnTarget++
             }
         }
-            if (random.nextDouble() < clubShotChance) {
-                clubShots++
-                if (random.nextDouble() < 0.42) clubShotsOnTarget++
-            }
-            if (random.nextDouble() < opponentShotChance) {
-                opponentShots++
-                if (random.nextDouble() < 0.40) opponentShotsOnTarget++
-            }
-        }
         if (random.nextDouble() < 0.035) {
             clubCorners++
             events += LiveMatchEvent(minute, "CORNER_HOME", "$clockMinute' Escanteio para ${team.clubName}.")
