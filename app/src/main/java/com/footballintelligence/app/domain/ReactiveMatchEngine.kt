@@ -374,12 +374,6 @@ object ReactiveMatchEngine {
                 awayPenaltyProbability = 0.0015,
                 homeCornerProbability = 0.035,
                 awayCornerProbability = 0.035,
-                homeFoulProbability = 0.11,
-                awayFoulProbability = 0.105,
-                homePenaltyProbability = 0.0015,
-                awayPenaltyProbability = 0.0015,
-                homeCornerProbability = 0.035,
-                awayCornerProbability = 0.035,
                 homeFoulProbability = 0.105,
                 awayFoulProbability = 0.11
             )
@@ -392,7 +386,13 @@ object ReactiveMatchEngine {
                 homeRedProbability = opponentRedProbability,
                 awayRedProbability = managedRedProbability,
                 homeInjuryProbability = injuryProbability,
-                awayInjuryProbability = injuryProbability
+                awayInjuryProbability = injuryProbability,
+                homePenaltyProbability = 0.0015,
+                awayPenaltyProbability = 0.0015,
+                homeCornerProbability = 0.035,
+                awayCornerProbability = 0.035,
+                homeFoulProbability = 0.11,
+                awayFoulProbability = 0.105
             )
         }
         val eventPeriod = when (activeMatch.phase) {

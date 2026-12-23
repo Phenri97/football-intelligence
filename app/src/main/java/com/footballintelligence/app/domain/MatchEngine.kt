@@ -102,7 +102,13 @@ object MatchEngine {
                 homeRedProbability = redProbability,
                 awayRedProbability = redProbability,
                 homeInjuryProbability = injuryProbability,
-                awayInjuryProbability = injuryProbability
+                awayInjuryProbability = injuryProbability,
+                homePenaltyProbability = 0.0015,
+                awayPenaltyProbability = 0.0015,
+                homeCornerProbability = 0.035,
+                awayCornerProbability = 0.035,
+                homeFoulProbability = (0.08 + context.refereeStrictness.coerceIn(0.0, 1.0) * 0.04),
+                awayFoulProbability = (0.08 + context.refereeStrictness.coerceIn(0.0, 1.0) * 0.04)
             )
         }
         var eventLedger = MatchLedgerState.initial(eventInput)
