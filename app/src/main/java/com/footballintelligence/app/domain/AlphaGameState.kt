@@ -26,7 +26,9 @@ data class Player(
     val appearances: Int = 0, val goals: Int = 0, val assists: Int = 0,
     val averageMatchRating: Double = 6.5, val careerAppearances: Int = 0,
     val careerGoals: Int = 0, val careerAssists: Int = 0,
-    val sourceLabel: String = if (generated) "SIMULADO • MOTOR" else "BASE COMUNITÁRIA"
+    val sourceLabel: String = if (generated) "SIMULADO • MOTOR" else "BASE COMUNITÁRIA",
+    val minutesPlayedSeason: Int = 0,
+    val careerMinutesPlayed: Int = 0
 )
 data class CareerFixture(
     val competitionId: String, val round: Int, val matchDay: Int, val home: String, val away: String,
@@ -186,7 +188,9 @@ data class AlphaGameState(
                     averageMatchRating = ((player.averageMatchRating * player.appearances) + matchRating) / nextAppearances,
                     careerAppearances = player.careerAppearances + 1,
                     careerGoals = player.careerGoals + scored,
-                    careerAssists = player.careerAssists + assisted
+                    careerAssists = player.careerAssists + assisted,
+                    minutesPlayedSeason = player.minutesPlayedSeason + playedMinutes,
+                    careerMinutesPlayed = player.careerMinutesPlayed + playedMinutes
                 )
             }
         }
