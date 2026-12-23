@@ -299,7 +299,10 @@ fun FootballIntelligenceApp() {
         replaceCurrentRoute("Pós-jogo")
         notice = "Apito final. Resultado e classificação atualizados."
     }
-    LaunchedEffect(restoredActiveMatch) {
+    LaunchedEffect(tab) {
+        if (tab !in setOf("Escalação", "Tática", "Partida")) selectedTacticalSlot = -1
+    }
+        LaunchedEffect(restoredActiveMatch) {
         if (restoredActiveMatch != null && state.activeMatch != restoredActiveMatch) {
             state = state.copy(activeMatch = restoredActiveMatch)
         }
@@ -1448,7 +1451,31 @@ fun FootballIntelligenceApp() {
                             Text("PLANO DE JOGO", color = green, fontWeight = FontWeight.Black, fontSize = 18.sp)
                             Text("As escolhas abaixo alteram a simulação: produção ofensiva, proteção defensiva, faltas e desgaste físico.", color = muted)
                             Text("Formação: ${state.formation}", color = Color.White, fontWeight = FontWeight.Bold)
-                            TacticalPitchBoard(state) { selectedPlayer = it }
+                            TacticalPitchBoard(
+                                state = state,
+                                onPlayerClick = { selectedPlayer = it },
+                                onSlotTap = { index, player ->
+                                    if (selectedTacticalSlot < 0) selectedTacticalSlot = index
+                                    else if (selectedTacticalSlot == index) { selectedTacticalSlot = -1; selectedPlayer = player }
+                                    else {
+                                        val names = state.startingLineup.toMutableList()
+                                        if (selectedTacticalSlot in names.indices && index in names.indices) {
+                                            val temp = names[selectedTacticalSlot]; names[selectedTacticalSlot] = names[index]; names[index] = temp
+                                            state = state.copy(startingLineup = names)
+                                            notice = "Posições trocadas; improvisação aplicada."
+                                        }
+                                        selectedTacticalSlot = -1
+                                    }
+                                },
+                                onSwapSlots = { from, to ->
+                                    val names = state.startingLineup.toMutableList()
+                                    if (from in names.indices && to in names.indices) {
+                                        val temp = names[from]; names[from] = names[to]; names[to] = temp
+                                        state = state.copy(startingLineup = names)
+                                        selectedTacticalSlot = -1
+                                    }
+                                }
+                            )
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach { shape ->
                                     if (state.formation == shape) Button(onClick = { state = state.copy(formation = shape) }) { Text(shape) }
