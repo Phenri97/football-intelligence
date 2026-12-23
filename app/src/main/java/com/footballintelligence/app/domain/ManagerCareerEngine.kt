@@ -64,6 +64,7 @@ object ManagerCareerEngine {
     }
 
     fun boardReview(state: AlphaGameState): Pair<AlphaGameState, String> {
+        if (state.activeMatch != null) return state to "A avaliação da diretoria será retomada após a partida."
         val poorRun = state.played >= 5 && state.points.toDouble() / state.played < 0.75
         val dismissed = poorRun && state.boardConfidence < 25
         return if (dismissed) state.copy(managerDismissed = true, managerOffers = emptyList(),
