@@ -170,6 +170,10 @@ fun FootballIntelligenceApp() {
     var selectedIncomingName by remember { mutableStateOf("") }
     var outgoingMenuOpen by remember { mutableStateOf(false) }
     var incomingMenuOpen by remember { mutableStateOf(false) }
+    var selectedOutgoingName by remember { mutableStateOf("") }
+    var selectedIncomingName by remember { mutableStateOf("") }
+    var outgoingMenuOpen by remember { mutableStateOf(false) }
+    var incomingMenuOpen by remember { mutableStateOf(false) }
     var selectedCompetition by remember(state.importedCompetitions) { mutableStateOf(state.importedCompetitions.firstOrNull().orEmpty()) }
     var competitionMenu by remember { mutableStateOf(false) }
     fun startSelectedCareer() {
@@ -534,6 +538,114 @@ fun FootballIntelligenceApp() {
                         }
                     }
                     "Partida" -> {
+                        item {
+                            val activeLineup = liveMatch?.activeLineup?.ifEmpty { pendingMatchState?.startingLineup.orEmpty() }.orEmpty()
+                            val dismissed = liveMatch?.events.orEmpty().filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
+                            val outgoingOptions = activeLineup.mapNotNull { name -> state.players.firstOrNull { it.name == name } }.filter { it.name !in dismissed }
+                            val incomingOptions = state.players.filter {
+                                it.name !in activeLineup && it.injuryDays == 0 && it.suspensionMatches == 0 && it.fitness >= 40
+                            }
+                            val outgoingName = selectedOutgoingName.takeIf { name -> outgoingOptions.any { it.name == name } } ?: outgoingOptions.firstOrNull()?.name.orEmpty()
+                            val incomingName = selectedIncomingName.takeIf { name -> incomingOptions.any { it.name == name } } ?: incomingOptions.firstOrNull()?.name.orEmpty()
+                            CardBlock {
+                                Text("COMANDO TÁTICO • TEMPO REAL", color = gold, fontWeight = FontWeight.Black, fontSize = 14.sp)
+                                Text("Ajuste o plano enquanto o jogo acontece. Pedidos de substituição feitos com a bola rolando entram na próxima paralisação.", color = muted, fontSize = 10.sp)
+                                Text("FORMAÇÃO", color = green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    listOf("4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "5-3-2").forEach { shape ->
+                                        FilterChip(selected = (pendingMatchState ?: state).formation == shape, onClick = {
+                                            state = state.copy(formation = shape, activeMatch = liveMatch)
+                                            pendingMatchState = (pendingMatchState ?: state).copy(formation = shape)
+                                        }, label = { Text(shape, fontSize = 10.sp) })
+                                    }
+                                }
+                                Text("ABORDAGEM", color = green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    listOf("Equilibrada", "Ofensiva", "Defensiva", "Contra-ataque").forEach { approach ->
+                                        FilterChip(selected = (pendingMatchState ?: state).tacticalApproach == approach, onClick = {
+                                            state = state.copy(tacticalApproach = approach, activeMatch = liveMatch)
+                                            pendingMatchState = (pendingMatchState ?: state).copy(tacticalApproach = approach)
+                                        }, label = { Text(approach, fontSize = 10.sp) })
+                                    }
+                                }
+                                Text("PRESSÃO • " + (pendingMatchState ?: state).pressingIntensity + "/100", color = Color.White, fontSize = 11.sp)
+                                Slider(value = (pendingMatchState ?: state).pressingIntensity.toFloat(), onValueChange = { value ->
+                                    val level = value.toInt()
+                                    state = state.copy(pressingIntensity = level, activeMatch = liveMatch)
+                                    pendingMatchState = (pendingMatchState ?: state).copy(pressingIntensity = level)
+                                }, valueRange = 0f..100f)
+                                HorizontalDivider(color = line)
+                                Text("SUBSTITUIÇÕES • " + (liveMatch?.substitutionsUsed ?: 0) + "/5 • JANELAS " + (liveMatch?.substitutionWindowsUsed ?: 0) + "/3",
+                                    color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.weight(1f)) {
+                                        OutlinedButton(onClick = { outgoingMenuOpen = true }, modifier = Modifier.fillMaxWidth(), enabled = outgoingOptions.isNotEmpty()) {
+                                            Text("SAI: " + (outgoingName.ifBlank { "Selecionar" }), maxLines = 1, fontSize = 10.sp)
+                                        }
+                                        DropdownMenu(expanded = outgoingMenuOpen, onDismissRequest = { outgoingMenuOpen = false }) {
+                                            outgoingOptions.forEach { player ->
+                                                DropdownMenuItem(text = { Text(player.name + " • " + player.position) }, onClick = {
+                                                    selectedOutgoingName = player.name
+                                                    outgoingMenuOpen = false
+                                                })
+                                            }
+                                        }
+                                    }
+                                    Box(Modifier.weight(1f)) {
+                                        OutlinedButton(onClick = { incomingMenuOpen = true }, modifier = Modifier.fillMaxWidth(), enabled = incomingOptions.isNotEmpty()) {
+                                            Text("ENTRA: " + (incomingName.ifBlank { "Selecionar" }), maxLines = 1, fontSize = 10.sp)
+                                        }
+                                        DropdownMenu(expanded = incomingMenuOpen, onDismissRequest = { incomingMenuOpen = false }) {
+                                            incomingOptions.forEach { player ->
+                                                DropdownMenuItem(text = { Text(player.name + " • " + player.position + " • " + player.fitness + "%") }, onClick = {
+                                                    selectedIncomingName = player.name
+                                                    incomingMenuOpen = false
+                                                })
+                                            }
+                                        }
+                                    }
+                                }
+                                Button(
+                                    onClick = {
+                                        val current = liveMatch
+                                        if (current != null && outgoingName.isNotBlank() && incomingName.isNotBlank()) {
+                                            val result = ReactiveMatchEngine.requestSubstitution(current, pendingMatchState ?: state, outgoingName, incomingName)
+                                            liveMatch = result.first
+                                            state = state.copy(activeMatch = result.first)
+                                            notice = result.second
+                                        }
+                                    },
+                                    enabled = liveMatch != null && outgoingName.isNotBlank() && incomingName.isNotBlank() &&
+                                        (liveMatch?.substitutionsUsed ?: 0) + (liveMatch?.pendingSubstitutions?.size ?: 0) < 5,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text(if (liveMatch?.isStoppage == true || liveMatch?.phase in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME")) "CONFIRMAR SUBSTITUIÇÃO" else "SOLICITAR SUBSTITUIÇÃO") }
+                                liveMatch?.pendingSubstitutions?.forEach { request ->
+                                    Text("PENDENTE: " + request.outgoing + " → " + request.incoming + " • próxima paralisação", color = gold, fontSize = 10.sp)
+                                }
+                                if (liveMatch?.phase == "PENALTIES") {
+                                    Text("DISPUTA DE PÊNALTIS • " + (liveMatch?.penaltyClubScore ?: 0) + " x " + (liveMatch?.penaltyOpponentScore ?: 0),
+                                        color = gold, fontWeight = FontWeight.Black, fontSize = 14.sp)
+                                    liveMatch?.penaltyHistory?.takeLast(4)?.forEach { Text(it, color = Color.White, fontSize = 11.sp) }
+                                    Button(onClick = {
+                                        val current = liveMatch ?: return@Button
+                                        val next = ReactiveMatchEngine.takePenaltyRound(current, pendingMatchState ?: state)
+                                        liveMatch = next
+                                        state = state.copy(activeMatch = next)
+                                        notice = next.penaltyHistory.lastOrNull() ?: "Cobrança registrada."
+                                        if (next.finished) matchRunning = true
+                                    }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("COBRAR PRÓXIMA SÉRIE DE PÊNALTIS")
+                                    }
+                                }
+                                if (liveMatch?.phase in setOf("HALF_TIME", "EXTRA_TIME_BREAK", "EXTRA_TIME_HALF_TIME")) {
+                                    Button(onClick = {
+                                        tacticalPause = false
+                                        matchRunning = true
+                                        notice = "Jogo retomado: " + ReactiveMatchEngine.displayTime(liveMatch!!)
+                                    }, modifier = Modifier.fillMaxWidth()) { Text("RETOMAR • " + ReactiveMatchEngine.displayTime(liveMatch!!)) }
+                                }
+                            }
+                        }
                         if (tacticalPause) item { CardBlock {
                             Text("AJUSTES TÁTICOS", color = gold, fontWeight = FontWeight.Black, fontSize = 15.sp)
                             Text("Ajustes durante expulsões, atendimentos, intervalo e paradas estratégicas.", color = muted, fontSize = 12.sp)
