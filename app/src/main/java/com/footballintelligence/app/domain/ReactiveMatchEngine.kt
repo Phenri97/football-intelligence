@@ -35,6 +35,11 @@ data class LiveMatchState(
 
 /** Incremental offline simulation: kickoff starts at 0-0; each advance resolves one minute. */
 object ReactiveMatchEngine {
+    private fun Player.isEligibleFor(team: AlphaGameState): Boolean =
+        injuryDays <= 0 && suspensionMatches <= 0 &&
+            (team.activeCompetitionId != BrazilCupCareerEngine.competitionId || brazilCupSuspensionMatches <= 0) &&
+            fitness >= 40
+
     /** Positive values represent an advantage for the managed club; negative values represent a disadvantage. */
     fun redCardAttackEdge(match: LiveMatchState): Double =
         match.awayRedCards * 9.0 - match.homeRedCards * 9.0
@@ -49,9 +54,7 @@ object ReactiveMatchEngine {
         return team.players.filter { player ->
             player.name in activeLineup &&
                 player.name !in dismissedNames &&
-                player.injuryDays <= 0 && player.suspensionMatches <= 0 &&
-                (team.activeCompetitionId != BrazilCupCareerEngine.competitionId || player.brazilCupSuspensionMatches <= 0) &&
-                player.fitness >= 40
+                player.isEligibleFor(team)
         }
     }
 
@@ -82,7 +85,7 @@ object ReactiveMatchEngine {
     fun formationFitScore(team: AlphaGameState): Int {
         val lines = team.formation.split("-").mapNotNull { it.toIntOrNull() }
         if (lines.size < 3 || lines.any { it <= 0 }) return 100
-        val available = team.players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
+        val available = team.players.filter { it.isEligibleFor(team) }
         val starters = available.filter { it.name in team.startingLineup }.ifEmpty { available.take(11) }.take(11)
         val goalkeepers = starters.count { PlayerPositionClassifier.group(it.position) == "GOL" }
         val defenders = starters.count { PlayerPositionClassifier.group(it.position) == "DEF" }
@@ -147,7 +150,7 @@ object ReactiveMatchEngine {
         if (incoming in lineup) return match to "O atleta escolhido já está em campo."
         if (incoming in match.substitutedOutNames) return match to "Um atleta já substituído não pode retornar à partida."
         val player = team.players.firstOrNull { it.name == incoming } ?: return match to "Atleta não encontrado."
-        if (player.injuryDays > 0 || player.suspensionMatches > 0 || player.fitness < 40) return match to "O atleta escolhido não está apto."
+        if (!player.isEligibleFor(team)) return match to "O atleta escolhido não está apto."
         val extraTimePhase = match.phase in setOf("EXTRA_TIME_BREAK", "EXTRA_TIME_FIRST_HALF", "EXTRA_TIME_HALF_TIME", "EXTRA_TIME_SECOND_HALF")
         val extra = if (match.knockout && match.extraTimeAdditionalSubstitution && extraTimePhase) 1 else 0
         val maxSubs = 5 + extra
@@ -213,7 +216,7 @@ object ReactiveMatchEngine {
             "EXTRA_TIME_SECOND_HALF" -> if (periodMinute <= 15) (105 + periodMinute).toString() else "120+" + (periodMinute - 15)
             else -> minute.toString()
         }
-        val available = team.players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
+        val available = team.players.filter { it.isEligibleFor(team) }
         val sentOffNames = activeMatch.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
         // Only use the bench as a fallback when no lineup was configured before kickoff.
         // If every starter is dismissed, do not silently field substitutes without a change.
