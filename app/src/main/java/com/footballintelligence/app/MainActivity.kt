@@ -184,6 +184,9 @@ fun FootballIntelligenceApp() {
     LaunchedEffect(Unit) { footballDatabase = withContext(Dispatchers.IO) { FootballDatabaseRepository.loadOrInstallBundled(context) }; databaseLoading = false }
     LaunchedEffect(footballDatabase) {
         val database = footballDatabase ?: return@LaunchedEffect
+        if (database.identityVersion < 1) {
+            notice = "Atualize a base v26 para carregar as cores oficiais dos clubes e aplicar a identidade visual completa."
+        }
         if (!state.careerStarted) return@LaunchedEffect
         val hydratedRivals = state.rivalClubs.map { rival ->
             if (rival.roster.isNotEmpty()) rival
@@ -1963,6 +1966,9 @@ fun FootballIntelligenceApp() {
                             }
                             if (footballDatabase != null) {
                                 Text("${footballDatabase!!.teams.size} clubes • ${footballDatabase!!.playerCount} jogadores • ${footballDatabase!!.leagues.size} ligas", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                                if (footballDatabase!!.identityVersion < 1) {
+                                    Text("ATUALIZAÇÃO NECESSÁRIA: importe novamente o ZIP v26 para disponibilizar as cores dos clubes nesta versão.", color = MaterialTheme.colorScheme.secondary, fontSize = 10.sp)
+                                }
                                 Text("Base local disponível offline. Fonte: Brasfoot Next comunitário v26, licença CC BY-SA 4.0. Escudos e marcas de terceiros podem ter direitos próprios.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                             } else {
                                 Text("Nenhuma base importada neste aparelho. O arquivo ZIP precisa estar salvo no dispositivo.", color = MaterialTheme.colorScheme.secondary, fontSize = 11.sp)
