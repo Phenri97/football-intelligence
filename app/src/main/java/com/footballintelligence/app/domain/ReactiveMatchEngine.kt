@@ -187,7 +187,7 @@ object ReactiveMatchEngine {
             substitutionWindowsUsed = match.substitutionWindowsUsed + (if (countWindow && match.lastSubstitutionWindowMinute != match.minute) 1 else 0),
             lastSubstitutionWindowMinute = if (countWindow) match.minute else match.lastSubstitutionWindowMinute,
             participants = (match.participants + incoming).distinct(),
-            events = match.events + LiveMatchEvent(match.minute, "SUBSTITUTION", "Substituição: " + outgoing + " saiu; " + incoming + " entrou.", incoming),
+            events = match.events + LiveMatchEvent(match.minute, "SUBSTITUTION", "Substituição: " + outgoing + " saiu; " + incoming + " entrou.", incoming, outgoing),
             pendingSubstitutions = match.pendingSubstitutions.filterNot { it.outgoing == outgoing && it.incoming == incoming }
         )
     }
@@ -484,19 +484,20 @@ object ReactiveMatchEngine {
             seed = activeMatch.seed + 1, finished = nextPhase == "FINISHED",
             opponentApproach = opponentPlan.approach, opponentPressing = opponentPlan.pressing,
             opponentCoachNote = opponentPlan.reason)
-        val integrity = LiveMatchIntegrityAdapter.evaluate(candidate, team, candidate.matchRules)
+        val typedCandidate = LiveMatchTypedEventBridge.apply(activeMatch, candidate, team)
+        val integrity = LiveMatchIntegrityAdapter.evaluate(typedCandidate, team, typedCandidate.matchRules)
         return if (integrity.requiresAbandonment) {
             val side = integrity.teamsBelowMinimum.first()
-            candidate.copy(
+            typedCandidate.copy(
                 phase = "ABANDONED",
                 finished = true,
                 isStoppage = true,
                 abandonmentPending = true,
                 abandonedTeam = if (side == MatchTeamSide.MANAGED) team.clubName else match.opponent,
-                events = candidate.events + LiveMatchEvent(minute, "MATCH_ABANDONED",
+                events = typedCandidate.events + LiveMatchEvent(minute, "MATCH_ABANDONED",
                     "PARTIDA ABANDONADA: ${if (side == MatchTeamSide.MANAGED) team.clubName else match.opponent} ficou com menos de ${integrity.minimumPlayers} jogadores.")
             )
-        } else candidate
+        } else typedCandidate
     }
 
     /** homeGoals/awayGoals are always the managed club and its opponent, regardless of venue. */
