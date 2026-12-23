@@ -21,7 +21,8 @@ object LineupOptimizer {
 
     fun bestStartingEleven(state: AlphaGameState, preferredNames: List<String> = emptyList()): List<String> {
         val eligible = state.players.filter {
-            it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0
+            it.fitness >= 40 && it.injuryDays <= 0 && it.suspensionMatches <= 0 &&
+                (state.activeCompetitionId != BrazilCupCareerEngine.competitionId || it.brazilCupSuspensionMatches <= 0)
         }
         val quality = compareByDescending<Player> {
             it.rating * (0.72 + it.fitness / 360.0) * (0.92 + it.morale / 800.0)
