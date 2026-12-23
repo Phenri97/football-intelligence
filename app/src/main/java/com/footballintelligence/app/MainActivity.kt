@@ -507,8 +507,8 @@ fun FootballIntelligenceApp() {
                         }
                     }
                     "Partida" -> {
-                        item { CardBlock {
-                            Text("BANCO DE RESERVAS", color = gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                        if (tacticalPause) item { CardBlock {
+                            Text("AJUSTES TÁTICOS", color = gold, fontWeight = FontWeight.Black, fontSize = 15.sp)
                             Text("Ajustes durante expulsões, atendimentos, intervalo e paradas estratégicas.", color = muted, fontSize = 12.sp)
                             Text("Esquema: ${state.formation} • Plano: ${state.tacticalApproach} • Pressão: ${state.pressingIntensity}/100", color = Color.White)
                             if (tacticalPause) {
@@ -566,7 +566,7 @@ fun FootballIntelligenceApp() {
                                     }) { Text("SUBSTITUIR ${outgoing.name} POR ${incoming.name}") }
                                 }
                                 Button(onClick = { tacticalPause = false; matchRunning = true; notice = "Jogo retomado após ajuste tático." }, modifier = Modifier.fillMaxWidth()) { Text("CONFIRMAR AJUSTES E RETOMAR") }
-                            } else Text("A mesa tática será aberta automaticamente nas interrupções relevantes.", color = muted, fontSize = 11.sp)
+                            }
                         } }
                         item { CardBlock {
                             Text("DIA DE JOGO", color = gold, fontWeight = FontWeight.Black, fontSize = 15.sp)
@@ -612,7 +612,7 @@ fun FootballIntelligenceApp() {
                                                     Text(fixture.home, color = Color.White, fontSize = 10.sp, maxLines = 1)
                                                     Text("$homeScore  •  $awayScore", color = gold, fontSize = 15.sp, fontWeight = FontWeight.Black)
                                                     Text(fixture.away, color = Color.White, fontSize = 10.sp, maxLines = 1)
-                                                    Text(if (fixture.played) "ENCERRADO" else "AO VIVO", color = muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                                    Text(if (fixture.played) "ENCERRADO" else if (fixture.home == state.clubName || fixture.away == state.clubName) "SEU JOGO" else "PROJEÇÃO", color = muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                                 }
                                             }
                                         }
@@ -672,8 +672,13 @@ fun FootballIntelligenceApp() {
                                     Text("RETOMAR PARTIDA")
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { fastMatch = !fastMatch }, enabled = matchRunning) { Text(if (fastMatch) "RITMO NORMAL" else "ACELERAR") }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(onClick = {
+                                    matchRunning = false
+                                    tacticalPause = true
+                                    pauseReason = "PAUSA TÁTICA • ajuste o plano e confirme para retomar."
+                                }, enabled = matchRunning) { Text("PAUSAR / TÁTICA") }
+                                OutlinedButton(onClick = { fastMatch = !fastMatch }, enabled = matchRunning) { Text(if (fastMatch) "NORMAL" else "ACELERAR") }
                                 OutlinedButton(onClick = { fastMatch = true; matchRunning = true; notice = "Acelerando a partida até o apito final."; }, enabled = matchRunning) { Text("ACELERAR ATÉ O FIM") }
                             }
                         } }
