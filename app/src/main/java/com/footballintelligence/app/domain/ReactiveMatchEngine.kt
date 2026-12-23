@@ -40,9 +40,7 @@ object ReactiveMatchEngine {
         val lines = team.formation.split("-").mapNotNull { it.toIntOrNull() }
         if (lines.size < 3 || lines.any { it <= 0 }) return 100
         val available = team.players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
-        val sentOffNames = match.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
-        val starters = available.filter { it.name in team.startingLineup && it.name !in sentOffNames }
-            .ifEmpty { available.filterNot { it.name in sentOffNames }.take(11) }.take(11)
+        val starters = available.filter { it.name in team.startingLineup }.ifEmpty { available.take(11) }.take(11)
         val goalkeepers = starters.count { it.position == "GOL" }
         val defenders = starters.count { it.position in listOf("ZAG", "LE", "LD") }
         val midfielders = starters.count { it.position in listOf("VOL", "MC", "MEI") }
@@ -64,7 +62,9 @@ object ReactiveMatchEngine {
         val minute = match.minute + 1
         val random = Random(match.seed + minute * 7919)
         val available = team.players.filter { it.injuryDays <= 0 && it.suspensionMatches <= 0 && it.fitness >= 40 }
-        val starters = available.filter { it.name in team.startingLineup }.ifEmpty { available.take(11) }
+        val sentOffNames = match.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
+        val starters = available.filter { it.name in team.startingLineup && it.name !in sentOffNames }
+            .ifEmpty { available.filterNot { it.name in sentOffNames }.take(11) }
         val attackPool = starters.filter { it.position in listOf("PE", "PD", "ATA", "MEI") }.ifEmpty { starters }
         val averageRating = starters.map { it.rating * (0.7 + it.fitness / 330.0) }.average().takeIf { it.isFinite() } ?: 55.0
         val homeAdvantage = if (match.home) 2.8 else 0.0
