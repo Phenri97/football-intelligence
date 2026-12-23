@@ -219,8 +219,8 @@ fun FootballIntelligenceApp() {
         val clubGoals = advanced.homeGoals
         val opponentGoals = advanced.awayGoals
         val matchId = fixture?.let {
-            "\${state.seasonYear}:\${it.competitionId}:\${it.round}:\${it.matchDay}:\${it.home}:\${it.away}"
-        } ?: "friendly:\${state.seasonYear}:\${state.careerDay}:\${advanced.opponent}:\${advanced.seed}"
+            "${state.seasonYear}:${it.competitionId}:${it.round}:${it.matchDay}:${it.home}:${it.away}"
+        } ?: "friendly:${state.seasonYear}:${state.careerDay}:${advanced.opponent}:${advanced.seed}"
         val tacticalState = (pendingMatchState ?: state).copy(
             startingLineup = advanced.activeLineup.ifEmpty { (pendingMatchState ?: state).startingLineup }
         )
@@ -228,14 +228,14 @@ fun FootballIntelligenceApp() {
             advanced.participants.ifEmpty { tacticalState.startingLineup },
             advanced.events, matchId, advanced.playerMinutes
         ).copy(activeMatch = null, lastMatchReport = buildString {
-            append("APITO FINAL • \${state.clubName} $clubGoals x $opponentGoals \${advanced.opponent}\n")
-            if (advanced.penaltyRoundsTaken > 0) append("PÊNALTIS • \${advanced.penaltyClubScore} x \${advanced.penaltyOpponentScore}\n")
-            append("Formação: \${tacticalState.formation} • \${tacticalState.tacticalApproach} • Pressão \${tacticalState.pressingIntensity}/100\n")
+            append("APITO FINAL • ${state.clubName} $clubGoals x $opponentGoals ${advanced.opponent}\n")
+            if (advanced.penaltyRoundsTaken > 0) append("PÊNALTIS • ${advanced.penaltyClubScore} x ${advanced.penaltyOpponentScore}\n")
+            append("Formação: ${tacticalState.formation} • ${tacticalState.tacticalApproach} • Pressão ${tacticalState.pressingIntensity}/100\n")
             append("ESTATÍSTICAS\n")
             val possessionTotal = advanced.clubPossessionMinutes + advanced.opponentPossessionMinutes
             val clubPossession = if (possessionTotal > 0) advanced.clubPossessionMinutes * 100 / possessionTotal else 50
-            append("Finalizações: \${advanced.clubShots} x \${advanced.opponentShots} • No alvo: \${advanced.clubShotsOnTarget} x \${advanced.opponentShotsOnTarget}\n")
-            append("Posse: \${clubPossession}% x \${100 - clubPossession}% • Escanteios: \${advanced.clubCorners} x \${advanced.opponentCorners} • Faltas: \${advanced.clubFouls} x \${advanced.opponentFouls}\n")
+            append("Finalizações: ${advanced.clubShots} x ${advanced.opponentShots} • No alvo: ${advanced.clubShotsOnTarget} x ${advanced.opponentShotsOnTarget}\n")
+            append("Posse: ${clubPossession}% x ${100 - clubPossession}% • Escanteios: ${advanced.clubCorners} x ${advanced.opponentCorners} • Faltas: ${advanced.clubFouls} x ${advanced.opponentFouls}\n")
             append("EVENTOS\n")
             append(advanced.events.joinToString("\n") { it.description }.ifBlank { "Partida sem ocorrências relevantes." })
         })
@@ -647,72 +647,33 @@ fun FootballIntelligenceApp() {
                             }
                         }
                         if (tacticalPause) item { CardBlock {
-                            Text("AJUSTES TÁTICOS", color = gold, fontWeight = FontWeight.Black, fontSize = 15.sp)
-                            Text("Ajustes durante expulsões, atendimentos, intervalo e paradas estratégicas.", color = muted, fontSize = 12.sp)
-                            Text("Esquema: ${state.formation} • Plano: ${state.tacticalApproach} • Pressão: ${state.pressingIntensity}/100", color = Color.White)
-                            if (tacticalPause) {
-                                Text("JOGO PARADO • ${pauseReason}", color = gold, fontWeight = FontWeight.Bold)
-                                Text("FORMAÇÃO", color = green, fontWeight = FontWeight.Bold)
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf("4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "5-3-2").forEach { shape ->
-                                        FilterChip(selected = state.formation == shape, onClick = {
-                                            state = state.copy(formation = shape)
-                                            pendingMatchState = pendingMatchState?.copy(formation = shape)
-                                        }, label = { Text(shape) })
-                                    }
-                                }
-                                TacticalPitchBoard(pendingMatchState ?: state) { selectedPlayer = it }
-                                Text("ABORDAGEM", color = green, fontWeight = FontWeight.Bold)
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf("Equilibrada", "Ofensiva", "Defensiva", "Contra-ataque").forEach { approach ->
-                                        FilterChip(selected = state.tacticalApproach == approach, onClick = {
-                                            state = state.copy(tacticalApproach = approach)
-                                            pendingMatchState = pendingMatchState?.copy(tacticalApproach = approach)
-                                        }, label = { Text(approach, fontSize = 10.sp) })
-                                    }
-                                }
-                                Text("INTENSIDADE DE PRESSÃO: ${state.pressingIntensity}", color = Color.White)
-                                Slider(value = state.pressingIntensity.toFloat(), onValueChange = { v ->
-                                    state = state.copy(pressingIntensity = v.toInt())
-                                    pendingMatchState = pendingMatchState?.copy(pressingIntensity = v.toInt())
-                                }, valueRange = 0f..100f)
-                                val starters = pendingMatchState?.startingLineup.orEmpty()
-                                val outgoing = liveMatch?.let {
-                                    ReactiveMatchEngine.substitutionEligibleStarters(it, pendingMatchState ?: state)
-                                }?.minByOrNull { it.fitness }
-                                val incoming = outgoing?.let { playerOut ->
-                                    state.players.filter {
-                                        it.name !in starters && it.injuryDays == 0 && it.suspensionMatches == 0 && it.fitness >= 40 &&
-                                            positionGroup(it.position) == positionGroup(playerOut.position)
-                                    }.maxByOrNull { it.rating + it.fitness / 10 }
-                                }
-                                if (outgoing != null && incoming != null && substitutionCount < 5) {
-                                    OutlinedButton(onClick = {
-                                        val revised = (starters - outgoing.name + incoming.name).take(11)
-                                        state = state.copy(startingLineup = revised)
-                                        pendingMatchState = pendingMatchState?.copy(startingLineup = revised)
-                                        substitutionCount++
-                                        liveMatch = liveMatch?.copy(
-                                            substitutionsUsed = substitutionCount,
-                                            participants = (liveMatch?.participants.orEmpty() + incoming.name).distinct(),
-                                            events = liveMatch?.events.orEmpty() + LiveMatchEvent(
-                                                matchMinute, "SUBSTITUTION", "Substituição: ${outgoing.name} saiu; ${incoming.name} entrou.",
-                                                incoming.name
-                                            )
-                                        )
-                                        state = state.copy(activeMatch = liveMatch)
-                                        notice = "Substituição: ${outgoing.name} por ${incoming.name}."
-                                    }) { Text("SUBSTITUIR ${outgoing.name} POR ${incoming.name}") }
-                                }
-                                Button(onClick = { tacticalPause = false; matchRunning = true; notice = "Jogo retomado após ajuste tático." }, modifier = Modifier.fillMaxWidth()) { Text("CONFIRMAR AJUSTES E RETOMAR") }
-                            }
+                            Text("JOGO PAUSADO • " + pauseReason, color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("Ajuste a equipe e confirme para retomar. A partida permanece salva neste ponto.", color = muted, fontSize = 11.sp)
+                            TacticalPitchBoard((pendingMatchState ?: state).copy(
+                                startingLineup = liveMatch?.activeLineup?.ifEmpty { (pendingMatchState ?: state).startingLineup } ?: (pendingMatchState ?: state).startingLineup
+                            )) { selectedPlayer = it }
+                            Button(onClick = {
+                                tacticalPause = false
+                                matchRunning = true
+                                notice = "Plano tático confirmado. A partida foi retomada."
+                            }, modifier = Modifier.fillMaxWidth()) { Text("CONFIRMAR E RETOMAR") }
                         } }
                         item { CardBlock {
                             Text("DIA DE JOGO", color = gold, fontWeight = FontWeight.Black, fontSize = 15.sp)
                             Text("TEMPO DE JOGO", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Text("${matchMinute}’", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
-                            LinearProgressIndicator(progress = { matchMinute / 90f }, modifier = Modifier.fillMaxWidth(), color = green, trackColor = line)
-                            Text(if (matchMinute < 45) "PRIMEIRO TEMPO" else if (matchMinute == 45) "INTERVALO" else if (matchMinute < 90) "SEGUNDO TEMPO" else "APITO FINAL", color = green, fontWeight = FontWeight.Bold)
+                            Text(liveMatch?.let { ReactiveMatchEngine.displayTime(it) } ?: "0’", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                            LinearProgressIndicator(progress = { (matchMinute / 128f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = green, trackColor = line)
+                            Text(when (liveMatch?.phase) {
+                                "FIRST_HALF" -> "PRIMEIRO TEMPO"
+                                "HALF_TIME" -> "INTERVALO"
+                                "SECOND_HALF" -> "SEGUNDO TEMPO"
+                                "EXTRA_TIME_BREAK" -> "FIM DO TEMPO NORMAL"
+                                "EXTRA_TIME_FIRST_HALF" -> "PRORROGAÇÃO • 1º TEMPO"
+                                "EXTRA_TIME_HALF_TIME" -> "INTERVALO DA PRORROGAÇÃO"
+                                "EXTRA_TIME_SECOND_HALF" -> "PRORROGAÇÃO • 2º TEMPO"
+                                "PENALTIES" -> "DISPUTA DE PÊNALTIS"
+                                else -> "APITO FINAL"
+                            }, color = green, fontWeight = FontWeight.Bold)
                             Text(state.clubName, color = Color.White, fontWeight = FontWeight.Bold)
                             Text(if (matchMinute == 0) "Bola rolando em instantes..." else if (matchMinute < 15) "As equipes estudam os espaços e ajustam a marcação." else if (matchMinute < 30) "O jogo ganha ritmo; a disputa pelo meio-campo aumenta." else if (matchMinute < 45) "Reta final do primeiro tempo. A comissão prepara ajustes." else if (matchMinute < 60) "Intervalo encerrado. As equipes voltam para o segundo tempo." else if (matchMinute < 75) "Último quarto de jogo. Condição física e banco ganham importância." else if (matchMinute < 90) "Minutos decisivos. A equipe administra o resultado." else "Partida encerrada.", color = muted, fontSize = 12.sp)
                             Text("Placar ao vivo: ${liveMatch?.let { ReactiveMatchEngine.scoreLabel(it, state.clubName) } ?: "0 x 0"}", color = gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
