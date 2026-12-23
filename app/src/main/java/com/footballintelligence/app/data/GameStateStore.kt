@@ -274,11 +274,13 @@ object GameStateStore {
     private fun writeRivals(list:List<RivalClub>)=JSONArray().apply { list.forEach { r -> put(JSONObject().apply {
         put("name",r.name); put("strength",r.strength); put("cash",r.cash); put("wages",r.monthlyWages)
         put("ambition",r.ambition); put("morale",r.morale); put("style",r.style); put("decision",r.lastDecision)
+        put("roster", writePlayers(r.roster))
     }) } }
     private fun readRivals(a:JSONArray?):List<RivalClub> = if(a==null) RivalClubAI.initialClubs() else buildList {
         for(i in 0 until a.length()) { val r=a.optJSONObject(i)?:continue
             add(RivalClub(r.optString("name"),r.optInt("strength",60),r.optLong("cash"),r.optLong("wages"),
-                r.optInt("ambition",50),r.optInt("morale",60),r.optString("style","Equilibrado"),r.optString("decision","Aguardando próxima rodada")))
+                r.optInt("ambition",50),r.optInt("morale",60),r.optString("style","Equilibrado"),
+                r.optString("decision","Aguardando próxima rodada"), readPlayers(r.optJSONArray("roster"))))
         }
     }
 
