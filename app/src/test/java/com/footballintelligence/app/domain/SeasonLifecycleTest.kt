@@ -83,6 +83,34 @@ class SeasonLifecycleTest {
     }
 
     @Test
+    fun serieARelegationBoundaryStartsAtSeventeenthPlace() {
+        val teams = (1..16).map { "A%02d".format(it) } + listOf("T17", "Z18", "Z19", "Z20")
+        val fixtures = buildList {
+            for (homeIndex in teams.indices) {
+                for (awayIndex in homeIndex + 1 until teams.size) {
+                    add(CareerFixture(
+                        "league", 1, 1, teams[homeIndex], teams[awayIndex], 0, 0
+                    ))
+                }
+            }
+        }
+        fun completedCareer(club: String) = AlphaGameState.initial().copy(
+            clubName = club,
+            careerStarted = true,
+            careerDivision = "A",
+            careerFixtures = fixtures
+        )
+
+        val sixteenth = CareerSeasonEngine.finishSeason(completedCareer("A16")).first
+        val seventeenth = CareerSeasonEngine.finishSeason(completedCareer("T17")).first
+
+        assertEquals("A", sixteenth.careerDivision)
+        assertEquals(16, sixteenth.seasonHistory.single().position)
+        assertEquals("B", seventeenth.careerDivision)
+        assertEquals(17, seventeenth.seasonHistory.single().position)
+    }
+
+    @Test
     fun cupIsCompleteForCareerWhenManagedClubIsEliminated() {
         val club = "Eliminated FC"
         val league = completedLeague(club, "D", true)
