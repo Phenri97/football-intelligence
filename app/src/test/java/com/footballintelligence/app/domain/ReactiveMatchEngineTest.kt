@@ -156,6 +156,20 @@ class ReactiveMatchEngineTest {
     }
 
     @Test
+    fun dismissedStartingElevenIsNotAutomaticallyReplacedByTheBench() {
+        val squad = team().normalizeLineup()
+        val dismissals = squad.startingLineup.mapIndexed { index, name ->
+            LiveMatchEvent(index, "RED_HOME", "Expulsão", name)
+        }
+        val match = ReactiveMatchEngine.start("Rival", 60.0, true).copy(events = dismissals)
+
+        val advanced = ReactiveMatchEngine.advance(match, squad)
+
+        assertTrue(advanced.playerMinutes.isEmpty())
+        assertFalse(advanced.events.any { it.kind == "GOAL_HOME" })
+    }
+
+    @Test
     fun dismissedPlayerCannotBeSelectedAsSubstitutionOutgoing() {
         val squad = team().normalizeLineup()
         val dismissed = squad.startingLineup.first()
