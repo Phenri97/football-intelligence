@@ -82,10 +82,15 @@ object ReactiveMatchEngine {
             .filter { it.kind == "RED_HOME" }
             .mapNotNull { it.playerName }
             .toSet()
+        val injuredNames = match.events.asSequence()
+            .filter { it.kind == "INJURY" }
+            .mapNotNull { it.playerName }
+            .toSet()
         val activeLineup = match.activeLineup.ifEmpty { team.startingLineup }
         return team.players.filter { player ->
             player.name in activeLineup &&
                 player.name !in dismissedNames &&
+                player.name !in injuredNames &&
                 player.isEligibleFor(team)
         }
     }
@@ -258,13 +263,14 @@ object ReactiveMatchEngine {
         }
         val available = team.players.filter { it.isEligibleFor(team) }
         val sentOffNames = activeMatch.events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
+        val injuredNames = activeMatch.events.filter { it.kind == "INJURY" }.mapNotNull { it.playerName }.toSet()
         // Only use the bench as a fallback when no lineup was configured before kickoff.
         // If every starter is dismissed, do not silently field substitutes without a change.
         val effectiveLineup = activeMatch.activeLineup.ifEmpty { team.startingLineup }
         val starters = if (effectiveLineup.isNotEmpty()) {
-            available.filter { it.name in effectiveLineup && it.name !in sentOffNames }
+            available.filter { it.name in effectiveLineup && it.name !in sentOffNames && it.name !in injuredNames }
         } else {
-            available.filterNot { it.name in sentOffNames }.take(11)
+            available.filterNot { it.name in sentOffNames || it.name in injuredNames }.take(11)
         }
         val attackPool = starters.filter { PlayerPositionClassifier.group(it.position) in listOf("ATT", "MID") }.ifEmpty { starters }
         val averageRating = starters.map { it.rating * (0.7 + it.fitness / 330.0) }.average().takeIf { it.isFinite() } ?: 55.0
@@ -430,9 +436,8 @@ object ReactiveMatchEngine {
         activeNames.forEach { name -> updatedMinutes[name] = ((updatedMinutes[name] ?: 0) + 1).coerceAtMost(120) }
         val participants = (activeMatch.participants + activeNames).distinct()
         val finalSentOffNames = events.filter { it.kind == "RED_HOME" }.mapNotNull { it.playerName }.toSet()
-        val finalInjuredNames = events.filter { it.kind == "INJURY" }.mapNotNull { it.playerName }.toSet()
         val finalLineup = activeMatch.activeLineup.ifEmpty { team.startingLineup }
-            .filterNot { it in finalSentOffNames || it in finalInjuredNames }
+            .filterNot { it in finalSentOffNames }
         val stoppage = random.nextDouble() < 0.12 || events.any {
             it.minute == minute && it.kind in setOf("INJURY", "INJURY_AWAY", "RED_HOME", "RED_AWAY", "YELLOW_HOME", "YELLOW_AWAY", "FOUL_HOME", "FOUL_AWAY", "CORNER_HOME", "CORNER_AWAY", "PENALTY_HOME", "PENALTY_AWAY")
         }
