@@ -1,54 +1,47 @@
-# Football Intelligence — Android Alpha 1.0
+# Match engine: rules and interaction
 
-Jogo de gestão futebolística para Android, desenvolvido em Kotlin e Jetpack Compose.
+## Match clock and periods
+- First half: 45 minutes plus 2 simulated minutes of stoppage time.
+- Second half: 45 minutes plus 4 simulated minutes of stoppage time.
+- Knockout cup matches tied after regulation continue with two 15-minute extra-time periods, each with one simulated added minute.
+- A short tactical interval is available between extra-time periods.
+- If still tied after extra time, the match enters a penalty shoot-out.
 
-## Projeto
-- Aplicativo Android nativo.
-- Motor de partidas e cálculo de classificação.
-- Persistência local de carreira.
-- Importação de dados comunitários OpenFootball.
-- Workflow de GitHub Actions para gerar APK de debug.
+The match clock is stored as a phase plus a phase-local minute. This keeps the broadcast clock readable (45+1, 90+3, 105+1, 120+1) while preserving a monotonic simulation counter for event ordering and deterministic seeds.
 
-## Dados
-Calendários e resultados importados de fontes comunitárias abertas, conforme DATA_SOURCES.md. Jogadores demonstrativos são simulados e não devem ser confundidos com elencos reais.
+## Tactical controls
+- Formation, approach and pressing can be adjusted while play continues. The match engine reads the latest tactical state on each simulated minute.
+- The tactical board remains available during tactical pauses and period breaks.
+- Changes are saved with the career and the active match.
 
-## Compilação
-Abra o projeto no Android Studio com JDK 17 e Android SDK configurado. O workflow em `.github/workflows/android-build.yml` executa a compilação no GitHub Actions.
+## Substitutions
+- Five substitutions in regulation time, with up to three substitution windows.
+- Multiple changes at the same stoppage consume one window.
+- Half-time and extra-time intervals do not consume a window.
+- A knockout match allows one additional substitution and one additional window in extra time.
+- A request made during open play is queued and executed at the next simulated stoppage.
+- A substituted player cannot return; dismissed players cannot be selected as outgoing.
+- Only fit, registered squad players who have not already appeared can enter.
 
-## Estado
-Versão alpha em desenvolvimento; sem backend ou serviços pagos obrigatórios.
+## Match situations
+The event log can report goals, in-play penalties, corners, fouls, yellow cards, second-yellow dismissals, straight red cards, injuries, substitutions and penalty-shootout kicks.
 
-## Sistemas conectados em desenvolvimento
-- Partidas incrementais com placar e eventos persistidos para retomada.
-- Classificação e estatísticas de carreira atualizadas a partir dos resultados.
-- Economia de dia de jogo, bilheteria, custos operacionais e folha semanal.
-- Mercado de transferências, agentes livres, empréstimos, contratos e efeitos na folha.
-- Calendário que avança contratos, empréstimos, rivais, imprensa, bastidores e mercado de treinadores.
-- Encerramento de temporada com acesso/rebaixamento, histórico da carreira e geração do calendário seguinte.
-- Plano semanal de treinamento com foco, intensidade, evolução de jogadores e impacto na condição física.
-- Estatísticas ao vivo e relatório pós-jogo com finalizações, posse, escanteios e faltas.
-- Minutos individuais persistidos durante a partida; desgaste físico proporcional ao tempo jogado, inclusive para reservas e substituídos.
-- Aderência entre formação e posições dos titulares influencia o motor de partida e é exibida antes e durante o jogo.
-- Escalação automática respeita a formação escolhida e só seleciona atletas aptos (condição mínima de 40%).
-- Categorias de base com observação paga, evolução semanal, promoção profissional e liberação de vagas.
-- Os quatro investimentos estruturais afetam treinamento, academia, risco de lesão e desempenho em casa.
-- Backup do último estado salvo para recuperação de carreiras.
+## Shoot-out
+- One kick per team is resolved per interaction.
+- The first five rounds can end early when the score is mathematically unreachable.
+- If tied after five, the shoot-out continues in paired sudden-death rounds.
+- The shooter's order cycles through eligible players by rating order; sent-off players are excluded.
+- The actual winner is persisted on the cup fixture and used to progress the bracket.
 
-Consulte [o estado do desenvolvimento e os critérios de release](docs/DEVELOPMENT_STATUS.md) e [a sequência de prompts de evolução do produto](docs/PRODUCT_EVOLUTION_PROMPT_STACK.md).
+## Simulation boundaries
+The match engine is a deterministic offline game simulation, not a referee simulator. Added time is a fixed game rule rather than an estimate derived from real stoppage events; penalty and set-piece incidents are probability-based. Other fixtures on the same competition matchday now advance in lockstep with the managed match, update the live score strip and provisional league table, and persist their results when they finish. Any remaining parallel fixtures are completed before the managed match is committed, so the career table and cup bracket use actual simulated results rather than display-only score projections.
 
-## Game design pillars
-Football Intelligence is designed around meaningful choices, readable uncertainty, visible progression, emergent career stories, strong feedback, low-friction mobile play, fairness, and replayability. New mechanics must create a meaningful decision or improve player understanding, work offline, persist correctly when needed, and never misrepresent generated data as official.
 
-### Product loop
-Plan a week → make management decisions → play/simulate → understand the result → respond to consequences → unlock new opportunities.
+## Architecture and rules ownership
 
-### Roadmap for engagement and game feel
-- **1.1:** Match presentation, event-based commentary, tactical explanations, key moments and clearer match statistics.
-- **1.2:** Player relationships, supporter reactions, board objectives, press responses and a prioritized career inbox.
-- **1.3:** Individual contracts, wages, renewals, free agents, loans, counteroffers and competing bids.
-- **1.4:** Career calendar, rivalries, weather/referee context, travel and fixture congestion.
-- **1.5:** Club legacy, records, academy pathways, challenge starts and career history.
+This repository's normative product and domain contracts are:
+- `docs/MATCH_CONTEXTS_AND_LAWS_SPEC.md`
+- `docs/DOMAIN_ARCHITECTURE_AND_INTEGRATION_PLAN.md`
+- `docs/CONFLICT_REVIEW_AND_RESOLUTION.md`
 
-Design validation should use structured playtests: can players identify their next goal, explain match outcomes, find more than one viable strategy, recall a memorable career event, and navigate the game comfortably on a phone? Do not optimize session length or daily use in isolation.
-
-Research foundations: Ryan, Rigby & Przybylski (2006), DOI 10.1007/s11031-006-9051-8; Przybylski, Rigby & Ryan (2010), DOI 10.1037/a0019440; Hunicke, LeBlanc & Zubek (2004), *MDA: A Formal Approach to Game Design and Game Research*.
+This README and the implementation snapshot documents describe current behavior; they do not override those contracts. Current implementation gaps remain explicitly tracked rather than being described as completed.
