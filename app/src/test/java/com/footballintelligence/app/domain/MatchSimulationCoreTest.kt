@@ -66,6 +66,42 @@ class MatchSimulationCoreTest {
     }
 
     @Test
+    fun convertedPenaltyUpdatesTheCorrectScore() {
+        val event = MatchEvent(
+            "penalty-goal", 1, 54, MatchPeriod.SECOND_HALF,
+            MatchEventType.PENALTY_SCORED, MatchSide.AWAY, "away-4"
+        )
+        val result = MatchEventReducer.reduce(MatchLedgerState.initial(input), event, input)
+            as MatchEventReduction.Applied
+
+        assertEquals(1, result.state.awayGoals)
+        assertEquals(0, result.state.homeGoals)
+    }
+
+    @Test
+    fun injuredParticipantCanBeReplacedButCannotActAgain() {
+        val injury = MatchEvent(
+            "injury", 1, 40, MatchPeriod.FIRST_HALF,
+            MatchEventType.INJURY, MatchSide.HOME, "home-9"
+        )
+        val injured = MatchEventReducer.reduce(MatchLedgerState.initial(input), injury, input)
+            as MatchEventReduction.Applied
+        val substitution = MatchEvent(
+            "sub", 2, 41, MatchPeriod.FIRST_HALF, MatchEventType.SUBSTITUTION,
+            MatchSide.HOME, participantId = "home-18", relatedParticipantId = "home-9"
+        )
+        val replaced = MatchEventReducer.reduce(injured.state, substitution, input)
+            as MatchEventReduction.Applied
+        val laterAction = MatchEvent(
+            "late-shot", 3, 45, MatchPeriod.FIRST_HALF, MatchEventType.SHOT,
+            MatchSide.HOME, "home-9"
+        )
+
+        assertTrue("home-18" in replaced.state.activeParticipantIds)
+        assertTrue(MatchEventReducer.reduce(replaced.state, laterAction, input) is MatchEventReduction.Rejected)
+    }
+
+    @Test
     fun substitutionRemovesOutgoingParticipantFromFutureActions() {
         val substitution = MatchEvent(
             "e1", 1, 60, MatchPeriod.SECOND_HALF, MatchEventType.SUBSTITUTION,
