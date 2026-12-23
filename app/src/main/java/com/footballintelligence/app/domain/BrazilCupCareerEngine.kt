@@ -36,7 +36,11 @@ object BrazilCupCareerEngine {
                 }
             } else break
         }
-        return state.copy(careerFixtures = fixtures)
+        val resetYellowCards = phase in setOf(4, 7) && phaseComplete(fixtures, phase)
+        val updatedPlayers = if (resetYellowCards) state.players.map { player ->
+            player.copy(brazilCupYellowCards = 0)
+        } else state.players
+        return state.copy(careerFixtures = fixtures, players = updatedPlayers)
     }
 
     private fun advanceUntilUserCanPlay(
