@@ -66,6 +66,39 @@ class MatchSimulationCoreTest {
     }
 
     @Test
+    fun secondYellowWithoutFirstCautionIsRejected() {
+        val event = MatchEvent(
+            "second-yellow", 1, 35, MatchPeriod.FIRST_HALF,
+            MatchEventType.SECOND_YELLOW, MatchSide.AWAY, "away-4"
+        )
+        val result = MatchEventReducer.reduce(MatchLedgerState.initial(input), event, input)
+
+        assertTrue(result is MatchEventReduction.Rejected)
+        assertEquals(0L, (result as MatchEventReduction.Rejected).state.lastSequence)
+        assertTrue("away-4" !in result.state.dismissedParticipantIds)
+    }
+
+    @Test
+    fun twoOrdinaryYellowEventsDismissTheParticipant() {
+        val first = MatchEvent(
+            "yellow-1", 1, 20, MatchPeriod.FIRST_HALF,
+            MatchEventType.YELLOW_CARD, MatchSide.AWAY, "away-4"
+        )
+        val second = MatchEvent(
+            "yellow-2", 2, 68, MatchPeriod.SECOND_HALF,
+            MatchEventType.YELLOW_CARD, MatchSide.AWAY, "away-4"
+        )
+        val afterFirst = MatchEventReducer.reduce(MatchLedgerState.initial(input), first, input)
+            as MatchEventReduction.Applied
+        val afterSecond = MatchEventReducer.reduce(afterFirst.state, second, input)
+            as MatchEventReduction.Applied
+
+        assertEquals(2, afterSecond.state.yellowCards["away-4"])
+        assertTrue("away-4" in afterSecond.state.dismissedParticipantIds)
+        assertTrue("away-4" !in afterSecond.state.activeParticipantIds)
+    }
+
+    @Test
     fun convertedPenaltyUpdatesTheCorrectScore() {
         val event = MatchEvent(
             "penalty-goal", 1, 54, MatchPeriod.SECOND_HALF,
