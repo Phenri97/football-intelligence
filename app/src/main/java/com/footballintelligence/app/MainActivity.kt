@@ -314,6 +314,32 @@ fun FootballIntelligenceApp() {
     val sound = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }
     DisposableEffect(Unit) { onDispose { sound.release() } }
     fun finalizeLiveMatch(advanced: LiveMatchState) {
+        if (advanced.abandonmentPending) {
+            val fixture = CareerSeasonEngine.nextFixture(state)
+            val matchId = fixture?.let {
+                "${state.seasonYear}:${it.competitionId}:${it.round}:${it.matchDay}:${it.home}:${it.away}"
+            } ?: "abandoned:${state.seasonYear}:${state.careerDay}:${advanced.opponent}:${advanced.seed}"
+            val updated = state.recordMatchPlayerStats(
+                advanced.participants.ifEmpty { state.startingLineup },
+                advanced.events, matchId, advanced.playerMinutes,
+                fixture?.competitionId ?: state.activeCompetitionId
+            ).copy(
+                activeMatch = null,
+                lastMatchReport = buildString {
+                    append("PARTIDA ABANDONADA • ${advanced.abandonedTeam} ficou abaixo do mínimo de jogadores.\n")
+                    append("Placar no momento da interrupção: ${state.clubName} ${advanced.homeGoals} x ${advanced.awayGoals} ${advanced.opponent}.\n")
+                    append("A partida não foi lançada na classificação. O regulamento da competição precisa determinar o resultado administrativo ou a repetição.\n")
+                    append(advanced.events.joinToString("\n") { it.description })
+                }
+            )
+            pendingMatchState = updated
+            state = updated
+            matchRunning = false
+            tacticalPause = false
+            replaceCurrentRoute("Pós-jogo")
+            notice = "Partida interrompida por insuficiência de jogadores. Resultado não contabilizado."
+            return
+        }
         var matchdayState = state
         val completedParallel = state.parallelMatches.map { live ->
             var result = live
@@ -659,13 +685,16 @@ fun FootballIntelligenceApp() {
                                                         fixture.round !in 5..8 || fixture.leg == 2
                                                     else -> false
                                                 }
+                                                val opponentSquad = state.rivalClubs.firstOrNull { it.name == opponent }
+                                                    ?.let { RivalClubAI.roster(it) }.orEmpty()
                                                 val startedMatch = ReactiveMatchEngine.start(
                                                     opponent, CareerSeasonEngine.opponentStrength(state, opponent), home,
                                                     seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue,
                                                     knockout = knockoutMatch,
                                                     startingLineup = matchReadyState.startingLineup,
                                                     aggregateClubGoals = aggregateClubGoals,
-                                                    aggregateOpponentGoals = aggregateOpponentGoals
+                                                    aggregateOpponentGoals = aggregateOpponentGoals,
+                                                    opponentLineup = opponentSquad.sortedByDescending { it.rating }.take(11).map { it.name }
                                                 ).copy(participants = matchReadyState.startingLineup)
                                                 pendingMatchState = matchReadyState
                                                 lastSeenMatchEventCount = 0
