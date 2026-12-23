@@ -388,7 +388,16 @@ data class AlphaGameState(
                 (activeCompetitionId != BrazilCupCareerEngine.competitionId || it.brazilCupSuspensionMatches <= 0)
         }.map { it.name }.toSet()
         val chosen = names.distinct().filter { it in validNames }.take(11)
-        return copy(startingLineup = chosen) to "Escalação salva: ${chosen.size}/11 titulares selecionados."
+        val ordered = chosen.sortedBy { name ->
+            val player = players.firstOrNull { it.name == name }
+            when (PlayerPositionClassifier.group(player?.position.orEmpty())) {
+                PlayerPositionClassifier.GOALKEEPER -> 0
+                PlayerPositionClassifier.DEFENDER -> 1
+                PlayerPositionClassifier.MIDFIELDER -> 2
+                else -> 3
+            }
+        }
+        return copy(startingLineup = ordered) to "Escalação salva: ${ordered.size}/11 titulares selecionados."
     }
     fun renewPlayerContract(playerName: String, offeredMonthlyWage: Long, months: Int = 24): Pair<AlphaGameState, String> {
         if (activeMatch != null) return this to "Renovações contratuais ficam disponíveis após a partida."
