@@ -479,6 +479,7 @@ fun FootballIntelligenceApp() {
                                                     it.competitionId == fixture.competitionId && it.matchDay == fixture.matchDay &&
                                                         !it.played && it != fixture
                                                 }.map { ParallelFixtureEngine.start(it, matchReadyState) }
+                                                showRoundDetails = false
                                                 val startedMatch = ReactiveMatchEngine.start(
                                                     opponent, CareerSeasonEngine.opponentStrength(state, opponent), home,
                                                     seed = (state.careerDay * 31 + state.played * 997 + opponent.hashCode()).absoluteValue,
@@ -629,86 +630,86 @@ fun FootballIntelligenceApp() {
                                         Text(if (showRoundDetails) "OCULTAR DETALHES DA RODADA" else "VER PLACARES E CLASSIFICAÇÃO DA RODADA")
                                     }
                                     if (showRoundDetails) {
-                                    Text("PLACARES DA RODADA • ${CareerSeasonEngine.rules[currentFixture.competitionId]?.name ?: currentFixture.competitionId}",
-                                        color = green, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        roundScores.forEach { (fixture, homeScore, awayScore) ->
-                                            val parallel = state.parallelMatches.firstOrNull {
-                                                it.competitionId == fixture.competitionId && it.round == fixture.round &&
-                                                    it.matchDay == fixture.matchDay && it.home == fixture.home && it.away == fixture.away
-                                            }
-                                            val status = when {
-                                                fixture.played || parallel?.finished == true -> "FIM"
-                                                fixture.home == state.clubName || fixture.away == state.clubName -> "SEU JOGO"
-                                                parallel != null -> ParallelFixtureEngine.displayTime(parallel)
-                                                else -> "AGUARDANDO"
-                                            }
-                                            Row(
-                                                Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                            ) {
-                                                Text(fixture.home, color = if (fixture.home == state.clubName) gold else Color.White,
-                                                    fontSize = 10.sp, fontWeight = if (fixture.home == state.clubName) FontWeight.Bold else FontWeight.Normal,
-                                                    maxLines = 1, modifier = Modifier.weight(1f))
-                                                Text("$homeScore x $awayScore", color = gold, fontSize = 12.sp,
-                                                    fontWeight = FontWeight.Black, modifier = Modifier.width(48.dp), textAlign = TextAlign.Center)
-                                                Text(fixture.away, color = if (fixture.away == state.clubName) gold else Color.White,
-                                                    fontSize = 10.sp, fontWeight = if (fixture.away == state.clubName) FontWeight.Bold else FontWeight.Normal,
-                                                    maxLines = 1, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                                                Text(status, color = muted, fontSize = 8.sp, fontWeight = FontWeight.Bold,
-                                                    modifier = Modifier.width(58.dp), textAlign = TextAlign.End, maxLines = 1)
-                                            }
-                                            Divider(color = line.copy(alpha = 0.45f))
-                                        }
-                                    }
-                                    if (currentFixture.competitionId == "league") {
-                                        val liveFixtureRows = state.careerFixtures
-                                            .filter { it.competitionId == currentFixture.competitionId && (it.played || it.matchDay == currentFixture.matchDay) }
-                                            .map { fixture ->
-                                                val score = roundScores.firstOrNull { it.first == fixture }
-                                                val homeGoals = if (fixture.played) fixture.homeGoals else score?.second
-                                                val awayGoals = if (fixture.played) fixture.awayGoals else score?.third
-                                                ImportedFixture(
-                                                    competition = fixture.competitionId,
-                                                    round = fixture.round.toString(),
-                                                    date = fixture.matchDay.toString(),
-                                                    home = fixture.home,
-                                                    away = fixture.away,
-                                                    homeGoals = homeGoals,
-                                                    awayGoals = awayGoals
-                                                )
-                                            }
-                                        val liveTable = StandingsCalculator.calculate(liveFixtureRows, currentFixture.competitionId)
-                                        Text("CLASSIFICAÇÃO PROVISÓRIA • ATUALIZADA A CADA LANCE",
+                                        Text("PLACARES DA RODADA • ${CareerSeasonEngine.rules[currentFixture.competitionId]?.name ?: currentFixture.competitionId}",
                                             color = green, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Text("POS", color = muted, fontSize = 8.sp, modifier = Modifier.width(22.dp))
-                                            Text("CLUBE", color = muted, fontSize = 8.sp, modifier = Modifier.weight(1f))
-                                            Text("J", color = muted, fontSize = 8.sp, modifier = Modifier.width(20.dp))
-                                            Text("SG", color = muted, fontSize = 8.sp, modifier = Modifier.width(24.dp))
-                                            Text("PTS", color = muted, fontSize = 8.sp, modifier = Modifier.width(42.dp))
-                                        }
-                                        liveTable.withIndex().filter { it.index < 6 || it.value.team == state.clubName }.forEach { (index, row) ->
-                                            Row(
-                                                Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(7.dp)
-                                            ) {
-                                                Text("${index + 1}", color = if (row.team == state.clubName) gold else muted,
-                                                    fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(22.dp))
-                                                Text(row.team, color = if (row.team == state.clubName) gold else Color.White,
-                                                    fontSize = 10.sp, fontWeight = if (row.team == state.clubName) FontWeight.Bold else FontWeight.Normal,
-                                                    maxLines = 1, modifier = Modifier.weight(1f))
-                                                Text("${row.played}", color = muted, fontSize = 9.sp, modifier = Modifier.width(20.dp))
-                                                Text("${row.goalDifference}", color = muted, fontSize = 9.sp, modifier = Modifier.width(24.dp))
-                                                Text("${row.points} pts", color = if (row.team == state.clubName) green else Color.White,
-                                                    fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(42.dp))
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            roundScores.forEach { (fixture, homeScore, awayScore) ->
+                                                val parallel = state.parallelMatches.firstOrNull {
+                                                    it.competitionId == fixture.competitionId && it.round == fixture.round &&
+                                                        it.matchDay == fixture.matchDay && it.home == fixture.home && it.away == fixture.away
+                                                }
+                                                val status = when {
+                                                    fixture.played || parallel?.finished == true -> "FIM"
+                                                    fixture.home == state.clubName || fixture.away == state.clubName -> "SEU JOGO"
+                                                    parallel != null -> ParallelFixtureEngine.displayTime(parallel)
+                                                    else -> "AGUARDANDO"
+                                                }
+                                                Row(
+                                                    Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                                ) {
+                                                    Text(fixture.home, color = if (fixture.home == state.clubName) gold else Color.White,
+                                                        fontSize = 10.sp, fontWeight = if (fixture.home == state.clubName) FontWeight.Bold else FontWeight.Normal,
+                                                        maxLines = 1, modifier = Modifier.weight(1f))
+                                                    Text("$homeScore x $awayScore", color = gold, fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Black, modifier = Modifier.width(48.dp), textAlign = TextAlign.Center)
+                                                    Text(fixture.away, color = if (fixture.away == state.clubName) gold else Color.White,
+                                                        fontSize = 10.sp, fontWeight = if (fixture.away == state.clubName) FontWeight.Bold else FontWeight.Normal,
+                                                        maxLines = 1, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+                                                    Text(status, color = muted, fontSize = 8.sp, fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.width(58.dp), textAlign = TextAlign.End, maxLines = 1)
+                                                }
+                                                Divider(color = line.copy(alpha = 0.45f))
                                             }
                                         }
-                                        Text("Classificação provisória calculada com placares reais da simulação paralela desta rodada. Os resultados são gravados quando cada partida termina.",
-                                            color = muted, fontSize = 9.sp, lineHeight = 12.sp)
-                                    }
+                                        if (currentFixture.competitionId == "league") {
+                                            val liveFixtureRows = state.careerFixtures
+                                                .filter { it.competitionId == currentFixture.competitionId && (it.played || it.matchDay == currentFixture.matchDay) }
+                                                .map { fixture ->
+                                                    val score = roundScores.firstOrNull { it.first == fixture }
+                                                    val homeGoals = if (fixture.played) fixture.homeGoals else score?.second
+                                                    val awayGoals = if (fixture.played) fixture.awayGoals else score?.third
+                                                    ImportedFixture(
+                                                        competition = fixture.competitionId,
+                                                        round = fixture.round.toString(),
+                                                        date = fixture.matchDay.toString(),
+                                                        home = fixture.home,
+                                                        away = fixture.away,
+                                                        homeGoals = homeGoals,
+                                                        awayGoals = awayGoals
+                                                    )
+                                                }
+                                            val liveTable = StandingsCalculator.calculate(liveFixtureRows, currentFixture.competitionId)
+                                            Text("CLASSIFICAÇÃO PROVISÓRIA • ATUALIZADA A CADA LANCE",
+                                                color = green, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Text("POS", color = muted, fontSize = 8.sp, modifier = Modifier.width(22.dp))
+                                                Text("CLUBE", color = muted, fontSize = 8.sp, modifier = Modifier.weight(1f))
+                                                Text("J", color = muted, fontSize = 8.sp, modifier = Modifier.width(20.dp))
+                                                Text("SG", color = muted, fontSize = 8.sp, modifier = Modifier.width(24.dp))
+                                                Text("PTS", color = muted, fontSize = 8.sp, modifier = Modifier.width(42.dp))
+                                            }
+                                            liveTable.withIndex().filter { it.index < 6 || it.value.team == state.clubName }.forEach { (index, row) ->
+                                                Row(
+                                                    Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                                ) {
+                                                    Text("${index + 1}", color = if (row.team == state.clubName) gold else muted,
+                                                        fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(22.dp))
+                                                    Text(row.team, color = if (row.team == state.clubName) gold else Color.White,
+                                                        fontSize = 10.sp, fontWeight = if (row.team == state.clubName) FontWeight.Bold else FontWeight.Normal,
+                                                        maxLines = 1, modifier = Modifier.weight(1f))
+                                                    Text("${row.played}", color = muted, fontSize = 9.sp, modifier = Modifier.width(20.dp))
+                                                    Text("${row.goalDifference}", color = muted, fontSize = 9.sp, modifier = Modifier.width(24.dp))
+                                                    Text("${row.points} pts", color = if (row.team == state.clubName) green else Color.White,
+                                                        fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(42.dp))
+                                                }
+                                            }
+                                            Text("Classificação provisória calculada com placares reais da simulação paralela desta rodada. Os resultados são gravados quando cada partida termina.",
+                                                color = muted, fontSize = 9.sp, lineHeight = 12.sp)
+                                        }
                                     }
                                 }
                             }
