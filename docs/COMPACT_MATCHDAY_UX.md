@@ -61,3 +61,6 @@ Make the phone screen feel like a football control room: show the most decision-
 - Tactical pitch slots follow the selected formation, including the split midfield in 4-2-3-1. OVR and energy are visible on the pitch. Dragging or tapping two starters swaps their slots; selecting a slot and choosing a squad player replaces that position. During a live match, replacements are routed through legal substitution requests.
 - Match report presentation is shared between dashboard and post-match views, with result, tactical setup, compact statistics, and an event timeline.
 - The full persona review and remaining audit work are tracked in `docs/SEVEN_PERSONA_PRODUCT_AUDIT.md`.
+
+- During a live match, career-week progression, training, contract/transfer actions, youth operations, facility upgrades, manager-career decisions, and season rollover are disabled or rejected at the domain layer.
+- The match event panel no longer repeats the previous full report while paused; it presents recent events. Substitution windows now reject a new stoppage after the legal window limit while allowing multiple substitutions inside the same already-counted stoppage.
