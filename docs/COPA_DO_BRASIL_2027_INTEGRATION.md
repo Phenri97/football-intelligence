@@ -17,6 +17,8 @@ Primary source: [CBF — Regulamento Específico da Copa do Brasil 2027 (REC)](h
 
 **Implementation note:** a pure tie-resolution rules engine is now available and tested for single-match and two-leg phases. It is not yet connected to persisted career fixtures or the UI.
 
+**Persistence note:** career fixtures now retain tie ID, leg number and tie winner, with defaults that keep older saves readable. The official bracket generator and match flow are still pending.
+
 ## Integration requirements
 
 1. Keep the existing same-division cup explicitly labelled as a simulated career cup; do not silently rename it Copa do Brasil.

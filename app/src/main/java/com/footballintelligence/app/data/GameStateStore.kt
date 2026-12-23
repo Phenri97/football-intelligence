@@ -167,11 +167,19 @@ object GameStateStore {
     private fun writeCareerFixtures(list: List<CareerFixture>) = JSONArray().apply { list.forEach { f -> put(JSONObject().apply {
         put("competitionId",f.competitionId); put("round",f.round); put("matchDay",f.matchDay); put("home",f.home); put("away",f.away)
         if (f.homeGoals != null) put("homeGoals",f.homeGoals); if (f.awayGoals != null) put("awayGoals",f.awayGoals); if (f.winnerOnPenalties != null) put("winnerOnPenalties",f.winnerOnPenalties)
+        put("tieId",f.tieId); put("leg",f.leg); if (f.tieWinner != null) put("tieWinner",f.tieWinner)
     }) } }
     private fun readCareerFixtures(a: JSONArray?): List<CareerFixture> = buildList { if (a != null) for (i in 0 until a.length()) {
         val f = a.optJSONObject(i) ?: continue
-        add(CareerFixture(f.optString("competitionId"), f.optInt("round"), f.optInt("matchDay"), f.optString("home"), f.optString("away"),
-            if (f.has("homeGoals")) f.optInt("homeGoals") else null, if (f.has("awayGoals")) f.optInt("awayGoals") else null, if (f.has("winnerOnPenalties")) f.optString("winnerOnPenalties") else null))
+        add(CareerFixture(
+            f.optString("competitionId"), f.optInt("round"), f.optInt("matchDay"), f.optString("home"), f.optString("away"),
+            if (f.has("homeGoals")) f.optInt("homeGoals") else null,
+            if (f.has("awayGoals")) f.optInt("awayGoals") else null,
+            if (f.has("winnerOnPenalties")) f.optString("winnerOnPenalties") else null,
+            tieId = f.optString("tieId", ""),
+            leg = f.optInt("leg", 1).coerceIn(1, 2),
+            tieWinner = if (f.has("tieWinner")) f.optString("tieWinner") else null
+        ))
     } }
 
     private fun writeLoans(list: List<PlayerLoan>) = JSONArray().apply { list.forEach { loan -> put(JSONObject().apply {

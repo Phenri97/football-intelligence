@@ -32,7 +32,8 @@ data class Player(
 )
 data class CareerFixture(
     val competitionId: String, val round: Int, val matchDay: Int, val home: String, val away: String,
-    val homeGoals: Int? = null, val awayGoals: Int? = null, val winnerOnPenalties: String? = null
+    val homeGoals: Int? = null, val awayGoals: Int? = null, val winnerOnPenalties: String? = null,
+    val tieId: String = "", val leg: Int = 1, val tieWinner: String? = null
 ) { val played: Boolean get() = homeGoals != null && awayGoals != null }
 data class CompetitionRules(
     val name: String, val format: String, val pointsWin: Int = 3, val pointsDraw: Int = 1,
