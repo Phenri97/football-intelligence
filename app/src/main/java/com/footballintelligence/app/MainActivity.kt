@@ -248,8 +248,8 @@ fun FootballIntelligenceApp() {
     }
     fun countryLabel(code: String): String = when (code.uppercase()) {
         "BRA" -> "BRASIL"; "ENG" -> "INGLATERRA"; "ESP" -> "ESPANHA"; "ITA" -> "ITÁLIA"
-        "GER" -> "ALEMANHA"; "FRA" -> "FRANÇA"; "POR" -> "PORTUGAL"; "NED" -> "PAÍSES BAIXOS"
-        "ARG" -> "ARGENTINA"; "USA" -> "ESTADOS UNIDOS"; "MEX" -> "MÉXICO"
+        "GER" -> "ALEMANHA"; "FRA" -> "FRANÇA"; "POR" -> "PORTUGAL"; "NED" -> "PAÍSES BAIXOS"; "SUI" -> "SUÍÇA"; "GRE" -> "GRÉCIA"
+        "ARG" -> "ARGENTINA"; "USA" -> "ESTADOS UNIDOS"; "MEX" -> "MÉXICO"; "RSA" -> "ÁFRICA DO SUL"; "CIV" -> "COSTA DO MARFIM"; "KSA" -> "ARÁBIA SAUDITA"
         "SCO" -> "ESCÓCIA"; "WAL" -> "PAÍS DE GALES"; "NIR" -> "IRLANDA DO NORTE"
         else -> java.util.Locale.getISOCountries().firstNotNullOfOrNull { iso ->
             runCatching {
@@ -267,7 +267,7 @@ fun FootballIntelligenceApp() {
     fun careerDivisionFor(club: ClubOption): String = databaseTeamFor(club)?.let(::divisionLabelFor)
         ?: Brazil2027Data.club(club.name)?.let { "Série ${it.division}" } ?: "Divisão não informada"
     val careerCountryOptions = remember(careerClubOptions, footballDatabase) {
-        careerClubOptions.map { careerCountryFor(it) }.filter { it != "—" }.distinct().sorted()
+        careerClubOptions.map { careerCountryFor(it) }.filter { it != "—" }.distinct().sortedBy(::countryLabel)
     }
     val careerDivisionOptions = remember(careerClubOptions, careerCountryFilter, footballDatabase) {
         careerClubOptions.filter { careerCountryFilter == "TODOS" || careerCountryFor(it) == careerCountryFilter }
@@ -282,7 +282,7 @@ fun FootballIntelligenceApp() {
                 (careerClubSearch.isBlank() || club.name.contains(careerClubSearch, true) ||
                     country.contains(careerClubSearch, true) || countryLabel(country).contains(careerClubSearch, true) ||
                     division.contains(careerClubSearch, true))
-        }.sortedWith(compareBy<ClubOption> { careerCountryFor(it) }.thenBy { careerDivisionFor(it) }.thenBy { it.name })
+        }.sortedWith(compareBy<ClubOption> { countryLabel(careerCountryFor(it)) }.thenBy { careerDivisionFor(it) }.thenBy { it.name })
     }
     val restoredActiveMatch = remember {
         state.activeMatch?.let { saved ->
@@ -2138,7 +2138,7 @@ fun FootballIntelligenceApp() {
                         } else if (databaseSection == "CLUBES") {
                             item { OutlinedTextField(value = databaseSearch, onValueChange = { databaseSearch = it },
                                 label = { Text("Buscar clube ou país") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
-                            val countries = footballDatabase!!.teams.map { it.country }.filter { it.isNotBlank() }.distinct().sorted()
+                            val countries = footballDatabase!!.teams.map { it.country }.filter { it.isNotBlank() }.distinct().sortedBy(::countryLabel)
                             val levels = footballDatabase!!.teams.map { divisionLabelFor(it) }.distinct().sorted()
                             item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box {
@@ -2161,7 +2161,7 @@ fun FootballIntelligenceApp() {
                                     divisionLabelFor(it).contains(databaseSearch, true) || it.leagueName.contains(databaseSearch, true)) &&
                                     (databaseCountry == "TODOS" || it.country == databaseCountry) &&
                                     (databaseLevel == "TODOS" || divisionLabelFor(it) == databaseLevel)
-                            }.sortedWith(compareBy<DatabaseTeam> { it.country }.thenBy { divisionLabelFor(it) }.thenBy { it.name })
+                            }.sortedWith(compareBy<DatabaseTeam> { countryLabel(it.country) }.thenBy { divisionLabelFor(it) }.thenBy { it.name })
                             item { Text("${filtered.size} clubes encontrados", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp) }
                             items(filtered.mapIndexed { index, team -> index to team }) { (index, team) ->
                                 val groupTitle = "${countryLabel(team.country)} • ${divisionLabelFor(team)}"
