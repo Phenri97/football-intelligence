@@ -171,6 +171,83 @@ class MatchSimulationCoreTest {
     }
 
     @Test
+    fun reducerEnforcesSubstitutionCountAndWindowLimits() {
+        val extendedInput = input.copy(
+            participants = input.participants + MatchParticipant("home-19", MatchSide.HOME, "Reserva 2"),
+            rules = CompetitionMatchRules(regulationSubstitutions = 1, regulationSubstitutionWindows = 3)
+        )
+        val first = MatchEvent(
+            "sub-1", 1, 60, MatchPeriod.SECOND_HALF, MatchEventType.SUBSTITUTION,
+            MatchSide.HOME, participantId = "home-18", relatedParticipantId = "home-9"
+        )
+        val second = MatchEvent(
+            "sub-2", 2, 70, MatchPeriod.SECOND_HALF, MatchEventType.SUBSTITUTION,
+            MatchSide.HOME, participantId = "home-19", relatedParticipantId = "home-18"
+        )
+        val afterFirst = MatchEventReducer.reduce(MatchLedgerState.initial(extendedInput), first, extendedInput)
+            as MatchEventReduction.Applied
+        val rejected = MatchEventReducer.reduce(afterFirst.state, second, extendedInput)
+
+        assertTrue(rejected is MatchEventReduction.Rejected)
+        assertEquals(1, (rejected as MatchEventReduction.Rejected).state.substitutionsUsed)
+        assertEquals(setOf(60), rejected.state.substitutionWindowMinutes)
+    }
+
+    @Test
+    fun reducerCountsMultipleSubstitutionsInSameMinuteAsOneWindow() {
+        val extendedInput = input.copy(
+            participants = input.participants + MatchParticipant("home-19", MatchSide.HOME, "Reserva 2"),
+            rules = CompetitionMatchRules(regulationSubstitutions = 2, regulationSubstitutionWindows = 1)
+        )
+        val first = MatchEvent(
+            "sub-1", 1, 60, MatchPeriod.SECOND_HALF, MatchEventType.SUBSTITUTION,
+            MatchSide.HOME, participantId = "home-18", relatedParticipantId = "home-9"
+        )
+        val second = MatchEvent(
+            "sub-2", 2, 60, MatchPeriod.SECOND_HALF, MatchEventType.SUBSTITUTION,
+            MatchSide.HOME, participantId = "home-19", relatedParticipantId = "home-18"
+        )
+        val afterFirst = MatchEventReducer.reduce(MatchLedgerState.initial(extendedInput), first, extendedInput)
+            as MatchEventReduction.Applied
+        val afterSecond = MatchEventReducer.reduce(afterFirst.state, second, extendedInput)
+
+        assertTrue(afterSecond is MatchEventReduction.Applied)
+        assertEquals(2, (afterSecond as MatchEventReduction.Applied).state.substitutionsUsed)
+        assertEquals(setOf(60), afterSecond.state.substitutionWindowMinutes)
+    }
+
+    @Test
+    fun substitutionsAtHalfTimeDoNotConsumeAWindow() {
+        val extendedInput = input.copy(
+            rules = CompetitionMatchRules(regulationSubstitutions = 1, regulationSubstitutionWindows = 0)
+        )
+        val event = MatchEvent(
+            "half-time-sub", 1, 45, MatchPeriod.HALF_TIME, MatchEventType.SUBSTITUTION,
+            MatchSide.HOME, participantId = "home-18", relatedParticipantId = "home-9"
+        )
+        val result = MatchEventReducer.reduce(MatchLedgerState.initial(extendedInput), event, extendedInput)
+
+        assertTrue(result is MatchEventReduction.Applied)
+        assertTrue((result as MatchEventReduction.Applied).state.substitutionWindowMinutes.isEmpty())
+    }
+
+    @Test
+    fun eventMinuteCannotMoveBackwards() {
+        val first = MatchEvent(
+            "later", 1, 50, MatchPeriod.SECOND_HALF, MatchEventType.GOAL, MatchSide.HOME, "home-9"
+        )
+        val earlier = MatchEvent(
+            "earlier", 2, 49, MatchPeriod.SECOND_HALF, MatchEventType.SHOT, MatchSide.HOME, "home-9"
+        )
+        val state = MatchEventReducer.reduce(MatchLedgerState.initial(input), first, input)
+            as MatchEventReduction.Applied
+        val rejected = MatchEventReducer.reduce(state.state, earlier, input)
+
+        assertTrue(rejected is MatchEventReduction.Rejected)
+        assertEquals(50, (rejected as MatchEventReduction.Rejected).state.lastMinute)
+    }
+
+    @Test
     fun substitutionRemovesOutgoingParticipantFromFutureActions() {
         val substitution = MatchEvent(
             "e1", 1, 60, MatchPeriod.SECOND_HALF, MatchEventType.SUBSTITUTION,
