@@ -25,6 +25,42 @@ class SeasonLifecycleTest {
         }
 
     @Test
+    fun fullCareerSeasonCanBePlayedThroughLeagueAndCupBeforeTransition() {
+        val club = CareerSeasonEngine.clubs.first()
+        var state = AlphaGameState.initial()
+            .startNewCareer(club, "Treinador de Temporada")
+            .copy(activeCompetitionId = "cup")
+        val expectedLeagueFixtures = state.careerFixtures.count {
+            it.competitionId == "league" && (it.home == state.clubName || it.away == state.clubName)
+        }
+        var completedUserFixtures = 0
+
+        while (!CareerSeasonEngine.isSeasonComplete(state) && completedUserFixtures < 60) {
+            val fixture = CareerSeasonEngine.nextClubFixture(state) ?: break
+            state = state.copy(activeCompetitionId = fixture.competitionId)
+            state = CareerSeasonEngine.recordClubResult(
+                state, fixture, state.clubName, clubGoals = 2, opponentGoals = 0
+            )
+            completedUserFixtures++
+        }
+
+        assertTrue("The managed club should complete its full season", CareerSeasonEngine.isSeasonComplete(state))
+        assertEquals(expectedLeagueFixtures, state.played)
+        assertTrue(state.careerFixtures.filter {
+            it.competitionId == "league" && (it.home == state.clubName || it.away == state.clubName)
+        }.all { it.played })
+        assertTrue(state.careerFixtures.filter {
+            it.competitionId == "cup" && (it.home == state.clubName || it.away == state.clubName)
+        }.all { it.played })
+
+        val nextSeason = CareerSeasonEngine.finishSeason(state).first
+        assertEquals(state.seasonYear + 1, nextSeason.seasonYear)
+        assertEquals(state.seasonYear, nextSeason.seasonHistory.last().seasonYear)
+        assertEquals(1, nextSeason.seasonWeek)
+        assertTrue(nextSeason.careerFixtures.any { it.competitionId == "league" && !it.played })
+    }
+
+    @Test
     fun incompleteSeasonCannotBeClosed() {
         val state = AlphaGameState.initial().copy(
             clubName = "Promoted FC",

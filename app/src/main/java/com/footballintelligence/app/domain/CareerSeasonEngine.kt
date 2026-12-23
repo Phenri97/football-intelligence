@@ -79,7 +79,7 @@ object CareerSeasonEngine {
         }
     }
 
-    /** Earliest unplayed fixture for the managed club, independent of the competition currently being viewed. */
+    /** Earliest unplayed fixture; the selected competition breaks ties on the same matchday. */
     fun nextClubFixture(state: AlphaGameState): CareerFixture? =
         state.careerFixtures.filter {
             !it.played && (it.home == state.clubName || it.away == state.clubName)
