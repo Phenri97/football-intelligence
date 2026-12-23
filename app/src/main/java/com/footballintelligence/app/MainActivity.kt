@@ -387,15 +387,25 @@ fun FootballIntelligenceApp() {
             else -> false
         }
         val leagueTwoRounds = when {
-            importedDivisionCareer != null -> importedTeam?.competitionTwoRounds ?: true
+            importedDivisionCareer != null -> importedDivisionCareer.competitionTwoRounds
             selectedBrazilDivision == "C" -> false
             else -> true
+        }
+        val promotionPlaces = importedDivisionCareer?.promotionPlaces ?: when (selectedBrazilDivision) {
+            "B", "C", "D" -> 4
+            else -> 0
+        }
+        val relegationPlaces = importedDivisionCareer?.relegatedPlaces ?: when (selectedBrazilDivision) {
+            "A", "B", "C" -> 4
+            else -> 0
         }
         state = state.startNewCareer(careerClub, managerDraft, importedRoster, importedRivals,
             importedLeagueTeams = globalLeagueTeams, careerDivisionOverride = divisionLabel,
             importedLeagueTwoRounds = leagueTwoRounds,
             careerCompetitionNameOverride = competitionName,
-            careerCompetitionConfiguredOverride = competitionConfigured)
+            careerCompetitionConfiguredOverride = competitionConfigured,
+            careerPromotionPlacesOverride = promotionPlaces,
+            careerRelegationPlacesOverride = relegationPlaces)
         navigationHistory = listOf("Início")
         tab = "Início"
         confirmNewCareer = false
@@ -1827,12 +1837,13 @@ fun FootballIntelligenceApp() {
                             val rules = if (globalCareer) CompetitionRules(
                                 name = state.careerCompetitionName.ifBlank { "Liga nacional simulada • ${state.careerDivision.removePrefix("GLOBAL-")}" },
                                 format = "${if (state.careerCompetitionName.contains("formato avançado simplificado", true)) "Tabela corrida simplificada" else if (state.careerLeagueTwoRounds) "Turno e returno" else "Turno único"} • $importedTeamCount clubes",
-                                relegationPlaces = 0,
+                                promotionPlaces = state.careerPromotionPlaces,
+                                relegationPlaces = state.careerRelegationPlaces,
                                 rulesSummary = when {
                                     state.careerCompetitionName.contains("formato avançado simplificado", true) ->
                                         "A liga e a divisão existem na base comunitária v26, mas o formato de grupos/playoffs ainda não está totalmente modelado. Nesta versão, o calendário usa uma tabela corrida simplificada; não tratamos esta classificação como reprodução oficial. Resultados e ratings são simulados."
                                     state.careerCompetitionConfigured ->
-                                        "País, divisão, tamanho e formato básico foram lidos da liga cadastrada na base comunitária v26. A competição e os resultados são simulados na carreira; força, orçamento e ratings são estimativas do motor."
+                                        "País, divisão, tamanho, formato básico e vagas previstas de acesso/rebaixamento foram lidos da liga cadastrada na base comunitária v26. A competição e os resultados são simulados; o motor ainda não executa a movimentação automática entre divisões globais. Força, orçamento e ratings são estimativas."
                                     else ->
                                         "Não há regulamento nacional configurado para esta divisão na base. A carreira usa uma liga simulada com clubes do mesmo país e nível, sem apresentar participantes, acesso ou rebaixamento como oficiais."
                                 }
