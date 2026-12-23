@@ -1012,7 +1012,7 @@ fun FootballIntelligenceApp() {
                                     notice = result.second
                                     navigationHistory = listOf("Início")
                                     tab = "Início"
-                                }, modifier = Modifier.fillMaxWidth()) { Text("ENCERRAR TEMPORADA E INICIAR A PRÓXIMA") }
+                                }, enabled = state.activeMatch == null, modifier = Modifier.fillMaxWidth().height(38.dp)) { Text("ENCERRAR TEMPORADA E INICIAR A PRÓXIMA", fontSize = 10.sp) }
                             } else {
                                 Text("Para encerrar a temporada, conclua a liga e todas as partidas da sua equipe na copa.", color = muted, fontSize = 11.sp)
                             }
@@ -1035,6 +1035,7 @@ fun FootballIntelligenceApp() {
                                 listOf("4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "5-3-2").forEach { shape ->
                                     FilterChip(
                                         selected = state.formation == shape,
+                                        enabled = state.activeMatch == null,
                                         onClick = { state = state.copy(formation = shape) },
                                         label = { Text(shape, fontSize = 10.sp) }
                                     )
@@ -1069,8 +1070,8 @@ fun FootballIntelligenceApp() {
                                 OutlinedButton(onClick = {
                                     val best = LineupOptimizer.bestStartingEleven(state)
                                     val result = state.setStartingLineup(best); state = result.first; notice = "Escalação automática definida."
-                                }, modifier = Modifier.height(34.dp)) { Text("ESCALAR MELHORES", fontSize = 9.sp) }
-                                OutlinedButton(onClick = { state = state.copy(startingLineup = emptyList()); selectedTacticalSlot = -1; notice = "Seleção manual limpa; escalação automática será usada." }, modifier = Modifier.height(34.dp)) { Text("LIMPAR", fontSize = 9.sp) }
+                                }, enabled = state.activeMatch == null, modifier = Modifier.height(34.dp)) { Text("ESCALAR MELHORES", fontSize = 9.sp) }
+                                OutlinedButton(onClick = { state = state.copy(startingLineup = emptyList()); selectedTacticalSlot = -1; notice = "Seleção manual limpa; escalação automática será usada." }, enabled = state.activeMatch == null, modifier = Modifier.height(34.dp)) { Text("LIMPAR", fontSize = 9.sp) }
                             }
                         } }
                         items(state.players.filter { player ->
