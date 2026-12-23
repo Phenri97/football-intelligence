@@ -49,7 +49,9 @@ object ReactiveMatchEngine {
         return team.players.filter { player ->
             player.name in activeLineup &&
                 player.name !in dismissedNames &&
-                player.injuryDays <= 0 && player.suspensionMatches <= 0 && player.fitness >= 40
+                player.injuryDays <= 0 && player.suspensionMatches <= 0 &&
+                (team.activeCompetitionId != BrazilCupCareerEngine.competitionId || player.brazilCupSuspensionMatches <= 0) &&
+                player.fitness >= 40
         }
     }
 
