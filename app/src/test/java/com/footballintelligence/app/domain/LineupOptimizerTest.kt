@@ -18,6 +18,25 @@ class LineupOptimizerTest {
     }
 
     @Test
+    fun manualLineupIsOrderedByNaturalPositionBeforeTacticalSlotEditing() {
+        val state = career()
+        val chosen = state.players.filter { it.position in listOf("ATA", "ZAG", "GOL", "MEI") }.take(4).map { it.name }
+        val updated = state.setStartingLineup(chosen).first
+        val groups = updated.startingLineup.map { name ->
+            PlayerPositionClassifier.group(updated.players.first { it.name == name }.position)
+        }
+        val order = groups.map {
+            when (it) {
+                PlayerPositionClassifier.GOALKEEPER -> 0
+                PlayerPositionClassifier.DEFENDER -> 1
+                PlayerPositionClassifier.MIDFIELDER -> 2
+                else -> 3
+            }
+        }
+        assertEquals(order.sorted(), order)
+    }
+
+    @Test
     fun supportedFormationsAlwaysAccountForElevenSlots() {
         listOf("4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "5-3-2").forEach { formation ->
             val shape = LineupOptimizer.shapeFor(formation)
