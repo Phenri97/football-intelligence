@@ -111,19 +111,19 @@ object CareerSeasonEngine {
     }
 
     /** Converts the live engine's club-relative score into the fixture's home/away orientation. */
-    fun recordClubResult(state: AlphaGameState, fixture: CareerFixture, clubName: String, clubGoals: Int, opponentGoals: Int): AlphaGameState {
+    fun recordClubResult(state: AlphaGameState, fixture: CareerFixture, clubName: String, clubGoals: Int, opponentGoals: Int, penaltyWinner: String? = null): AlphaGameState {
         require(fixture.home == clubName || fixture.away == clubName) {
             "The fixture does not belong to the managed club."
         }
-        return if (fixture.home == clubName) recordResult(state, fixture, clubGoals, opponentGoals)
-        else recordResult(state, fixture, opponentGoals, clubGoals)
+        return if (fixture.home == clubName) recordResult(state, fixture, clubGoals, opponentGoals, penaltyWinner)
+        else recordResult(state, fixture, opponentGoals, clubGoals, penaltyWinner)
     }
 
-    fun recordResult(state: AlphaGameState, fixture: CareerFixture, homeGoals: Int, awayGoals: Int): AlphaGameState {
+    fun recordResult(state: AlphaGameState, fixture: CareerFixture, homeGoals: Int, awayGoals: Int, penaltyWinner: String? = null): AlphaGameState {
         if (fixture.played || state.careerFixtures.none { it == fixture && !it.played }) return state
-        val penaltyWinner = if (fixture.competitionId == "cup" && homeGoals == awayGoals) listOf(fixture.home, fixture.away).random() else null
+        val resolvedPenaltyWinner = penaltyWinner ?: if (fixture.competitionId == "cup" && homeGoals == awayGoals) listOf(fixture.home, fixture.away).random() else null
         val revised = state.careerFixtures.map {
-            if (it == fixture) it.copy(homeGoals = homeGoals, awayGoals = awayGoals, winnerOnPenalties = penaltyWinner) else it
+            if (it == fixture) it.copy(homeGoals = homeGoals, awayGoals = awayGoals, winnerOnPenalties = resolvedPenaltyWinner) else it
         }
         var progressed = revised.toMutableList()
         if (fixture.competitionId == "league") {
