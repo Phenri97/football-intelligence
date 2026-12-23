@@ -236,3 +236,37 @@ No full build, CI pass, APK artifact or device QA is claimed in this document.
 - Live and batch engines are still legacy generators and remain the next integration gates. No full cross-mode parity is claimed.
 - The v26 ZIP is still not bundled in the APK. A legacy install must re-import the same ZIP to refresh the new visual metadata.
 - CI #544 failed on source corruption introduced by an automated token replacement in MainActivity; the affected Kotlin `toString()` calls were restored. Visual identity, parallel and live typed-event changes are awaiting a new complete CI run.
+
+
+## Implementation checkpoint — country/division competitions and v27 data refresh (23/12/2026)
+
+### Club selection and competition creation
+- Career club selection now defaults to Brazil and provides compact country/division filters. Results are grouped alphabetically by localized country name and then division; club rows show roster completeness, imported player count and CBF RNC position when available.
+- The database browser uses the same country/division grouping and exposes squad status, coach presence, club reputation and RNC metadata.
+- Imported club records now resolve their level against the matching country league file. The resulting DatabaseTeam snapshot persists league name, division name/number, expected club count, single/double-round format, promotion/relegation places, group count and playoff count.
+- Brazilian clubs use the 2027 A/B/C/D catalog rather than treating the community pack's internal level as a Brazilian national division. The v27 import also stores national_division and CBF RNC fields in the club TOML records.
+- International and unclassified Brazilian careers are built only from the same country and same division/level. If the source has fewer than two clubs in that division, career creation is blocked with a clear message rather than mixing divisions or inventing participants.
+- Imported league generation supports up to 48 clubs and honors the source's single- or double-round setting. The selected competition name, format, configured status and promotion/relegation places persist through save/restore and season rollover.
+- Divisions with group/playoff structures are detected and explicitly labeled as simplified. Their group stage/playoffs are not yet reproduced; global promotion/relegation metadata is stored and displayed but automatic movement between divisions remains pending.
+- The live match ledger fallback now initializes active players from the eligible roster when a legacy save has no explicit starting lineup. This addresses the deterministic seeded-goal regression in the earlier CI run; the new CI result is still required before validation.
+
+### Base v27 (manual import)
+- Created Base_Global_Brasfoot_2027_v27_atualizada_2026-12-23.zip, manifest version 2027.27, data cut 22/12/2026.
+- Audit: 1,559 clubs, 1,559 squad CSVs, 43,605 player rows after two additions, and 446 blank-name rows retained for the existing fallback behavior.
+- Added national division and CBF RNC metadata to 64 Brazilian club records. The RNC points remain a club-performance indicator; they do not replace player ratings or the game's estimated strength.
+- Applied four identity-matched confirmed transfers: Eduardo (37) and Carlos Eduardo (30) to Novorizontino; André Luis (32) to Vila Nova; Lucas Rian (26) to Náutico.
+- Added Enzo Bizzotto (23, MF) to Náutico and Emerson Vagalume (27, MF) to Guarani with neutral provisional attributes because the sources did not publish the game's potential/traits.
+- Sávio was already present at Santa Cruz in v26 and was not duplicated. Fernandinho (age discrepancy), Thiaguinho (origin mismatch) and Lucas Barbosa (deal not yet officially announced at cut-off) remain in the pending movement ledger.
+- Import schema version is now 3. Existing installations with older imported JSON must re-import the v27 ZIP to receive national division, RNC, roster and identity metadata.
+- The v27 ZIP is not bundled in the APK; it is a manual import and persists locally. Do not claim automatic first-launch installation.
+
+### Source references
+- CBF RNC 2027 announcement: https://www.cbf.com.br/futebol-brasileiro/noticias/noticias/a/cbf-divulga-o-ranking-nacional-de-clubes-e-federacoes-de-2027-confira-a-posicao-do-seu-clube
+- CBF RNC 2027 PDF: https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/RNC_2027_Masculino_Ranking_Nacional_dos_Clubes_4f2949c72a.pdf
+- CBF Brasileirão 2027 technical council and registration rules (18/12/2026): https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro-serie-a/a/conselho-tecnico-cbf-apresenta-novidades-do-brasileirao-de-2027
+- Novorizontino — Carlos Eduardo (14/12/2026): https://ge.globo.com/google/amp/sp/tem-esporte/futebol/times/novorizontino/noticia/2026/12/14/novorizontino-contrata-o-atacante-carlos-eduardo-ex-mirassol-e-palmeiras.ghtml
+- Novorizontino — Eduardo (22/12/2026): https://ge.globo.com/sp/tem-esporte/futebol/times/novorizontino/noticia/2026/12/22/novorizontino-anuncia-a-contratacao-de-eduardo-ex-mirassol.ghtml
+- Vila Nova — André Luís (17/12/2026): https://ge.globo.com/google/amp/go/futebol/times/vila-nova/noticia/2026/12/17/vila-nova-acerta-a-contratacao-do-centroavante-andre-luis.ghtml
+- Náutico — Enzo Bizzotto and Lucas Rian (21/12/2026): https://www.diariodepernambuco.com.br/esportes-dp/nautico/2026/12/11732182-nautico-oficializa-as-contratacoes-do-volante-enzo-bizzotto-e-do-atacante-lucas-rian.html
+- Guarani — Thiaguinho and Emerson Vagalume (15/12/2026): https://ge.globo.com/sp/campinas-e-regiao/futebol/times/guarani/noticia/2026/12/15/ex-corinthians-puxa-primeiros-anuncios-de-contratacoes-do-guarani-para-2027.ghtml
+- Santa Cruz — Sávio and Fernandinho (18/12/2026): https://ge.globo.com/pe/futebol/times/santa-cruz/noticia/2026/12/18/santa-cruz-oficializa-contratacoes-do-lateral-savio-e-do-volante-fernandinho-para-2027.ghtml
