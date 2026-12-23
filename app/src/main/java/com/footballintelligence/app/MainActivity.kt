@@ -256,7 +256,7 @@ fun FootballIntelligenceApp() {
         val allImportedTeams = footballDatabase?.teams.orEmpty()
         val sameCompetitionTeams = importedTeam?.let { selected ->
             allImportedTeams.filter {
-                it.country == selected.country && it.level == selected.level &&
+                it.country == selected.country &&
                     canonicalClubKey(it.name) != canonicalClubKey(selected.name)
             }.sortedWith(compareByDescending<DatabaseTeam> { it.reputation }.thenBy { it.name })
         }.orEmpty()
